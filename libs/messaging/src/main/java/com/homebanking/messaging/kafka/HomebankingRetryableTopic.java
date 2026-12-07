@@ -13,7 +13,9 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * {@link RetryableTopic} with the project defaults ({@link RetryDefaults}): put it next to {@code @KafkaListener}.
+ * {@link RetryableTopic} with the project defaults ({@link RetryDefaults}). Optional (D-13): every {@code @KafkaListener}
+ * already gets the same settings from the global {@code RetryTopicConfiguration} of the messaging auto-configuration;
+ * a listener annotated with any {@code @RetryableTopic} (this one included) uses the annotation instead.
  * <ul>
  *     <li>3 attempts in total, backoff 1 s → 2 s, topics {@code <topic>-retry-0}, {@code <topic>-retry-1}, {@code <topic>-dlt}</li>
  *     <li>{@link InvalidMessageException} and deserialization errors are not retried: straight to the DLT</li>

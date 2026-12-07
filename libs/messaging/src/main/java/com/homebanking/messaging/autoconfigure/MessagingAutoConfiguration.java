@@ -7,6 +7,8 @@ import com.homebanking.messaging.kafka.CorrelationIdProducerInterceptor;
 import com.homebanking.messaging.kafka.CorrelationRecordInterceptor;
 import com.homebanking.messaging.kafka.EnvelopeDeserializer;
 import com.homebanking.messaging.kafka.EnvelopeSerializer;
+import com.homebanking.messaging.kafka.RetryDefaults;
+import com.homebanking.messaging.kafka.TopicDefaults;
 import com.homebanking.messaging.outbox.OutboxRelay;
 import com.homebanking.messaging.outbox.OutboxWriter;
 import jakarta.persistence.EntityManager;
@@ -29,8 +31,11 @@ import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.RecordInterceptor;
 import org.springframework.kafka.retrytopic.RetryTopicBeanNames;
+import org.springframework.kafka.retrytopic.RetryTopicConfiguration;
+import org.springframework.kafka.retrytopic.RetryTopicConfigurationBuilder;
 import org.springframework.kafka.retrytopic.RetryTopicConfigurationSupport;
 import org.springframework.kafka.retrytopic.RetryTopicSchedulerWrapper;
+import org.springframework.kafka.retrytopic.TopicSuffixingStrategy;
 import org.springframework.kafka.support.serializer.DeserializationException;
 import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
 import org.springframework.orm.jpa.SharedEntityManagerCreator;
@@ -54,6 +59,9 @@ import java.util.Map;
 @EnableConfigurationProperties(MessagingProperties.class)
 @Import(MessagingEntityPackages.class)
 public class MessagingAutoConfiguration {
+
+    /** Name of the global retry/DLT configuration bean (D-13). */
+    public static final String GLOBAL_RETRY_TOPIC_CONFIGURATION = "homebankingRetryTopicConfiguration";
 
     @Bean
     @ConditionalOnMissingBean
@@ -115,9 +123,30 @@ public class MessagingAutoConfiguration {
     }
 
     /**
-     * Global non-blocking retry settings for every {@code @RetryableTopic} listener (also those not using
-     * {@link com.homebanking.messaging.kafka.HomebankingRetryableTopic}): {@link InvalidMessageException} and
-     * deserialization errors are fatal, so they go straight to the DLT (D-07).
+     * D-13: the D-02 retry/DLT settings for every {@code @KafkaListener} without any annotation. Spring Kafka uses a
+     * {@code RetryTopicConfiguration} bean for a listener that has no {@code @RetryableTopic} (an annotation always
+     * wins, so a listener can override these settings with its own {@code @RetryableTopic}). When several beans match
+     * a topic the first registered wins, so a service's own topic-specific bean takes precedence over this one.
+     */
+    @Bean(name = GLOBAL_RETRY_TOPIC_CONFIGURATION)
+    @ConditionalOnMissingBean(name = GLOBAL_RETRY_TOPIC_CONFIGURATION)
+    RetryTopicConfiguration homebankingRetryTopicConfiguration(KafkaTemplate<Object, Object> kafkaTemplate) {
+        return RetryTopicConfigurationBuilder.newInstance()
+                .maxAttempts(Integer.parseInt(RetryDefaults.ATTEMPTS))
+                .exponentialBackoff(RetryDefaults.INITIAL_DELAY_MS, RetryDefaults.MULTIPLIER, RetryDefaults.MAX_DELAY_MS)
+                .setTopicSuffixingStrategy(TopicSuffixingStrategy.SUFFIX_WITH_INDEX_VALUE)
+                .retryTopicSuffix(RetryDefaults.RETRY_TOPIC_SUFFIX)
+                .dltSuffix(RetryDefaults.DLT_TOPIC_SUFFIX)
+                .autoCreateTopicsWith(TopicDefaults.PARTITIONS, (short) TopicDefaults.REPLICAS)
+                .notRetryOn(List.of(InvalidMessageException.class, DeserializationException.class))
+                .traversingCauses()
+                .create(kafkaTemplate);
+    }
+
+    /**
+     * Global non-blocking retry settings for every retryable listener (global {@code RetryTopicConfiguration} bean,
+     * {@link com.homebanking.messaging.kafka.HomebankingRetryableTopic} or a plain {@code @RetryableTopic}):
+     * {@link InvalidMessageException} and deserialization errors are fatal, so they go straight to the DLT (D-07).
      */
     @Configuration(proxyBeanMethods = false)
     @ConditionalOnMissingBean(name = RetryTopicBeanNames.RETRY_TOPIC_CONFIGURER_BEAN_NAME)
