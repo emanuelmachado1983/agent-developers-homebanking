@@ -1,0 +1,52 @@
+package com.homebanking.messaging.idempotency;
+
+import com.homebanking.messaging.InvalidMessageException;
+import jakarta.persistence.EntityManager;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import java.time.Clock;
+
+/**
+ * Deduplicates consumed messages by {@code messageId}. Call it first, inside the consumer's transaction:
+ * <pre>{@code
+ * if (!idempotencyGuard.markProcessed(messageId)) {
+ *     return; // already processed: skip
+ * }
+ * // apply the effect in the same transaction
+ * }</pre>
+ * If the transaction rolls back, the mark is rolled back too, so a redelivery is processed again.
+ */
+public class IdempotencyGuard {
+
+    private final EntityManager entityManager;
+    private final Clock clock;
+
+    public IdempotencyGuard(EntityManager entityManager, Clock clock) {
+        this.entityManager = entityManager;
+        this.clock = clock;
+    }
+
+    /**
+     * @return {@code true} if this is the first time the message is processed (and records it), {@code false} if it
+     * was already processed
+     * @throws IllegalStateException   outside a read-write transaction
+     * @throws InvalidMessageException if the messageId is missing
+     */
+    public boolean markProcessed(String messageId) {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()
+                || TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            throw new IllegalStateException(
+                    "IdempotencyGuard.markProcessed must be called inside the consumer's read-write transaction");
+        }
+        if (messageId == null || messageId.isBlank()) {
+            throw new InvalidMessageException("Message without messageId header");
+        }
+        if (entityManager.find(ProcessedMessage.class, messageId) != null) {
+            return false;
+        }
+        entityManager.persist(new ProcessedMessage(messageId, clock.instant()));
+        // Fail now (and retry) if a concurrent consumer recorded the same id, instead of at commit.
+        entityManager.flush();
+        return true;
+    }
+}

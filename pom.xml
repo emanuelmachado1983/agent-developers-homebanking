@@ -19,6 +19,7 @@
 
     <modules>
         <module>libs/contracts</module>
+        <module>libs/messaging</module>
     </modules>
 
     <properties>
