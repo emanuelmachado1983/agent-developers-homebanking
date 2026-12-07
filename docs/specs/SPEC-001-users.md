@@ -1,0 +1,48 @@
+# SPEC-001 – users-service: registration, login, JWT
+
+Depends on: SPEC-000. Port 8081.
+
+## Domain: `User`
+| Field | Rules |
+|---|---|
+| id | UUID, generated |
+| email | required, valid, unique case-insensitive (stored lowercase), max 254 |
+| fullName | required, 2–100 chars, trimmed |
+| dni | required, 7–8 digits, unique |
+| passwordHash | BCrypt; never leaves the service |
+| registeredAt | Instant |
+
+Password: 8–72 chars, at least one letter and one digit.
+
+## Endpoints
+### `POST /api/auth/register` (public)
+`{ "email", "fullName", "dni", "password" }`
+- 201 → `{ "id", "email", "fullName", "registeredAt" }`
+- 400 `VALIDATION_ERROR` · 409 `EMAIL_ALREADY_EXISTS` · 409 `DNI_ALREADY_EXISTS`
+- In the same transaction: outbox message `UserRegistered.v1` on `users.events` (key userId).
+
+### `POST /api/auth/login` (public)
+`{ "email", "password" }`
+- 200 → `{ "accessToken", "tokenType": "Bearer", "expiresIn": 900 }`
+- 401 `INVALID_CREDENTIALS`, identical body whether the email doesn't exist or the password is wrong.
+
+### `GET /api/users/me` (protected, `X-User-Id`)
+- 200 → `{ "id", "email", "fullName", "registeredAt" }` · 401 without `X-User-Id` · 404 `USER_NOT_FOUND` if the id doesn't exist.
+
+## JWT
+HS256 with `JWT_SECRET` (≥ 32 chars; the service must fail to start without it). Claims: `sub` = userId, `iat`, `exp`
+(`app.jwt.expiration-minutes`, default 15), `iss` = `homebanking-users`. No personal data in the token.
+
+## Acceptance criteria
+- AC-001-01 Valid registration → 201; response has no `password`, `passwordHash` or `dni`.
+- AC-001-02 Stored password is a BCrypt hash.
+- AC-001-03 Duplicate email in any letter case → 409 `EMAIL_ALREADY_EXISTS`; duplicate DNI → 409 `DNI_ALREADY_EXISTS`.
+- AC-001-04 Invalid fields → 400 with each failing field in `errors`.
+- AC-001-05 Successful registration publishes exactly one `UserRegistered.v1` with correct payload and envelope headers.
+- AC-001-06 Failed registration (400/409) publishes nothing.
+- AC-001-07 Login OK → token with `sub` = userId, signed with `JWT_SECRET`, expiring in 15 min.
+- AC-001-08 Wrong password and unknown email → identical 401 responses.
+- AC-001-09 `/api/users/me` with a valid `X-User-Id` → 200; without it → 401.
+
+## Out of scope
+Refresh tokens, logout, password reset, email verification, 2FA, login rate limiting.

@@ -1,0 +1,27 @@
+# Roadmap
+
+Each stage ends with something that works end to end (frontend → gateway → services → Kafka).
+
+## Stage 1 – foundation (current)
+- SPEC-000 platform: Maven multi-module, `libs/contracts`, `libs/messaging`, `libs/testing`, docker-compose (Kafka), ArchUnit rules
+- SPEC-001 users-service: register, login (JWT), me, `UserRegistered`
+- SPEC-002 gateway: routing, JWT validation, `X-User-Id`, correlation id, CORS
+- SPEC-003 accounts-service: accounts, balance, ledger, deposits/withdrawals, `DebitAccount`/`CreditAccount`
+- SPEC-004 transfers-service: transfer saga with compensation, accounts replica
+- SPEC-005 frontend: Angular – login/register, accounts, ledger, deposit/withdraw, transfer + status
+
+Order: 000 first. After 000 is merged, 001 and 003 can run in parallel (git worktrees). Then 002, 004, 005.
+
+## Stage 2 – movements
+movements-service: read model (CQRS) built from `accounts.events` and `transfers.events`; unified statement in the frontend.
+Saga timeouts for transfers.
+
+## Stage 3 – fixed deposits
+Constitute a fixed deposit (debit account saga), scheduled maturity (credit capital + interest), early cancellation rules.
+
+## Stage 4 – payments, loans, credit cards
+Reuse the "debit account and then do X" saga pattern. Loans: disbursement + installments. Cards: statement and payment.
+
+## Later
+PostgreSQL per service, Dockerfiles for every service and full docker-compose, RS256 + JWKS instead of HS256,
+frontend e2e tests (Playwright) with a dedicated tester agent, observability (OpenTelemetry + Grafana).

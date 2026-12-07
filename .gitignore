@@ -1,0 +1,35 @@
+# Maven / Java
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.log
+
+# Angular / Node
+node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
+
+# Playwright MCP screenshots (ui-reviewer)
+.playwright-mcp/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Secrets: never commit
+.env
+*.env
+!.env.example
+application-local.yml
+application-local.properties
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db
