@@ -97,6 +97,11 @@ These clarify the sections above and are part of the spec.
   starters); `h2`; `spring-cloud-starter-gateway-server-webflux`; test: `archunit-junit5`, `spring-kafka-test`, `awaitility`.
 - D-11 Versions: Spring Boot 4.1.2 with Spring Cloud 2025.1.4 as written. If the official docs show they are not
   compatible, stop and report; don't change versions on your own.
+- D-12 Amounts in Kafka payloads must be JSON **strings**. A payload with an amount as a JSON number is an invalid
+  message: it is not retried and goes straight to `<topic>-dlt` (same treatment as a deserialization error).
+- D-13 The D-02 retry settings apply to **every** `@KafkaListener` without any annotation: `libs/messaging` provides
+  them globally (a `RetryTopicConfiguration` bean). Services do not need `@RetryableTopic`; `@HomebankingRetryableTopic`
+  is optional and not mandatory. A listener that declares its own `@RetryableTopic` overrides the global settings.
 
 ## Out of scope
 Business endpoints, Dockerfiles for the services, PostgreSQL.
