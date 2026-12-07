@@ -20,6 +20,11 @@
     <modules>
         <module>libs/contracts</module>
         <module>libs/messaging</module>
+        <module>libs/testing</module>
+        <module>services/users-service</module>
+        <module>services/accounts-service</module>
+        <module>services/transfers-service</module>
+        <module>gateway</module>
     </modules>
 
     <properties>
