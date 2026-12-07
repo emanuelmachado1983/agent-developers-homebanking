@@ -64,7 +64,7 @@ Dependency rules (enforced with ArchUnit, see SPEC-000):
 2. **Idempotent consumers.** Kafka delivers at least once. Every consumer records the `messageId` in a `processed_message`
    table in the same transaction as its effect, and skips messages already processed.
    Commands that move money are additionally idempotent by `operationId` (see EVENTS.md).
-3. **Retries and DLT.** Consumers use `@RetryableTopic` (3 attempts, exponential backoff 1s → 2s → 4s).
+3. **Retries and DLT.** Consumers use `@RetryableTopic` (3 attempts in total, exponential backoff 1s → 2s).
    After the last attempt the message goes to `<topic>-dlt`. Deserialization errors and invalid messages go to the DLT
    directly (not retryable). DLT messages are logged with `messageId` and `correlationId`; reprocessing is manual.
 4. **Business failures are not errors.** "Insufficient funds" is a normal reply (`AccountDebitRejected`), never an exception
@@ -91,5 +91,5 @@ not sagas. Stage 1 has one saga: the transfer (see SPEC-004 and EVENTS.md).
   restore it from Kafka headers when consuming. One transfer can be followed across all services with a single id.
 
 ## Tech stack
-Java 21, Spring Boot 4.1.x, Spring Cloud 2025.1.x (Gateway Server WebFlux), Spring for Apache Kafka, Spring Data JPA, H2,
+Java 25, Spring Boot 4.1.x, Spring Cloud 2025.1.x (Gateway Server WebFlux), Spring for Apache Kafka, Spring Data JPA, H2,
 Kafka 4 (KRaft, Docker), ArchUnit, JUnit 5, `@EmbeddedKafka` for tests, Angular (latest stable) for the frontend.

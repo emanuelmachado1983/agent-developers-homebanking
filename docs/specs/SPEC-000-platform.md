@@ -6,7 +6,7 @@ Leave the repository ready so every service spec only adds business code. No bus
 ## 1. Maven multi-module
 ```
 homebanking/
-├── pom.xml                      parent (packaging pom): Spring Boot 4.1.2 parent, Spring Cloud 2025.1.4 BOM, Java 21
+├── pom.xml                      parent (packaging pom): Spring Boot 4.1.2 parent, Spring Cloud 2025.1.4 BOM, Java 25
 ├── libs/contracts/              message records + topic names (plain Java + Jackson annotations only if needed)
 ├── libs/messaging/              outbox, idempotent consumer, Kafka config, correlation id
 ├── libs/testing/                ArchUnit rules + test helpers (used with <scope>test</scope>)
@@ -40,7 +40,7 @@ Spring auto-configuration (so services only add the dependency):
 - **Headers**: builds the envelope headers (`messageId`, `messageType`, `correlationId`, `causationId`, `occurredAt`, `replyTo`).
 - **Correlation id**: servlet filter that reads `X-Correlation-Id` into the MDC; Kafka producer/consumer interceptors that
   propagate it.
-- **Error handling defaults** for `@RetryableTopic`: 3 attempts, backoff 1s/2s/4s, DLT suffix `-dlt`, deserialization and
+- **Error handling defaults** for `@RetryableTopic`: 3 attempts in total (1 + 2 retries), backoff 1s/2s, retry topics suffixed by index (`-retry-0`, `-retry-1`), DLT suffix `-dlt`, deserialization and
   `InvalidMessageException` not retryable.
 - **Topics**: `NewTopic` beans are declared by each service for the topics it **produces** (3 partitions, replication 1).
 
@@ -71,6 +71,32 @@ Services run from the IDE or with `./mvnw -pl services/<name> spring-boot:run` f
 - AC-000-10 Correlation id set in the MDC is present in the produced message headers and restored when consuming.
 
 Tests use `@EmbeddedKafka` (no Docker needed to run the test suite).
+
+## Decisions (approved by the human, 2026-12-07)
+These clarify the sections above and are part of the spec.
+- D-01 Java 25 (current LTS) instead of 21.
+- D-02 Retries: 3 attempts in total (1 + 2 retries), backoff 1s → 2s. Retry topics are suffixed by **index**
+  (`<topic>-retry-0`, `<topic>-retry-1`), not by delay value. DLT: `<topic>-dlt`.
+- D-03 Correlation id and outbox: `OutboxWriter` captures `correlationId` / `causationId` into the row's `headers` at
+  write time. The relay publishes those headers as stored. The Kafka producer interceptor only fills `correlationId`
+  when the header is absent; it never overwrites a stored value.
+- D-04 `OutboxWriter` API: `write(topic, key, payload)` and `write(topic, key, payload, replyTo)` (commands).
+  `messageType` is resolved from `MessageTypes` by the payload's class (unknown class → exception). `messageId` is a new
+  UUID; `occurredAt` = now.
+- D-05 `causationId`: when consuming, the incoming `messageId` becomes the causation id of any message written while
+  processing it. In HTTP flows the correlation filter generates a request id (UUID) per request and uses it as causation id.
+- D-06 Record field types in `libs/contracts`: `UUID` for userId, ownerId, operationId, sagaId, transferId, entryId and
+  requestedBy; `String` for accountNumber (10 digits); `Instant` for every timestamp; `BigDecimal` for amounts;
+  **`String`** (not enums) for `type`, `entryType`, `reason`, `currency`, `email`, `fullName`, `description`, `reference`.
+  `compensated` is `boolean`.
+- D-07 `InvalidMessageException` lives in `libs/messaging` and is non-retryable (straight to the DLT).
+- D-08 ArchUnit rules use `allowEmptyShould(true)` so they pass on the empty skeleton. This is **not** weakening a rule;
+  everything else about the rules stays as written.
+- D-09 Correlation filter: if `X-Correlation-Id` is missing, generate a UUID. The filter is only active in servlet web apps.
+- D-10 Allowed dependencies: Spring Boot 4 starters for webmvc, data-jpa, kafka, actuator, validation (+ their test
+  starters); `h2`; `spring-cloud-starter-gateway-server-webflux`; test: `archunit-junit5`, `spring-kafka-test`, `awaitility`.
+- D-11 Versions: Spring Boot 4.1.2 with Spring Cloud 2025.1.4 as written. If the official docs show they are not
+  compatible, stop and report; don't change versions on your own.
 
 ## Out of scope
 Business endpoints, Dockerfiles for the services, PostgreSQL.
