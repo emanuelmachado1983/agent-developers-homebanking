@@ -1,12 +1,12 @@
 package com.homebanking.messaging.autoconfigure;
 
+import com.homebanking.messaging.InvalidMessageException;
 import com.homebanking.messaging.correlation.CorrelationIdFilter;
 import com.homebanking.messaging.idempotency.IdempotencyGuard;
 import com.homebanking.messaging.kafka.CorrelationIdProducerInterceptor;
 import com.homebanking.messaging.kafka.CorrelationRecordInterceptor;
 import com.homebanking.messaging.kafka.EnvelopeDeserializer;
 import com.homebanking.messaging.kafka.EnvelopeSerializer;
-import com.homebanking.messaging.kafka.NonRetryableExceptionsComponentFactory;
 import com.homebanking.messaging.outbox.OutboxRelay;
 import com.homebanking.messaging.outbox.OutboxWriter;
 import jakarta.persistence.EntityManager;
@@ -28,9 +28,13 @@ import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.RecordInterceptor;
-import org.springframework.kafka.retrytopic.RetryTopicComponentFactory;
+import org.springframework.kafka.retrytopic.RetryTopicBeanNames;
+import org.springframework.kafka.retrytopic.RetryTopicConfigurationSupport;
+import org.springframework.kafka.retrytopic.RetryTopicSchedulerWrapper;
+import org.springframework.kafka.support.serializer.DeserializationException;
 import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
 import org.springframework.orm.jpa.SharedEntityManagerCreator;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
@@ -66,12 +70,7 @@ public class MessagingAutoConfiguration {
         MessagingProperties.Relay relay = properties.outbox().relay();
         return new OutboxRelay(sharedEntityManager(entityManagerFactory), new TransactionTemplate(transactionManager),
                 kafkaTemplate, mapper(jsonMapper), clock(clock), relay.interval(), relay.sendTimeout(),
-                relay.batchSize()) {
-            @Override
-            public boolean isAutoStartup() {
-                return relay.enabled();
-            }
-        };
+                relay.batchSize(), relay.enabled());
     }
 
     @Bean
@@ -115,10 +114,32 @@ public class MessagingAutoConfiguration {
         return new CorrelationRecordInterceptor();
     }
 
-    @Bean
-    @ConditionalOnMissingBean
-    RetryTopicComponentFactory messagingRetryTopicComponentFactory() {
-        return new NonRetryableExceptionsComponentFactory();
+    /**
+     * Global non-blocking retry settings for every {@code @RetryableTopic} listener (also those not using
+     * {@link com.homebanking.messaging.kafka.HomebankingRetryableTopic}): {@link InvalidMessageException} and
+     * deserialization errors are fatal, so they go straight to the DLT (D-07).
+     */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnMissingBean(name = RetryTopicBeanNames.RETRY_TOPIC_CONFIGURER_BEAN_NAME)
+    static class RetryTopicDefaultsConfiguration extends RetryTopicConfigurationSupport {
+
+        @Override
+        protected void manageNonBlockingFatalExceptions(List<Class<? extends Throwable>> nonBlockingFatalExceptions) {
+            for (Class<? extends Throwable> fatal : List.of(InvalidMessageException.class, DeserializationException.class)) {
+                if (!nonBlockingFatalExceptions.contains(fatal)) {
+                    nonBlockingFatalExceptions.add(fatal);
+                }
+            }
+        }
+
+        /** Scheduler for the retry-topic back-off (required when extending RetryTopicConfigurationSupport). */
+        @Bean(name = RetryTopicBeanNames.DEFAULT_SCHEDULER_WRAPPER_BEAN_NAME)
+        @ConditionalOnMissingBean(RetryTopicSchedulerWrapper.class)
+        RetryTopicSchedulerWrapper retryTopicSchedulerWrapper() {
+            ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+            scheduler.setThreadNamePrefix("retry-topic-");
+            return new RetryTopicSchedulerWrapper(scheduler);
+        }
     }
 
     @Configuration(proxyBeanMethods = false)

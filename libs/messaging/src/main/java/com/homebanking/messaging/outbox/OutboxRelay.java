@@ -41,12 +41,13 @@ public class OutboxRelay implements SmartLifecycle {
     private final Duration interval;
     private final Duration sendTimeout;
     private final int batchSize;
+    private final boolean autoStartup;
 
     private volatile ScheduledExecutorService executor;
 
     public OutboxRelay(EntityManager entityManager, TransactionTemplate transactionTemplate,
                        KafkaTemplate<Object, Object> kafkaTemplate, JsonMapper jsonMapper, Clock clock,
-                       Duration interval, Duration sendTimeout, int batchSize) {
+                       Duration interval, Duration sendTimeout, int batchSize, boolean autoStartup) {
         this.entityManager = entityManager;
         this.transactionTemplate = transactionTemplate;
         this.kafkaTemplate = kafkaTemplate;
@@ -55,6 +56,7 @@ public class OutboxRelay implements SmartLifecycle {
         this.interval = interval;
         this.sendTimeout = sendTimeout;
         this.batchSize = batchSize;
+        this.autoStartup = autoStartup;
     }
 
     /**
@@ -159,5 +161,11 @@ public class OutboxRelay implements SmartLifecycle {
     @Override
     public boolean isRunning() {
         return executor != null;
+    }
+
+    /** {@code false} when {@code homebanking.messaging.outbox.relay.enabled=false} (then call {@link #publishPending()}). */
+    @Override
+    public boolean isAutoStartup() {
+        return autoStartup;
     }
 }

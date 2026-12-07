@@ -4,6 +4,8 @@ import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.common.PartitionInfo;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.header.Header;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.springframework.kafka.test.EmbeddedKafkaBroker;
@@ -18,10 +20,12 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * A plain consumer (String key, raw JSON String value) on an embedded broker, reading from the beginning of the given
- * topics. Use it to assert the exact payload and envelope headers of produced messages.
+ * A plain consumer (String key, raw JSON String value) on an embedded broker, reading every partition of the given
+ * topics from the beginning. It uses partition assignment, not a consumer group, so it does not wait for group
+ * coordination (slow on a freshly started embedded broker). Use it to assert the exact payload and envelope headers
+ * of produced messages.
  * <pre>{@code
- * try (KafkaTestConsumer consumer = KafkaTestConsumer.subscribe(broker, "accounts.events")) {
+ * try (KafkaTestConsumer consumer = KafkaTestConsumer.forTopics(broker, "accounts.events")) {
  *     await().untilAsserted(() -> assertThat(consumer.poll()).hasSize(1));
  *     ConsumerRecord<String, String> record = consumer.records().getFirst();
  *     assertThat(KafkaTestConsumer.headers(record)).containsKeys("messageId", "messageType", "correlationId");
@@ -37,12 +41,19 @@ public final class KafkaTestConsumer implements AutoCloseable {
         this.consumer = consumer;
     }
 
-    /** Subscribes with a fresh consumer group, from the earliest offset. */
-    public static KafkaTestConsumer subscribe(EmbeddedKafkaBroker broker, String... topics) {
-        Map<String, Object> props = KafkaTestUtils.consumerProps(broker, "test-" + UUID.randomUUID(), true);
+    /** Assigns every partition of the topics (which must exist) and seeks to the beginning. */
+    public static KafkaTestConsumer forTopics(EmbeddedKafkaBroker broker, String... topics) {
+        Map<String, Object> props = KafkaTestUtils.consumerProps(broker, "test-" + UUID.randomUUID(), false);
         props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         Consumer<String, String> consumer = new KafkaConsumer<>(props, new StringDeserializer(), new StringDeserializer());
-        consumer.subscribe(List.of(topics));
+        List<TopicPartition> partitions = new ArrayList<>();
+        for (String topic : topics) {
+            for (PartitionInfo partition : consumer.partitionsFor(topic, Duration.ofSeconds(30))) {
+                partitions.add(new TopicPartition(topic, partition.partition()));
+            }
+        }
+        consumer.assign(partitions);
+        consumer.seekToBeginning(partitions);
         return new KafkaTestConsumer(consumer);
     }
 
