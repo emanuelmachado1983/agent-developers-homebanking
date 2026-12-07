@@ -87,3 +87,6 @@ Rules:
 - **Push and PR are done only by the coordinator**, only after approval: `git push -u origin <branch>` and `gh pr create --base main`.
   The PR description includes: spec id, what was implemented, test results, reviewer verdict and any MINOR findings left open.
 - **Never** push to `main` and **never** merge PRs. The human reviews the PR and merges it.
+- `.claude/settings.json` denies pushes to `main`, force pushes and `gh pr merge`. Don't try to work around a denied
+  command (e.g. with `git -C`, `sh -c` or another spelling): stop and report it.
+- The human may push to `main` directly. Before creating a feature branch, always `git pull` on main.
