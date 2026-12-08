@@ -24,7 +24,7 @@ Password: 8–72 chars, at least one letter and one digit.
 ### `POST /api/auth/login` (public)
 `{ "email", "password" }`
 - 200 → `{ "accessToken", "tokenType": "Bearer", "expiresIn": 900 }`
-- 401 `INVALID_CREDENTIALS`, identical body whether the email doesn't exist or the password is wrong.
+- 401 `UNAUTHORIZED`, identical body whether the email doesn't exist or the password is wrong.
 
 ### `GET /api/users/me` (protected, `X-User-Id`)
 - 200 → `{ "id", "email", "fullName", "registeredAt" }` · 401 without `X-User-Id` · 404 `USER_NOT_FOUND` if the id doesn't exist.
@@ -51,3 +51,11 @@ Refresh tokens, logout, password reset, email verification, 2FA, login rate limi
 - D-001-01 Allowed extra dependencies for users-service: `spring-security-crypto` (BCrypt only; **not** the full
   `spring-boot-starter-security`) and `spring-security-oauth2-jose` (`NimbusJwtEncoder`, HS256). The gateway will use the
   same JOSE library to validate tokens in SPEC-002. Nothing else beyond SPEC-000 D-10.
+- D-001-02 Password limit is **72 characters** (8–72). Because BCrypt only uses the first 72 bytes, a password whose
+  UTF-8 encoding exceeds 72 bytes is also rejected at registration with 400 `VALIDATION_ERROR` (only possible with
+  non-ASCII characters). At login, a password over 72 characters or 72 bytes never reaches BCrypt: it answers the same
+  401 `UNAUTHORIZED` as a wrong password (never 500).
+- D-001-03 Wrong login credentials use the error code `UNAUTHORIZED`, as in `docs/CONVENTIONS.md`
+  (not `INVALID_CREDENTIALS`).
+- D-001-04 Email, DNI and full name are personal data: they never appear in logs (application, framework or SQL logs),
+  including on errors and registration races.
