@@ -1,5 +1,9 @@
 package com.homebanking.messaging.it;
 
+import com.homebanking.testing.kafka.KafkaTestConsumer;
+import com.homebanking.testing.kafka.KafkaTestProducer;
+import com.homebanking.testing.kafka.DeadLetterAssertions;
+
 import com.homebanking.messaging.it.app.MessagingTestApplication;
 import com.homebanking.messaging.it.app.TestListeners;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -118,8 +122,8 @@ class StrictAmountFormatIntegrationTest extends MessagingIntegrationTestSupport 
 
     private Object assertProcessed(String type, String json) {
         String messageId = UUID.randomUUID().toString();
-        KafkaProbe.send(broker, TOPIC, UUID.randomUUID().toString(), EventsPayloads.bytes(json),
-                KafkaProbe.envelope(messageId, type, UUID.randomUUID().toString()));
+        KafkaTestProducer.send(broker, TOPIC, UUID.randomUUID().toString(), EventsPayloads.bytes(json),
+                KafkaTestProducer.envelope(messageId, type, UUID.randomUUID().toString()));
         await().atMost(KAFKA_TIMEOUT).until(() -> listeners.received.containsKey(messageId));
         assertThat(listeners.attempts.get(messageId)).hasSize(1);
         return listeners.received.get(messageId);
@@ -128,13 +132,13 @@ class StrictAmountFormatIntegrationTest extends MessagingIntegrationTestSupport 
     private void assertStraightToDlt(String type, String json) {
         String key = UUID.randomUUID().toString();
         String messageId = UUID.randomUUID().toString();
-        try (KafkaProbe dlt = KafkaProbe.consume(broker, TOPIC + "-dlt")) {
-            KafkaProbe.send(broker, TOPIC, key, EventsPayloads.bytes(json),
-                    KafkaProbe.envelope(messageId, type, UUID.randomUUID().toString()));
+        try (KafkaTestConsumer dlt = KafkaTestConsumer.forTopics(broker, TOPIC + "-dlt")) {
+            KafkaTestProducer.send(broker, TOPIC, key, EventsPayloads.bytes(json),
+                    KafkaTestProducer.envelope(messageId, type, UUID.randomUUID().toString()));
 
-            ConsumerRecord<String, String> dead = KafkaProbe.awaitRecord(dlt, key, KAFKA_TIMEOUT);
+            ConsumerRecord<String, String> dead = dlt.awaitRecord(key, KAFKA_TIMEOUT);
             assertThat(dead.value()).as("original payload kept").isEqualTo(json);
-            KafkaProbe.assertReachedDltWithoutRetries(broker, TOPIC, key, dead);
+            DeadLetterAssertions.assertReachedDltWithoutRetries(broker, TOPIC, key, dead);
         }
         assertThat(listeners.attempts.get(messageId)).as("listener never invoked").isNull();
         assertThat(listeners.received.get(messageId)).isNull();

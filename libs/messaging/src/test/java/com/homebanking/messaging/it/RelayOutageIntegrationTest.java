@@ -1,5 +1,7 @@
 package com.homebanking.messaging.it;
 
+import com.homebanking.testing.kafka.KafkaTestConsumer;
+
 import com.homebanking.contracts.v1.UserRegistered;
 import com.homebanking.messaging.correlation.CorrelationIdFilter;
 import com.homebanking.messaging.it.outage.RelayOutageTestApplication;
@@ -85,7 +87,7 @@ class RelayOutageIntegrationTest {
         await().during(Duration.ofSeconds(4)).atMost(Duration.ofSeconds(10)).untilAsserted(() ->
                 assertThat(rows(key)).hasSize(3).allSatisfy(r -> assertThat(r.getPublishedAt()).isNull()));
 
-        try (KafkaProbe probe = KafkaProbe.consume(broker, RelayOutageTestApplication.TOPIC)) {
+        try (KafkaTestConsumer probe = KafkaTestConsumer.forTopics(broker, RelayOutageTestApplication.TOPIC)) {
             assertThat(probe.withKey(key)).isEmpty();
 
             // Kafka comes back

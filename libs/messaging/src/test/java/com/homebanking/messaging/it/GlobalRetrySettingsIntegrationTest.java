@@ -1,5 +1,9 @@
 package com.homebanking.messaging.it;
 
+import com.homebanking.testing.kafka.KafkaTestConsumer;
+import com.homebanking.testing.kafka.KafkaTestProducer;
+import com.homebanking.testing.kafka.DeadLetterAssertions;
+
 import com.homebanking.messaging.it.app.MessagingTestApplication;
 import com.homebanking.messaging.it.app.TestListeners;
 import com.homebanking.messaging.it.app.TestListeners.Attempt;
@@ -49,7 +53,7 @@ class GlobalRetrySettingsIntegrationTest extends MessagingIntegrationTestSupport
                 + "\"fullName\":\"Global\",\"registeredAt\":\"2026-12-07T10:00:00Z\"}").getBytes(StandardCharsets.UTF_8);
     }
 
-    private static ConsumerRecord<String, String> awaitOnDlt(KafkaProbe dlt, String key) {
+    private static ConsumerRecord<String, String> awaitOnDlt(KafkaTestConsumer dlt, String key) {
         await().atMost(KAFKA_TIMEOUT).until(() -> !dlt.withKey(key).isEmpty());
         return dlt.withKey(key).getFirst();
     }
@@ -72,14 +76,14 @@ class GlobalRetrySettingsIntegrationTest extends MessagingIntegrationTestSupport
         String correlationId = UUID.randomUUID().toString();
         byte[] payload = validUserRegistered();
 
-        try (KafkaProbe dlt = KafkaProbe.consume(broker, FAILS + "-dlt")) {
-            KafkaProbe.send(broker, FAILS, key, payload,
-                    KafkaProbe.envelope(messageId, "UserRegistered.v1", correlationId));
+        try (KafkaTestConsumer dlt = KafkaTestConsumer.forTopics(broker, FAILS + "-dlt")) {
+            KafkaTestProducer.send(broker, FAILS, key, payload,
+                    KafkaTestProducer.envelope(messageId, "UserRegistered.v1", correlationId));
 
             ConsumerRecord<String, String> dead = awaitOnDlt(dlt, key);
             assertThat(dead.value()).isEqualTo(new String(payload, StandardCharsets.UTF_8));
-            assertThat(KafkaProbe.headerValues(dead, "messageId")).contains(messageId);
-            assertThat(KafkaProbe.headerValues(dead, "correlationId")).contains(correlationId);
+            assertThat(KafkaTestConsumer.headerValues(dead, "messageId")).contains(messageId);
+            assertThat(KafkaTestConsumer.headerValues(dead, "correlationId")).contains(correlationId);
         }
 
         List<Attempt> attempts = listeners.attempts.get(messageId);
@@ -116,11 +120,11 @@ class GlobalRetrySettingsIntegrationTest extends MessagingIntegrationTestSupport
         String key = UUID.randomUUID().toString();
         String messageId = UUID.randomUUID().toString();
 
-        try (KafkaProbe dlt = KafkaProbe.consume(broker, INVALID + "-dlt")) {
-            KafkaProbe.send(broker, INVALID, key, validUserRegistered(),
-                    KafkaProbe.envelope(messageId, "UserRegistered.v1", UUID.randomUUID().toString()));
+        try (KafkaTestConsumer dlt = KafkaTestConsumer.forTopics(broker, INVALID + "-dlt")) {
+            KafkaTestProducer.send(broker, INVALID, key, validUserRegistered(),
+                    KafkaTestProducer.envelope(messageId, "UserRegistered.v1", UUID.randomUUID().toString()));
 
-            KafkaProbe.assertReachedDltWithoutRetries(broker, INVALID, key, awaitOnDlt(dlt, key));
+            DeadLetterAssertions.assertReachedDltWithoutRetries(broker, INVALID, key, awaitOnDlt(dlt, key));
         }
         assertThat(listeners.attempts.get(messageId)).hasSize(1);
     }
@@ -130,7 +134,7 @@ class GlobalRetrySettingsIntegrationTest extends MessagingIntegrationTestSupport
     void listenerWithoutAnnotation_nonDeserializableMessage_goesToDltWithoutRetries() {
         String messageId = UUID.randomUUID().toString();
         assertGoesStraightToDlt(messageId, "{not json at all".getBytes(StandardCharsets.UTF_8),
-                KafkaProbe.envelope(messageId, "UserRegistered.v1", UUID.randomUUID().toString()));
+                KafkaTestProducer.envelope(messageId, "UserRegistered.v1", UUID.randomUUID().toString()));
     }
 
     // D-13 + AC-000-08 (unknown messageType)
@@ -138,14 +142,14 @@ class GlobalRetrySettingsIntegrationTest extends MessagingIntegrationTestSupport
     void listenerWithoutAnnotation_unknownMessageType_goesToDltWithoutRetries() {
         String messageId = UUID.randomUUID().toString();
         assertGoesStraightToDlt(messageId, validUserRegistered(),
-                KafkaProbe.envelope(messageId, "SomethingElse.v9", UUID.randomUUID().toString()));
+                KafkaTestProducer.envelope(messageId, "SomethingElse.v9", UUID.randomUUID().toString()));
     }
 
     // D-13 + AC-000-08 (no messageType header)
     @Test
     void listenerWithoutAnnotation_missingMessageType_goesToDltWithoutRetries() {
         String messageId = UUID.randomUUID().toString();
-        Map<String, String> headers = new HashMap<>(KafkaProbe.envelope(messageId, "x", UUID.randomUUID().toString()));
+        Map<String, String> headers = new HashMap<>(KafkaTestProducer.envelope(messageId, "x", UUID.randomUUID().toString()));
         headers.remove("messageType");
         assertGoesStraightToDlt(messageId, validUserRegistered(), headers);
     }
@@ -154,8 +158,8 @@ class GlobalRetrySettingsIntegrationTest extends MessagingIntegrationTestSupport
     @Test
     void listenerWithoutAnnotation_validMessage_isProcessedOnceOnTheMainTopic() {
         String messageId = UUID.randomUUID().toString();
-        KafkaProbe.send(broker, AMOUNTS, UUID.randomUUID().toString(), validUserRegistered(),
-                KafkaProbe.envelope(messageId, "UserRegistered.v1", UUID.randomUUID().toString()));
+        KafkaTestProducer.send(broker, AMOUNTS, UUID.randomUUID().toString(), validUserRegistered(),
+                KafkaTestProducer.envelope(messageId, "UserRegistered.v1", UUID.randomUUID().toString()));
 
         await().atMost(KAFKA_TIMEOUT).until(() -> listeners.received.containsKey(messageId));
         assertThat(listeners.attempts.get(messageId)).extracting(Attempt::topic).containsExactly(AMOUNTS);
@@ -163,12 +167,12 @@ class GlobalRetrySettingsIntegrationTest extends MessagingIntegrationTestSupport
 
     private void assertGoesStraightToDlt(String messageId, byte[] value, Map<String, String> headers) {
         String key = UUID.randomUUID().toString();
-        try (KafkaProbe dlt = KafkaProbe.consume(broker, AMOUNTS + "-dlt")) {
-            KafkaProbe.send(broker, AMOUNTS, key, value, headers);
+        try (KafkaTestConsumer dlt = KafkaTestConsumer.forTopics(broker, AMOUNTS + "-dlt")) {
+            KafkaTestProducer.send(broker, AMOUNTS, key, value, headers);
 
             ConsumerRecord<String, String> dead = awaitOnDlt(dlt, key);
             assertThat(dead.value()).isEqualTo(new String(value, StandardCharsets.UTF_8));
-            KafkaProbe.assertReachedDltWithoutRetries(broker, AMOUNTS, key, dead);
+            DeadLetterAssertions.assertReachedDltWithoutRetries(broker, AMOUNTS, key, dead);
         }
         assertThat(listeners.attempts.get(messageId)).as("listener never invoked").isNull();
     }
@@ -183,9 +187,9 @@ class GlobalRetrySettingsIntegrationTest extends MessagingIntegrationTestSupport
             await().atMost(KAFKA_TIMEOUT).untilAsserted(() ->
                     assertThat(topicNames(admin)).contains(CUSTOM + "-custom-dlt"));
 
-            try (KafkaProbe dlt = KafkaProbe.consume(broker, CUSTOM + "-custom-dlt")) {
-                KafkaProbe.send(broker, CUSTOM, key, validUserRegistered(),
-                        KafkaProbe.envelope(messageId, "UserRegistered.v1", UUID.randomUUID().toString()));
+            try (KafkaTestConsumer dlt = KafkaTestConsumer.forTopics(broker, CUSTOM + "-custom-dlt")) {
+                KafkaTestProducer.send(broker, CUSTOM, key, validUserRegistered(),
+                        KafkaTestProducer.envelope(messageId, "UserRegistered.v1", UUID.randomUUID().toString()));
                 awaitOnDlt(dlt, key);
             }
 

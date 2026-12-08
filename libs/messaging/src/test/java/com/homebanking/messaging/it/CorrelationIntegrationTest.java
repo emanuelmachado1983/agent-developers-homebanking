@@ -1,5 +1,8 @@
 package com.homebanking.messaging.it;
 
+import com.homebanking.testing.kafka.KafkaTestConsumer;
+import com.homebanking.testing.kafka.KafkaTestProducer;
+
 import com.homebanking.contracts.v1.UserRegistered;
 import com.homebanking.messaging.correlation.CorrelationIdFilter;
 import com.homebanking.messaging.it.app.MessagingTestApplication;
@@ -55,7 +58,7 @@ class CorrelationIntegrationTest extends MessagingIntegrationTestSupport {
     }
 
     private ConsumerRecord<String, String> awaitSingle(String topic, String key) {
-        try (KafkaProbe probe = KafkaProbe.consume(broker, topic)) {
+        try (KafkaTestConsumer probe = KafkaTestConsumer.forTopics(broker, topic)) {
             await().atMost(KAFKA_TIMEOUT).until(() -> !probe.withKey(key).isEmpty());
             List<ConsumerRecord<String, String>> records = probe.withKey(key);
             assertThat(records).hasSize(1);
@@ -75,7 +78,7 @@ class CorrelationIntegrationTest extends MessagingIntegrationTestSupport {
         transactionTemplate.executeWithoutResult(s -> outboxWriter.write(MessagingTestApplication.MDC_OUT, key, user()));
         MDC.clear();
 
-        Map<String, String> headers = KafkaProbe.headers(awaitSingle(MessagingTestApplication.MDC_OUT, key));
+        Map<String, String> headers = KafkaTestConsumer.headers(awaitSingle(MessagingTestApplication.MDC_OUT, key));
         assertThat(headers.get("correlationId")).isEqualTo(correlationId);
         assertThat(headers.get("causationId")).isEqualTo(causationId);
     }
@@ -90,7 +93,7 @@ class CorrelationIntegrationTest extends MessagingIntegrationTestSupport {
         kafkaTemplate.send(new ProducerRecord<>(MessagingTestApplication.INTERCEPTOR, key, "{}")).get(30, TimeUnit.SECONDS);
 
         ConsumerRecord<String, String> record = awaitSingle(MessagingTestApplication.INTERCEPTOR, key);
-        assertThat(KafkaProbe.headerValues(record, "correlationId")).containsExactly(correlationId);
+        assertThat(KafkaTestConsumer.headerValues(record, "correlationId")).containsExactly(correlationId);
     }
 
     // D-03: the producer interceptor never overwrites a stored correlationId
@@ -104,7 +107,7 @@ class CorrelationIntegrationTest extends MessagingIntegrationTestSupport {
         record.headers().add(new RecordHeader("correlationId", stored.getBytes(StandardCharsets.UTF_8)));
         kafkaTemplate.send(record).get(30, TimeUnit.SECONDS);
 
-        assertThat(KafkaProbe.headerValues(awaitSingle(MessagingTestApplication.INTERCEPTOR, key), "correlationId"))
+        assertThat(KafkaTestConsumer.headerValues(awaitSingle(MessagingTestApplication.INTERCEPTOR, key), "correlationId"))
                 .containsExactly(stored);
     }
 
@@ -117,15 +120,15 @@ class CorrelationIntegrationTest extends MessagingIntegrationTestSupport {
         byte[] payload = ("{\"userId\":\"" + UUID.randomUUID() + "\",\"email\":\"in@example.com\","
                 + "\"fullName\":\"In\",\"registeredAt\":\"2026-12-07T10:00:00Z\"}").getBytes(StandardCharsets.UTF_8);
 
-        KafkaProbe.send(broker, MessagingTestApplication.CORRELATION_IN, key, payload,
-                KafkaProbe.envelope(messageId, "UserRegistered.v1", correlationId));
+        KafkaTestProducer.send(broker, MessagingTestApplication.CORRELATION_IN, key, payload,
+                KafkaTestProducer.envelope(messageId, "UserRegistered.v1", correlationId));
 
         await().atMost(KAFKA_TIMEOUT).until(() -> listeners.observedMdc.containsKey(messageId));
         assertThat(listeners.observedMdc.get(messageId))
                 .containsEntry("correlationId", correlationId)
                 .containsEntry("causationId", messageId);
 
-        Map<String, String> out = KafkaProbe.headers(awaitSingle(MessagingTestApplication.CORRELATION_OUT, key));
+        Map<String, String> out = KafkaTestConsumer.headers(awaitSingle(MessagingTestApplication.CORRELATION_OUT, key));
         assertThat(out.get("correlationId")).isEqualTo(correlationId);
         assertThat(out.get("causationId")).isEqualTo(messageId);
         assertThat(out.get("messageId")).isNotEqualTo(messageId);
@@ -140,7 +143,7 @@ class CorrelationIntegrationTest extends MessagingIntegrationTestSupport {
         mockMvc.perform(post("/test/outbox/" + key).header("X-Correlation-Id", correlationId))
                 .andExpect(status().isOk());
 
-        Map<String, String> headers = KafkaProbe.headers(awaitSingle(MessagingTestApplication.HTTP_OUT, key));
+        Map<String, String> headers = KafkaTestConsumer.headers(awaitSingle(MessagingTestApplication.HTTP_OUT, key));
         assertThat(headers.get("correlationId")).isEqualTo(correlationId);
         UUID.fromString(headers.get("causationId"));
         assertThat(headers.get("causationId")).isNotEqualTo(correlationId).isNotEqualTo(headers.get("messageId"));
@@ -155,8 +158,8 @@ class CorrelationIntegrationTest extends MessagingIntegrationTestSupport {
         mockMvc.perform(post("/test/outbox/" + key1)).andExpect(status().isOk());
         mockMvc.perform(post("/test/outbox/" + key2)).andExpect(status().isOk());
 
-        Map<String, String> first = KafkaProbe.headers(awaitSingle(MessagingTestApplication.HTTP_OUT, key1));
-        Map<String, String> second = KafkaProbe.headers(awaitSingle(MessagingTestApplication.HTTP_OUT, key2));
+        Map<String, String> first = KafkaTestConsumer.headers(awaitSingle(MessagingTestApplication.HTTP_OUT, key1));
+        Map<String, String> second = KafkaTestConsumer.headers(awaitSingle(MessagingTestApplication.HTTP_OUT, key2));
         UUID.fromString(first.get("correlationId"));
         UUID.fromString(second.get("correlationId"));
         UUID.fromString(first.get("causationId"));

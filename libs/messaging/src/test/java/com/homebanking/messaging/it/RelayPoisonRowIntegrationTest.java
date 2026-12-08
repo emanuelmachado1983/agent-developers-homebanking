@@ -1,5 +1,7 @@
 package com.homebanking.messaging.it;
 
+import com.homebanking.testing.kafka.KafkaTestConsumer;
+
 import com.homebanking.contracts.v1.UserRegistered;
 import com.homebanking.messaging.it.outage.RelayOutageTestApplication;
 import com.homebanking.messaging.it.outage.SendCountingInterceptor;
@@ -95,9 +97,9 @@ class RelayPoisonRowIntegrationTest {
                 .createQuery("update OutboxMessage m set m.topic = :topic where m.messageKey = :key and m.topic = :bad")
                 .setParameter("topic", TOPIC).setParameter("key", key).setParameter("bad", ILLEGAL_TOPIC)
                 .executeUpdate());
-        try (KafkaProbe probe = KafkaProbe.consume(broker, TOPIC)) {
+        try (KafkaTestConsumer probe = KafkaTestConsumer.forTopics(broker, TOPIC)) {
             await().atMost(Duration.ofSeconds(60)).until(() -> probe.withKey(key).size() >= 2);
-            assertThat(probe.withKey(key).stream().map(r -> KafkaProbe.headerValues(r, "messageId").getFirst())
+            assertThat(probe.withKey(key).stream().map(r -> KafkaTestConsumer.headerValues(r, "messageId").getFirst())
                     .distinct().toList()).containsExactly(poison, next);
         }
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->

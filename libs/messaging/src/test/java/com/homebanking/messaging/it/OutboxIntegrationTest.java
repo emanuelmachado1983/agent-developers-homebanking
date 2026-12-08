@@ -1,5 +1,7 @@
 package com.homebanking.messaging.it;
 
+import com.homebanking.testing.kafka.KafkaTestConsumer;
+
 import com.homebanking.contracts.v1.DebitAccount;
 import com.homebanking.contracts.v1.UserRegistered;
 import com.homebanking.messaging.it.app.MessagingTestApplication;
@@ -46,13 +48,13 @@ class OutboxIntegrationTest extends MessagingIntegrationTestSupport {
 
         transactionTemplate.executeWithoutResult(s -> outboxWriter.write(MessagingTestApplication.OUTBOX_COMMIT, key, event));
 
-        try (KafkaProbe probe = KafkaProbe.consume(broker, MessagingTestApplication.OUTBOX_COMMIT)) {
+        try (KafkaTestConsumer probe = KafkaTestConsumer.forTopics(broker, MessagingTestApplication.OUTBOX_COMMIT)) {
             await().atMost(KAFKA_TIMEOUT).until(() -> probe.withKey(key).size() == 1);
             ConsumerRecord<String, String> record = probe.withKey(key).getFirst();
 
             assertThat(JSON.readValue(record.value(), UserRegistered.class)).isEqualTo(event);
 
-            Map<String, String> headers = KafkaProbe.headers(record);
+            Map<String, String> headers = KafkaTestConsumer.headers(record);
             assertThat(headers).containsKeys("messageId", "messageType", "correlationId", "causationId", "occurredAt");
             assertThat(headers).doesNotContainKey("replyTo");
             UUID.fromString(headers.get("messageId"));
@@ -80,10 +82,10 @@ class OutboxIntegrationTest extends MessagingIntegrationTestSupport {
         transactionTemplate.executeWithoutResult(s ->
                 outboxWriter.write(MessagingTestApplication.OUTBOX_COMMAND, key, command, "transfers.replies"));
 
-        try (KafkaProbe probe = KafkaProbe.consume(broker, MessagingTestApplication.OUTBOX_COMMAND)) {
+        try (KafkaTestConsumer probe = KafkaTestConsumer.forTopics(broker, MessagingTestApplication.OUTBOX_COMMAND)) {
             await().atMost(KAFKA_TIMEOUT).until(() -> probe.withKey(key).size() == 1);
             ConsumerRecord<String, String> record = probe.withKey(key).getFirst();
-            Map<String, String> headers = KafkaProbe.headers(record);
+            Map<String, String> headers = KafkaTestConsumer.headers(record);
             assertThat(headers).containsKeys("messageId", "messageType", "correlationId", "causationId", "occurredAt");
             assertThat(headers.get("messageType")).isEqualTo("DebitAccount.v1");
             assertThat(headers.get("replyTo")).isEqualTo("transfers.replies");
@@ -111,7 +113,7 @@ class OutboxIntegrationTest extends MessagingIntegrationTestSupport {
         // topic, the rolled-back ones would already be there if they had been published
         transactionTemplate.executeWithoutResult(s -> outboxWriter.write(MessagingTestApplication.OUTBOX_ROLLBACK, key, committed));
 
-        try (KafkaProbe probe = KafkaProbe.consume(broker, MessagingTestApplication.OUTBOX_ROLLBACK)) {
+        try (KafkaTestConsumer probe = KafkaTestConsumer.forTopics(broker, MessagingTestApplication.OUTBOX_ROLLBACK)) {
             await().atMost(KAFKA_TIMEOUT).until(() -> !probe.withKey(key).isEmpty());
             List<ConsumerRecord<String, String>> records = probe.withKey(key);
             assertThat(records).hasSize(1);
@@ -130,7 +132,7 @@ class OutboxIntegrationTest extends MessagingIntegrationTestSupport {
             transactionTemplate.executeWithoutResult(s -> outboxWriter.write(MessagingTestApplication.OUTBOX_ORDER, key, event));
         }
 
-        try (KafkaProbe probe = KafkaProbe.consume(broker, MessagingTestApplication.OUTBOX_ORDER)) {
+        try (KafkaTestConsumer probe = KafkaTestConsumer.forTopics(broker, MessagingTestApplication.OUTBOX_ORDER)) {
             await().atMost(KAFKA_TIMEOUT).until(() -> probe.withKey(key).size() >= events.size());
             List<UserRegistered> received = probe.withKey(key).stream()
                     .map(r -> JSON.readValue(r.value(), UserRegistered.class)).distinct().toList();
@@ -175,9 +177,9 @@ class OutboxIntegrationTest extends MessagingIntegrationTestSupport {
             outboxWriter.write(MessagingTestApplication.OUTBOX_MISC, key, user("two@example.com"));
         });
 
-        try (KafkaProbe probe = KafkaProbe.consume(broker, MessagingTestApplication.OUTBOX_MISC)) {
+        try (KafkaTestConsumer probe = KafkaTestConsumer.forTopics(broker, MessagingTestApplication.OUTBOX_MISC)) {
             await().atMost(KAFKA_TIMEOUT).until(() -> probe.withKey(key).size() >= 2);
-            List<String> ids = probe.withKey(key).stream().map(r -> KafkaProbe.headers(r).get("messageId")).toList();
+            List<String> ids = probe.withKey(key).stream().map(r -> KafkaTestConsumer.headers(r).get("messageId")).toList();
             assertThat(ids).doesNotHaveDuplicates().allSatisfy(UUID::fromString);
         }
     }

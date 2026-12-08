@@ -1,5 +1,9 @@
 package com.homebanking.messaging.it;
 
+import com.homebanking.testing.kafka.KafkaTestConsumer;
+import com.homebanking.testing.kafka.KafkaTestProducer;
+import com.homebanking.testing.kafka.DeadLetterAssertions;
+
 import com.homebanking.contracts.v1.AccountCredited;
 import com.homebanking.contracts.v1.AccountDebited;
 import com.homebanking.contracts.v1.CreditAccount;
@@ -144,10 +148,10 @@ class AmountsAsJsonStringsIntegrationTest extends MessagingIntegrationTestSuppor
         boolean hasBalance = TYPES_WITH_AMOUNTS.get(type);
         String messageId = UUID.randomUUID().toString();
         String key = UUID.randomUUID().toString();
-        try (KafkaProbe dlt = KafkaProbe.consume(broker, TOPIC + "-dlt")) {
-            KafkaProbe.send(broker, TOPIC, key,
+        try (KafkaTestConsumer dlt = KafkaTestConsumer.forTopics(broker, TOPIC + "-dlt")) {
+            KafkaTestProducer.send(broker, TOPIC, key,
                     payload(type, "\"100.00\"", hasBalance ? "\"250.50\"" : null).getBytes(StandardCharsets.UTF_8),
-                    KafkaProbe.envelope(messageId, type, UUID.randomUUID().toString()));
+                    KafkaTestProducer.envelope(messageId, type, UUID.randomUUID().toString()));
 
             await().atMost(KAFKA_TIMEOUT).until(() -> listeners.received.containsKey(messageId));
             assertThat(dlt.drainToEnd()).as("not on the DLT").noneMatch(r -> key.equals(r.key()));
@@ -185,14 +189,14 @@ class AmountsAsJsonStringsIntegrationTest extends MessagingIntegrationTestSuppor
         String key = UUID.randomUUID().toString();
         String messageId = UUID.randomUUID().toString();
         byte[] value = json.getBytes(StandardCharsets.UTF_8);
-        try (KafkaProbe dlt = KafkaProbe.consume(broker, topic + "-dlt")) {
-            KafkaProbe.send(broker, topic, key, value,
-                    KafkaProbe.envelope(messageId, type, UUID.randomUUID().toString()));
+        try (KafkaTestConsumer dlt = KafkaTestConsumer.forTopics(broker, topic + "-dlt")) {
+            KafkaTestProducer.send(broker, topic, key, value,
+                    KafkaTestProducer.envelope(messageId, type, UUID.randomUUID().toString()));
 
-            ConsumerRecord<String, String> dead = KafkaProbe.awaitRecord(dlt, key, KAFKA_TIMEOUT);
+            ConsumerRecord<String, String> dead = dlt.awaitRecord(key, KAFKA_TIMEOUT);
             assertThat(dead.value()).as("original payload kept").isEqualTo(json);
-            assertThat(KafkaProbe.headerValues(dead, "messageId")).contains(messageId);
-            KafkaProbe.assertReachedDltWithoutRetries(broker, topic, key, dead);
+            assertThat(KafkaTestConsumer.headerValues(dead, "messageId")).contains(messageId);
+            DeadLetterAssertions.assertReachedDltWithoutRetries(broker, topic, key, dead);
         }
         assertThat(listeners.attempts.get(messageId)).as("listener never invoked").isNull();
         assertThat(listeners.received.get(messageId)).isNull();
