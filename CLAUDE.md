@@ -1,6 +1,6 @@
 # homebanking
 
-Homebanking built as microservices: Spring Boot 4.1 (Java 21), hexagonal architecture, Kafka between services
+Homebanking built as microservices: Spring Boot 4.1 (Java 25), hexagonal architecture, Kafka between services
 (orchestrated sagas, outbox, DLT), Spring Cloud Gateway in front, Angular frontend. Portfolio project.
 
 This project is built by a team of agents. The main session is the **coordinator**; the work is done by the subagents

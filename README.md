@@ -2,7 +2,7 @@
 
 Homebanking built as microservices, as a portfolio project.
 
-- **Backend:** Java 21, Spring Boot 4.1, hexagonal architecture in every service, H2 per service
+- **Backend:** Java 25, Spring Boot 4.1, hexagonal architecture in every service, H2 per service
 - **Messaging:** Kafka only between services — orchestrated sagas with compensation, transactional outbox,
   idempotent consumers, retry topics and DLTs
 - **Edge:** Spring Cloud Gateway (JWT validation, routing, correlation id)

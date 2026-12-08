@@ -1,0 +1,19 @@
+package com.homebanking.users.config;
+
+import com.homebanking.contracts.Topics;
+import com.homebanking.messaging.kafka.TopicDefaults;
+import org.apache.kafka.clients.admin.NewTopic;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Topics this service produces (docs/EVENTS.md): 3 partitions, replication factor 1.
+ */
+@Configuration(proxyBeanMethods = false)
+public class KafkaTopicsConfig {
+
+    @Bean
+    NewTopic usersEventsTopic() {
+        return TopicDefaults.producedTopic(Topics.USERS_EVENTS);
+    }
+}
