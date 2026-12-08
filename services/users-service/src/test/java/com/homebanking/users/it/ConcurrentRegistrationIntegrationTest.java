@@ -30,20 +30,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ExtendWith(OutputCaptureExtension.class)
 class ConcurrentRegistrationIntegrationTest extends UsersIntegrationTestSupport {
 
-    // AC-001-03 (two simultaneous registrations of the same email)
+
+    // AC-001-03 (two simultaneous registrations of the same email); email/DNI/SQL never logged on the 409 path
     @RepeatedTest(3)
-    void twoSimultaneousRegistrations_sameEmail_exactlyOne201AndOne409() throws Exception {
+    void twoSimultaneousRegistrations_sameEmail_exactlyOne201AndOne409(CapturedOutput output) throws Exception {
         String email = uniqueEmail();
-        List<HttpResponse<String>> responses = race(2, i -> body(email, "Racer " + i, uniqueDni(), VALID_PASSWORD));
+        List<String> dnis = new ArrayList<>();
+        List<HttpResponse<String>> responses = race(2, i -> {
+            String dni = uniqueDni();
+            dnis.add(dni);
+            return body(email, "Racer " + i, dni, VALID_PASSWORD);
+        });
 
         assertOneWinner(responses, "EMAIL_ALREADY_EXISTS");
         assertThat(jdbc.queryForObject("select count(*) from users where email = ?", Integer.class, email))
                 .isEqualTo(1);
+        List<String> personal = new ArrayList<>(dnis);
+        personal.add(email);
+        assertNoPersonalDataOrSqlLogged(output, personal);
     }
 
-    // AC-001-03 / AC-001-05: same email in different letter cases, many threads
+    // AC-001-03 / AC-001-05: same email in different letter cases, many threads; the email (any case) never logged
     @RepeatedTest(2)
-    void manySimultaneousRegistrations_sameEmailDifferentCase_oneUserAndOneEvent() throws Exception {
+    void manySimultaneousRegistrations_sameEmailDifferentCase_oneUserAndOneEvent(CapturedOutput output)
+            throws Exception {
         String local = "race-" + UUID.randomUUID();
         List<String> variants = List.of(local + "@example.com", local.toUpperCase(Locale.ROOT) + "@EXAMPLE.COM",
                 local + "@Example.com", "Race-" + local.substring(5) + "@example.COM");
@@ -59,18 +69,44 @@ class ConcurrentRegistrationIntegrationTest extends UsersIntegrationTestSupport 
             List<ConsumerRecord<String, String>> all = drainUsingSentinel(consumer);
             assertThat(all).filteredOn(r -> r.value().toLowerCase(Locale.ROOT).contains(lower)).hasSize(1);
         }
+        // case-insensitive check on the local part covers every variant of the email
+        assertNoPersonalDataOrSqlLogged(output, List.of(local));
     }
 
     // AC-001-03: same DNI at the same time; the DNI never reaches the logs (users-service CLAUDE.md)
     @RepeatedTest(2)
     void manySimultaneousRegistrations_sameDni_oneUserAndDniNeverLogged(CapturedOutput output) throws Exception {
         String dni = uniqueDni();
-        List<HttpResponse<String>> responses = race(8, i -> body(uniqueEmail(), "Racer " + i, dni, VALID_PASSWORD));
+        List<String> emails = new ArrayList<>();
+        List<HttpResponse<String>> responses = race(8, i -> {
+            String email = uniqueEmail();
+            emails.add(email);
+            return body(email, "Racer " + i, dni, VALID_PASSWORD);
+        });
 
         assertOneWinner(responses, "DNI_ALREADY_EXISTS");
         assertThat(jdbc.queryForObject("select count(*) from users where dni = ?", Integer.class, dni)).isEqualTo(1);
         assertThat(output.getAll()).doesNotContain(dni, VALID_PASSWORD);
+        List<String> personal = new ArrayList<>(emails);
+        personal.add(dni);
+        assertNoPersonalDataOrSqlLogged(output, personal);
         responses.forEach(r -> assertThat(r.body()).doesNotContain(dni));
+    }
+
+    /**
+     * Case-insensitive: none of the values appears in the captured output, and no line carries a SQL statement or a
+     * constraint-violation message (those carry the bound values).
+     */
+    private static void assertNoPersonalDataOrSqlLogged(CapturedOutput output, List<String> values) {
+        String lowerAll = output.getAll().toLowerCase(Locale.ROOT);
+        for (String value : values) {
+            assertThat(lowerAll).as("logs must not contain personal data %s", value)
+                    .doesNotContain(value.toLowerCase(Locale.ROOT));
+        }
+        assertThat(lowerAll).as("logs must not contain SQL or constraint-violation details")
+                .doesNotContain("insert into users", "insert into \"users\"", "sql statement",
+                        "unique index or primary key violation", "binding parameter", "sqlstate", "sql error",
+                        "constraintviolationexception", "dataintegrityviolationexception");
     }
 
     private List<HttpResponse<String>> race(int threads, IntFunction<String> bodyFor) throws Exception {

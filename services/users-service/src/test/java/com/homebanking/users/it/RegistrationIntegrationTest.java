@@ -284,6 +284,10 @@ class RegistrationIntegrationTest extends UsersIntegrationTestSupport {
         String hash = jdbc.queryForObject("select password_hash from users where id = ?", String.class,
                 UUID.fromString(id));
         assertThat(output.getAll()).doesNotContain(password, dni, hash, token, "WrongPassw0rd");
+        // 409 paths: no SQL statement / constraint-violation text (would carry the bound email and DNI)
+        assertThat(output.getAll().toLowerCase(Locale.ROOT)).doesNotContain(email.toLowerCase(Locale.ROOT),
+                "insert into users", "sql statement", "unique index or primary key violation", "binding parameter",
+                "sqlstate", "constraintviolationexception", "dataintegrityviolationexception");
     }
 
     private static List<String> errorFields(MvcResult result) {
