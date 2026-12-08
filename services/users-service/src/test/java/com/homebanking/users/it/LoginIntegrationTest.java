@@ -92,7 +92,7 @@ class LoginIntegrationTest extends UsersIntegrationTestSupport {
                 .isInstanceOf(JwtException.class);
     }
 
-    // AC-001-08
+    // AC-001-08 / D-001-03: errorCode UNAUTHORIZED (not INVALID_CREDENTIALS)
     @Test
     void login_wrongPasswordAndUnknownEmail_returnIdentical401Responses() throws Exception {
         String email = uniqueEmail();
@@ -101,8 +101,8 @@ class LoginIntegrationTest extends UsersIntegrationTestSupport {
         MvcResult wrongPassword = login(email, "WrongPassw0rd");
         MvcResult unknownEmail = login(uniqueEmail(), "WrongPassw0rd");
 
-        assertProblem(wrongPassword, 401, "INVALID_CREDENTIALS");
-        assertProblem(unknownEmail, 401, "INVALID_CREDENTIALS");
+        assertProblem(wrongPassword, 401, "UNAUTHORIZED");
+        assertProblem(unknownEmail, 401, "UNAUTHORIZED");
         assertThat(unknownEmail.getResponse().getContentType()).isEqualTo(wrongPassword.getResponse().getContentType());
         assertThat(content(unknownEmail)).isEqualTo(content(wrongPassword));
         assertThat(content(wrongPassword)).doesNotContain(email, "WrongPassw0rd");
@@ -121,7 +121,7 @@ class LoginIntegrationTest extends UsersIntegrationTestSupport {
         MvcResult cross = login(emailA, "PasswordOfB1");
         MvcResult unknown = login(uniqueEmail(), "PasswordOfB1");
 
-        assertProblem(cross, 401, "INVALID_CREDENTIALS");
+        assertProblem(cross, 401, "UNAUTHORIZED");
         assertThat(content(cross)).isEqualTo(content(unknown));
     }
 

@@ -67,6 +67,11 @@ abstract class UsersIntegrationTestSupport {
         return "user-" + UUID.randomUUID() + "@example.com";
     }
 
+    /** A full name that can only appear in the logs if the service logged it (D-001-04). */
+    static String uniqueFullName() {
+        return "Fullname " + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+    }
+
     static String uniqueDni() {
         return String.valueOf(DNI_SEQUENCE.incrementAndGet());
     }

@@ -36,16 +36,21 @@ class ConcurrentRegistrationIntegrationTest extends UsersIntegrationTestSupport 
     void twoSimultaneousRegistrations_sameEmail_exactlyOne201AndOne409(CapturedOutput output) throws Exception {
         String email = uniqueEmail();
         List<String> dnis = new ArrayList<>();
+        List<String> names = new ArrayList<>();
         List<HttpResponse<String>> responses = race(2, i -> {
             String dni = uniqueDni();
+            String name = uniqueFullName();
             dnis.add(dni);
-            return body(email, "Racer " + i, dni, VALID_PASSWORD);
+            names.add(name);
+            return body(email, name, dni, VALID_PASSWORD);
         });
 
         assertOneWinner(responses, "EMAIL_ALREADY_EXISTS");
         assertThat(jdbc.queryForObject("select count(*) from users where email = ?", Integer.class, email))
                 .isEqualTo(1);
+        // D-001-04: email, DNI and full name never logged
         List<String> personal = new ArrayList<>(dnis);
+        personal.addAll(names);
         personal.add(email);
         assertNoPersonalDataOrSqlLogged(output, personal);
     }
@@ -57,9 +62,13 @@ class ConcurrentRegistrationIntegrationTest extends UsersIntegrationTestSupport 
         String local = "race-" + UUID.randomUUID();
         List<String> variants = List.of(local + "@example.com", local.toUpperCase(Locale.ROOT) + "@EXAMPLE.COM",
                 local + "@Example.com", "Race-" + local.substring(5) + "@example.COM");
+        List<String> names = new ArrayList<>();
         try (KafkaTestConsumer consumer = KafkaTestConsumer.forTopics(broker, USERS_EVENTS)) {
-            List<HttpResponse<String>> responses = race(8,
-                    i -> body(variants.get(i % variants.size()), "Racer " + i, uniqueDni(), VALID_PASSWORD));
+            List<HttpResponse<String>> responses = race(8, i -> {
+                String name = uniqueFullName();
+                names.add(name);
+                return body(variants.get(i % variants.size()), name, uniqueDni(), VALID_PASSWORD);
+            });
 
             assertOneWinner(responses, "EMAIL_ALREADY_EXISTS");
             String lower = (local + "@example.com");
@@ -69,8 +78,10 @@ class ConcurrentRegistrationIntegrationTest extends UsersIntegrationTestSupport 
             List<ConsumerRecord<String, String>> all = drainUsingSentinel(consumer);
             assertThat(all).filteredOn(r -> r.value().toLowerCase(Locale.ROOT).contains(lower)).hasSize(1);
         }
-        // case-insensitive check on the local part covers every variant of the email
-        assertNoPersonalDataOrSqlLogged(output, List.of(local));
+        // case-insensitive check on the local part covers every variant of the email; D-001-04: full names too
+        List<String> personal = new ArrayList<>(names);
+        personal.add(local);
+        assertNoPersonalDataOrSqlLogged(output, personal);
     }
 
     // AC-001-03: same DNI at the same time; the DNI never reaches the logs (users-service CLAUDE.md)
@@ -78,16 +89,20 @@ class ConcurrentRegistrationIntegrationTest extends UsersIntegrationTestSupport 
     void manySimultaneousRegistrations_sameDni_oneUserAndDniNeverLogged(CapturedOutput output) throws Exception {
         String dni = uniqueDni();
         List<String> emails = new ArrayList<>();
+        List<String> names = new ArrayList<>();
         List<HttpResponse<String>> responses = race(8, i -> {
             String email = uniqueEmail();
+            String name = uniqueFullName();
             emails.add(email);
-            return body(email, "Racer " + i, dni, VALID_PASSWORD);
+            names.add(name);
+            return body(email, name, dni, VALID_PASSWORD);
         });
 
         assertOneWinner(responses, "DNI_ALREADY_EXISTS");
         assertThat(jdbc.queryForObject("select count(*) from users where dni = ?", Integer.class, dni)).isEqualTo(1);
         assertThat(output.getAll()).doesNotContain(dni, VALID_PASSWORD);
         List<String> personal = new ArrayList<>(emails);
+        personal.addAll(names);
         personal.add(dni);
         assertNoPersonalDataOrSqlLogged(output, personal);
         responses.forEach(r -> assertThat(r.body()).doesNotContain(dni));
