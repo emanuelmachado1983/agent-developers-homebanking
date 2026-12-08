@@ -28,6 +28,7 @@ public class IdempotencyGuard {
     }
 
     /**
+     * @param messageId the {@code messageId} header in either letter case; it is recorded in lowercase (H-10)
      * @return {@code true} if this is the first time the message is processed (and records it), {@code false} if it
      * was already processed
      * @throws IllegalStateException   outside a read-write transaction
@@ -48,14 +49,16 @@ public class IdempotencyGuard {
             throw new InvalidMessageException("messageId longer than " + ProcessedMessage.MESSAGE_ID_MAX_LENGTH
                     + " characters (" + messageId.length() + ")");
         }
-        if (!EnvelopeHeaders.isValidMessageId(messageId)) {
+        String normalized = EnvelopeHeaders.normalizeMessageId(messageId);
+        if (normalized == null) {
             // H-6: same rule as the record interceptor (which normally rejects it before the listener).
             throw new InvalidMessageException("messageId is not a UUID");
         }
-        if (entityManager.find(ProcessedMessage.class, messageId) != null) {
+        // H-10: the same UUID in another letter case is the same message.
+        if (entityManager.find(ProcessedMessage.class, normalized) != null) {
             return false;
         }
-        entityManager.persist(new ProcessedMessage(messageId, clock.instant()));
+        entityManager.persist(new ProcessedMessage(normalized, clock.instant()));
         // Fail now (and retry) if a concurrent consumer recorded the same id, instead of at commit.
         entityManager.flush();
         return true;

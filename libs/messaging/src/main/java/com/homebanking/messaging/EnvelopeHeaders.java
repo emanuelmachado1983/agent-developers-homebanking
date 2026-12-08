@@ -4,6 +4,7 @@ import org.apache.kafka.common.header.Header;
 import org.apache.kafka.common.header.Headers;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
@@ -33,6 +34,16 @@ public final class EnvelopeHeaders {
     /** @return {@code true} if the value is a valid {@code messageId}: a canonical UUID (H-6) */
     public static boolean isValidMessageId(String value) {
         return value != null && MESSAGE_ID_FORMAT.matcher(value).matches();
+    }
+
+    /**
+     * H-10: a {@code messageId} is accepted in either letter case (the same UUID is the same message). It is
+     * normalised to lowercase before deduplication, in the MDC and as {@code causationId}.
+     *
+     * @return the valid {@code messageId} in lowercase, or {@code null} if it is not a valid messageId (H-6)
+     */
+    public static String normalizeMessageId(String value) {
+        return isValidMessageId(value) ? value.toLowerCase(Locale.ROOT) : null;
     }
 
     /** @return the value of the last header with that name as a UTF-8 string, or {@code null} if absent */

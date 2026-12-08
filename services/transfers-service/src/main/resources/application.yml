@@ -21,6 +21,10 @@ management:
     web:
       exposure:
         include: health
+  endpoint:
+    health:
+      # H-12: shows the outbox component and its details (blocked row) on /actuator/health
+      show-details: always
 
 logging:
   pattern:

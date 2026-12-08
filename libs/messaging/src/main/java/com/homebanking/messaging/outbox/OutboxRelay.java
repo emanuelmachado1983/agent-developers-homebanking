@@ -15,9 +15,11 @@ import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -30,8 +32,9 @@ import java.util.concurrent.TimeUnit;
  * <p>
  * A row that keeps failing (a "poison" row) still blocks the rows behind it; after {@code failureThreshold}
  * consecutive failures of the same row it is logged once at ERROR with its {@code messageId} and {@code messageType}
- * (H-1); its WARN is logged only at the first failure and at the threshold (H-9). Logs identify rows by
- * {@code messageId}, never by the database id.
+ * (H-1); its WARN is logged only at the first failure and at the threshold (H-9). While it stays blocked past the
+ * threshold it is exposed by {@link #blockedRow()} for the {@code outbox} health indicator (H-12); there is no periodic
+ * log reminder. Logs identify rows by {@code messageId}, never by the database id.
  */
 public class OutboxRelay implements SmartLifecycle {
 
@@ -52,9 +55,28 @@ public class OutboxRelay implements SmartLifecycle {
 
     private volatile ScheduledExecutorService executor;
 
-    /** H-1: the row that failed last and how many times in a row it failed (guarded by {@code this}). */
+    /**
+     * H-1: the row that failed last, how many times in a row it failed and when its streak started (guarded by
+     * {@code this}).
+     */
     private Long failingRowId;
     private int consecutiveFailures;
+    private Instant failingSince;
+
+    /** H-12: the row blocking the relay (failed at least {@code failureThreshold} times in a row), or null. */
+    private volatile BlockedRow blockedRow;
+
+    /**
+     * H-12: a row that keeps failing past the H-1 threshold, blocking every later row (strict order).
+     *
+     * @param messageId    the row's {@code messageId} (never the DB id)
+     * @param messageType  the row's {@code messageType}
+     * @param topic        destination topic
+     * @param failureCount consecutive failed sends of this row
+     * @param since        when the first failure of the current streak happened
+     */
+    public record BlockedRow(String messageId, String messageType, String topic, int failureCount, Instant since) {
+    }
 
     /**
      * @param failureThreshold consecutive failures of the same row after which it is logged at ERROR (H-1), &gt;= 1
@@ -139,9 +161,16 @@ public class OutboxRelay implements SmartLifecycle {
         } else {
             failingRowId = message.getId();
             consecutiveFailures = 1;
+            failingSince = clock.instant();
+            blockedRow = null;
         }
         boolean firstFailure = consecutiveFailures == 1;
         boolean thresholdReached = consecutiveFailures == failureThreshold;
+        if (consecutiveFailures >= failureThreshold) {
+            // H-12: visible on the health endpoint for as long as the streak lasts (no periodic log reminder).
+            blockedRow = new BlockedRow(messageIdOf(message), message.getMessageType(), message.getTopic(),
+                    consecutiveFailures, failingSince);
+        }
         if (!firstFailure && !thresholdReached) {
             // H-9: a poison row is retried every run; its WARN is logged only at the first failure and the threshold.
             return;
@@ -156,11 +185,25 @@ public class OutboxRelay implements SmartLifecycle {
         }
     }
 
+    /**
+     * Any successful send ends the failure streak (H-1): rows are sent in strict order, so a success means the
+     * failing row was either published or is no longer pending (e.g. removed by a manual fix).
+     */
     private void recordSuccess(OutboxMessage message) {
-        if (message.getId().equals(failingRowId)) {
+        if (failingRowId != null) {
             failingRowId = null;
             consecutiveFailures = 0;
+            failingSince = null;
+            blockedRow = null;
         }
+    }
+
+    /**
+     * H-12: the row blocking the relay, if one has failed at least {@code failureThreshold} times in a row. Never
+     * blocks the caller (it does not wait for a running relay pass).
+     */
+    public Optional<BlockedRow> blockedRow() {
+        return Optional.ofNullable(blockedRow);
     }
 
     /** The row's {@code messageId} for logs (never the DB id); "unknown" if its headers cannot be read. */

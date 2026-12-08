@@ -1,1 +1,2 @@
 com.homebanking.messaging.autoconfigure.MessagingAutoConfiguration
+com.homebanking.messaging.autoconfigure.OutboxHealthAutoConfiguration
