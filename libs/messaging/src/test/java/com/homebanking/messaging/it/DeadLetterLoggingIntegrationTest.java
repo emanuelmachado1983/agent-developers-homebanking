@@ -1,5 +1,8 @@
 package com.homebanking.messaging.it;
 
+import com.homebanking.testing.kafka.KafkaTestConsumer;
+import com.homebanking.testing.kafka.KafkaTestProducer;
+
 import com.homebanking.messaging.it.app.MessagingTestApplication;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,10 +41,10 @@ class DeadLetterLoggingIntegrationTest extends MessagingIntegrationTestSupport {
         String marker = "PAYLOADMARKER" + UUID.randomUUID().toString().replace("-", "");
         String body = json.replace("%MARKER%", marker);
         String key = UUID.randomUUID().toString();
-        try (KafkaProbe dlt = KafkaProbe.consume(broker, dltOf(topic))) {
-            KafkaProbe.send(broker, topic, key, body == null ? null : EventsPayloads.bytes(body),
-                    KafkaProbe.envelope(messageId, messageType, correlationId));
-            KafkaProbe.awaitRecord(dlt, key, KAFKA_TIMEOUT);
+        try (KafkaTestConsumer dlt = KafkaTestConsumer.forTopics(broker, dltOf(topic))) {
+            KafkaTestProducer.send(broker, topic, key, body == null ? null : EventsPayloads.bytes(body),
+                    KafkaTestProducer.envelope(messageId, messageType, correlationId));
+            dlt.awaitRecord(key, KAFKA_TIMEOUT);
         }
         return new Sent(messageId, correlationId, messageType, marker);
     }
@@ -66,7 +69,9 @@ class DeadLetterLoggingIntegrationTest extends MessagingIntegrationTestSupport {
         assertThat(line).contains(sent.messageId(), sent.messageType(), sent.correlationId());
         // the main topic as a whole token (not only as the prefix of "<topic>-retry-1" or "<topic>-dlt")
         assertThat(line).as("original topic").containsPattern(Pattern.quote(mainTopic) + "(?![-\\w.])");
-        assertThat(line).as("failure reason").contains(reason);
+        assertThat(line).as("failure reason").containsPattern(reason);
+        // H-9: logged right before the publish, so the line says the message is being sent to the DLT
+        assertThat(line).contains("Sending message to DLT");
         assertThat(line).as("no payload").doesNotContain(sent.payloadMarker());
         assertThat(output.getAll()).as("the payload is not logged anywhere on the DLT path")
                 .doesNotContain(sent.payloadMarker());
@@ -79,7 +84,7 @@ class DeadLetterLoggingIntegrationTest extends MessagingIntegrationTestSupport {
         String json = "{\"userId\":\"" + UUID.randomUUID() + "\",\"fullName\":\"%MARKER%\","
                 + "\"registeredAt\":\"2026-12-07T10:00:00Z\"}";
         Sent sent = send(topic, "UserRegistered.v1", json);
-        assertLoggedOnce(output, sent, topic, "email");
+        assertLoggedOnce(output, sent, topic, Pattern.quote("email"));
     }
 
     // D-16 – global configuration: InvalidMessageException thrown by the listener
@@ -87,7 +92,7 @@ class DeadLetterLoggingIntegrationTest extends MessagingIntegrationTestSupport {
     void globalConfig_invalidMessageException_isLoggedOnceAtError(CapturedOutput output) {
         String topic = MessagingTestApplication.GLOBAL_INVALID;
         Sent sent = send(topic, "UserRegistered.v1", userRegistered("%MARKER%"));
-        assertLoggedOnce(output, sent, topic, "invalid message");
+        assertLoggedOnce(output, sent, topic, Pattern.quote("invalid message"));
     }
 
     // D-16 – global configuration: after 3 attempts, logged once (not per attempt), with the main topic as original
@@ -95,7 +100,7 @@ class DeadLetterLoggingIntegrationTest extends MessagingIntegrationTestSupport {
     void globalConfig_afterRetriesExhausted_isLoggedOnceWithTheMainTopic(CapturedOutput output) {
         String topic = MessagingTestApplication.GLOBAL_FAILS;
         Sent sent = send(topic, "UserRegistered.v1", userRegistered("%MARKER%"));
-        assertLoggedOnce(output, sent, topic, "always fails");
+        assertLoggedOnce(output, sent, topic, Pattern.quote("always fails"));
     }
 
     // D-16 – @HomebankingRetryableTopic: after retries
@@ -103,7 +108,7 @@ class DeadLetterLoggingIntegrationTest extends MessagingIntegrationTestSupport {
     void homebankingRetryableTopic_afterRetriesExhausted_isLoggedOnceAtError(CapturedOutput output) {
         String topic = MessagingTestApplication.ALWAYS_FAILS;
         Sent sent = send(topic, "UserRegistered.v1", userRegistered("%MARKER%"));
-        assertLoggedOnce(output, sent, topic, "always fails");
+        assertLoggedOnce(output, sent, topic, Pattern.quote("always fails"));
     }
 
     // D-16 – @HomebankingRetryableTopic: InvalidMessageException
@@ -111,7 +116,7 @@ class DeadLetterLoggingIntegrationTest extends MessagingIntegrationTestSupport {
     void homebankingRetryableTopic_invalidMessageException_isLoggedOnceAtError(CapturedOutput output) {
         String topic = MessagingTestApplication.INVALID;
         Sent sent = send(topic, "UserRegistered.v1", userRegistered("%MARKER%"));
-        assertLoggedOnce(output, sent, topic, "invalid message");
+        assertLoggedOnce(output, sent, topic, Pattern.quote("invalid message"));
     }
 
     // D-16 – @HomebankingRetryableTopic: invalid amount (D-15) during deserialization
@@ -121,7 +126,7 @@ class DeadLetterLoggingIntegrationTest extends MessagingIntegrationTestSupport {
         String json = EventsPayloads.with("DebitAccount.v1", "description", "\"%MARKER%\"")
                 .replace("\"100.00\"", "\"100.005\"");
         Sent sent = send(topic, "DebitAccount.v1", json);
-        assertLoggedOnce(output, sent, topic, "amount");
+        assertLoggedOnce(output, sent, topic, Pattern.quote("amount"));
     }
 
     // D-16 – plain @RetryableTopic: InvalidMessageException
@@ -129,7 +134,7 @@ class DeadLetterLoggingIntegrationTest extends MessagingIntegrationTestSupport {
     void plainRetryableTopic_invalidMessageException_isLoggedOnceAtError(CapturedOutput output) {
         String topic = MessagingTestApplication.INVALID_PLAIN;
         Sent sent = send(topic, "UserRegistered.v1", userRegistered("%MARKER%"));
-        assertLoggedOnce(output, sent, topic, "invalid message");
+        assertLoggedOnce(output, sent, topic, Pattern.quote("invalid message"));
     }
 
     // D-16 – plain @RetryableTopic: non-deserializable payload
@@ -137,7 +142,7 @@ class DeadLetterLoggingIntegrationTest extends MessagingIntegrationTestSupport {
     void plainRetryableTopic_nonDeserializablePayload_isLoggedOnceAtError(CapturedOutput output) {
         String topic = MessagingTestApplication.INVALID_PLAIN;
         Sent sent = send(topic, "UserRegistered.v1", "{\"fullName\":\"%MARKER%\", not json");
-        assertLoggedOnce(output, sent, topic, "");
+        assertLoggedOnce(output, sent, topic, "(?i)(De)?Serializ");
     }
 
     // D-16 – plain @RetryableTopic with its own settings (2 attempts, "-custom-dlt"): after retries
@@ -145,7 +150,7 @@ class DeadLetterLoggingIntegrationTest extends MessagingIntegrationTestSupport {
     void ownRetryableTopicSettings_afterRetriesExhausted_isLoggedOnceAtError(CapturedOutput output) {
         String topic = MessagingTestApplication.CUSTOM_RETRY;
         Sent sent = send(topic, "UserRegistered.v1", userRegistered("%MARKER%"));
-        assertLoggedOnce(output, sent, topic, "always fails");
+        assertLoggedOnce(output, sent, topic, Pattern.quote("always fails"));
     }
 
     // D-16 + H-3: a tombstone sent to the DLT is logged too
@@ -155,13 +160,13 @@ class DeadLetterLoggingIntegrationTest extends MessagingIntegrationTestSupport {
         String messageId = UUID.randomUUID().toString();
         String correlationId = UUID.randomUUID().toString();
         String key = UUID.randomUUID().toString();
-        try (KafkaProbe dlt = KafkaProbe.consume(broker, topic + "-dlt")) {
-            KafkaProbe.send(broker, topic, key, null, Map.of("messageId", messageId,
+        try (KafkaTestConsumer dlt = KafkaTestConsumer.forTopics(broker, topic + "-dlt")) {
+            KafkaTestProducer.send(broker, topic, key, (byte[]) null, Map.of("messageId", messageId,
                     "messageType", "UserRegistered.v1", "correlationId", correlationId));
-            KafkaProbe.awaitRecord(dlt, key, KAFKA_TIMEOUT);
+            dlt.awaitRecord(key, KAFKA_TIMEOUT);
         }
-        // no payload to leak; the reason wording for a tombstone is not specified, so only its presence is implied
+        // no payload to leak; the reason names the tombstone (H-3)
         assertLoggedOnce(output, new Sent(messageId, correlationId, "UserRegistered.v1", "no-payload-" + messageId),
-                topic, "");
+                topic, "(?i)tombstone");
     }
 }

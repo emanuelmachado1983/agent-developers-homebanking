@@ -1,5 +1,7 @@
 package com.homebanking.messaging.it;
 
+import com.homebanking.testing.kafka.KafkaTestProducer;
+
 import com.homebanking.messaging.idempotency.IdempotencyGuard;
 import com.homebanking.messaging.it.app.MessagingTestApplication;
 import com.homebanking.messaging.it.app.TestListeners;
@@ -165,12 +167,12 @@ class IdempotencyIntegrationTest extends MessagingIntegrationTestSupport {
                 + "\"fullName\":\"Dup\",\"registeredAt\":\"2026-12-07T10:00:00Z\"}").getBytes(StandardCharsets.UTF_8);
 
         for (int i = 0; i < 3; i++) {
-            KafkaProbe.send(broker, MessagingTestApplication.IDEMPOTENT, "k", payload,
-                    KafkaProbe.envelope(messageId, "UserRegistered.v1", UUID.randomUUID().toString()));
+            KafkaTestProducer.send(broker, MessagingTestApplication.IDEMPOTENT, "k", payload,
+                    KafkaTestProducer.envelope(messageId, "UserRegistered.v1", UUID.randomUUID().toString()));
         }
         // a different message after the duplicates: once it is processed, the duplicates were too (same key, same partition)
-        KafkaProbe.send(broker, MessagingTestApplication.IDEMPOTENT, "k", payload,
-                KafkaProbe.envelope(other, "UserRegistered.v1", UUID.randomUUID().toString()));
+        KafkaTestProducer.send(broker, MessagingTestApplication.IDEMPOTENT, "k", payload,
+                KafkaTestProducer.envelope(other, "UserRegistered.v1", UUID.randomUUID().toString()));
 
         await().atMost(KAFKA_TIMEOUT).until(() -> listeners.effects.containsKey(other));
         assertThat(listeners.deliveries.get(messageId)).isEqualTo(3);

@@ -1,5 +1,8 @@
 package com.homebanking.messaging.it;
 
+import com.homebanking.testing.kafka.KafkaTestConsumer;
+import com.homebanking.testing.kafka.KafkaTestProducer;
+
 import com.homebanking.messaging.it.app.MessagingTestApplication;
 import com.homebanking.messaging.it.app.TestListeners;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -46,17 +49,17 @@ class KafkaCorrelationIdValidationIntegrationTest extends MessagingIntegrationTe
         String key = UUID.randomUUID().toString();
         String messageId = UUID.randomUUID().toString();
         Map<String, String> headers = new java.util.LinkedHashMap<>(
-                KafkaProbe.envelope(messageId, "UserRegistered.v1", "placeholder"));
+                KafkaTestProducer.envelope(messageId, "UserRegistered.v1", "placeholder"));
         if (correlationId == null) {
             headers.remove("correlationId");
         } else {
             headers.put("correlationId", correlationId);
         }
-        try (KafkaProbe out = KafkaProbe.consume(broker, MessagingTestApplication.CORRELATION_OUT)) {
-            KafkaProbe.send(broker, MessagingTestApplication.CORRELATION_IN, key, payload(), headers);
+        try (KafkaTestConsumer out = KafkaTestConsumer.forTopics(broker, MessagingTestApplication.CORRELATION_OUT)) {
+            KafkaTestProducer.send(broker, MessagingTestApplication.CORRELATION_IN, key, payload(), headers);
             await().atMost(KAFKA_TIMEOUT).until(() -> listeners.observedMdc.containsKey(messageId));
-            ConsumerRecord<String, String> followUp = KafkaProbe.awaitRecord(out, key, KAFKA_TIMEOUT);
-            List<String> propagated = KafkaProbe.headerValues(followUp, "correlationId");
+            ConsumerRecord<String, String> followUp = out.awaitRecord(key, KAFKA_TIMEOUT);
+            List<String> propagated = KafkaTestConsumer.headerValues(followUp, "correlationId");
             assertThat(propagated).hasSize(1);
             return new Observed(listeners.observedMdc.get(messageId).get("correlationId"), propagated.getFirst());
         }
@@ -65,9 +68,9 @@ class KafkaCorrelationIdValidationIntegrationTest extends MessagingIntegrationTe
     /** The correlation id an HTTP request with that X-Correlation-Id ends up with (in the message it produces). */
     private String httpCorrelationIdFor(String header) throws Exception {
         String key = UUID.randomUUID().toString();
-        try (KafkaProbe out = KafkaProbe.consume(broker, MessagingTestApplication.HTTP_OUT)) {
+        try (KafkaTestConsumer out = KafkaTestConsumer.forTopics(broker, MessagingTestApplication.HTTP_OUT)) {
             mockMvc.perform(post("/test/outbox/" + key).header("X-Correlation-Id", header)).andExpect(status().isOk());
-            return KafkaProbe.headerValues(KafkaProbe.awaitRecord(out, key, KAFKA_TIMEOUT), "correlationId").getFirst();
+            return KafkaTestConsumer.headerValues(out.awaitRecord(key, KAFKA_TIMEOUT), "correlationId").getFirst();
         }
     }
 

@@ -1,5 +1,9 @@
 package com.homebanking.messaging.it;
 
+import com.homebanking.testing.kafka.KafkaTestConsumer;
+import com.homebanking.testing.kafka.KafkaTestProducer;
+import com.homebanking.testing.kafka.DeadLetterAssertions;
+
 import com.homebanking.messaging.InvalidMessageException;
 import com.homebanking.messaging.idempotency.IdempotencyGuard;
 import com.homebanking.messaging.it.app.MessagingTestApplication;
@@ -46,28 +50,59 @@ class MessageIdLengthIntegrationTest extends MessagingIntegrationTestSupport {
         }
     }
 
-    // H-4: through a real listener (no annotation, global settings): DLT after one delivery, no effect, no retries
+    // H-4 + H-6: through a real listener (no annotation, global settings). A too-long messageId is not a UUID, so it
+    // is rejected before the listener (H-6): DLT without retries, listener never invoked, no effect
     @Test
-    void messageWithTooLongMessageId_goesToDltAfterOneDelivery_withoutEffect() {
+    void messageWithTooLongMessageId_goesToDltWithoutRetries_listenerNeverInvoked() {
         String topic = MessagingTestApplication.IDEMPOTENT;
         String key = UUID.randomUUID().toString();
         String messageId = "h4-" + UUID.randomUUID() + "-" + "z".repeat(101);
         byte[] payload = ("{\"userId\":\"" + UUID.randomUUID() + "\",\"email\":\"long@example.com\","
                 + "\"fullName\":\"Long\",\"registeredAt\":\"2026-12-07T10:00:00Z\"}").getBytes(StandardCharsets.UTF_8);
 
-        try (KafkaProbe dlt = KafkaProbe.consume(broker, topic + "-dlt")) {
-            KafkaProbe.send(broker, topic, key, payload,
-                    KafkaProbe.envelope(messageId, "UserRegistered.v1", UUID.randomUUID().toString()));
+        try (KafkaTestConsumer dlt = KafkaTestConsumer.forTopics(broker, topic + "-dlt")) {
+            KafkaTestProducer.send(broker, topic, key, payload,
+                    KafkaTestProducer.envelope(messageId, "UserRegistered.v1", UUID.randomUUID().toString()));
 
-            ConsumerRecord<String, String> dead = KafkaProbe.awaitRecord(dlt, key, KAFKA_TIMEOUT);
-            assertThat(KafkaProbe.headerValues(dead, "messageId")).contains(messageId);
-            assertThat(KafkaProbe.headerValues(dead, "kafka_exception-cause-fqcn"))
+            ConsumerRecord<String, String> dead = dlt.awaitRecord(key, KAFKA_TIMEOUT);
+            assertThat(KafkaTestConsumer.headerValues(dead, "messageId")).contains(messageId);
+            assertThat(KafkaTestConsumer.headerValues(dead, "kafka_exception-cause-fqcn"))
                     .as("rejected as an invalid message").contains(InvalidMessageException.class.getName());
-            KafkaProbe.assertReachedDltWithoutRetries(broker, topic, key, dead);
+            DeadLetterAssertions.assertReachedDltWithoutRetries(broker, topic, key, dead);
         }
-        assertThat(listeners.deliveries.get(messageId)).as("delivered once, not retried").isEqualTo(1);
+        assertThat(listeners.deliveries.get(messageId)).as("listener never invoked (H-6)").isNull();
         assertThat(listeners.effects.get(messageId)).as("no effect").isNull();
         assertThat(processedRows(messageId)).isZero();
+    }
+
+    // H-4/H-6 boundary: any non-UUID is rejected by the guard as an invalid message on both sides of the column
+    // length (100 fits the table, 101 does not); a UUID (36 characters) is accepted
+    @Test
+    void markProcessed_withNonUuidOfLength100Or101_throwsInvalidMessageException_andUuidIsAccepted() {
+        for (String messageId : new String[]{"a".repeat(100), "a".repeat(101)}) {
+            assertThatThrownBy(() -> transactionTemplate.execute(s -> idempotencyGuard.markProcessed(messageId)))
+                    .as("length %d", messageId.length())
+                    .isInstanceOf(InvalidMessageException.class);
+            assertThat(processedRows(messageId)).isZero();
+        }
+        String uuid = UUID.randomUUID().toString();
+        assertThat(uuid).hasSize(36);
+        Boolean first = transactionTemplate.execute(s -> idempotencyGuard.markProcessed(uuid));
+        assertThat(first).isTrue();
+        assertThat(processedRows(uuid)).isEqualTo(1);
+    }
+
+    // H-6: the guard applies the same rule as the consumer: any non-UUID is an invalid message, nothing stored
+    @Test
+    void markProcessed_withNonUuidMessageId_throwsInvalidMessageException() {
+        for (String messageId : new String[]{"", " ", "not-a-uuid", "1-1-1-1-1", "msg-1",
+                UUID.randomUUID().toString().replace("-", ""), "{" + UUID.randomUUID() + "}",
+                UUID.randomUUID() + " ", UUID.randomUUID() + "\r\nINJECTED", UUID.randomUUID() + "0"}) {
+            assertThatThrownBy(() -> transactionTemplate.execute(s -> idempotencyGuard.markProcessed(messageId)))
+                    .as("messageId '%s'", messageId)
+                    .isInstanceOf(InvalidMessageException.class);
+            assertThat(processedRows(messageId)).isZero();
+        }
     }
 
     // H-4 (regression): a normal UUID messageId is still processed once

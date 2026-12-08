@@ -1,5 +1,7 @@
 package com.homebanking.messaging.it;
 
+import com.homebanking.testing.kafka.KafkaTestConsumer;
+
 import com.homebanking.contracts.v1.UserRegistered;
 import com.homebanking.messaging.it.outage.RelayOutageTestApplication;
 import com.homebanking.messaging.it.outage.SendCountingInterceptor;
@@ -143,14 +145,14 @@ abstract class RelayFailureThresholdTestSupport {
 
         // Kafka comes back: every row is delivered, in creation order (no loss)
         kafkaComesBack();
-        try (KafkaProbe probe = KafkaProbe.consume(broker, TOPIC)) {
+        try (KafkaTestConsumer probe = KafkaTestConsumer.forTopics(broker, TOPIC)) {
             await().atMost(Duration.ofSeconds(60)).until(() -> {
                 relay.publishPending();
                 return rows(key).stream().allMatch(r -> r.getPublishedAt() != null);
             });
             await().atMost(Duration.ofSeconds(30)).until(() -> probe.withKey(key).size() >= 3);
             List<String> delivered = probe.withKey(key).stream()
-                    .map((ConsumerRecord<String, String> r) -> KafkaProbe.headerValues(r, "messageId").getFirst())
+                    .map((ConsumerRecord<String, String> r) -> KafkaTestConsumer.headerValues(r, "messageId").getFirst())
                     .distinct().toList();
             assertThat(delivered).containsExactly(first, second, third);
         }

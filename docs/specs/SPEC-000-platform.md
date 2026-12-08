@@ -105,7 +105,7 @@ These clarify the sections above and are part of the spec.
 - D-14 Required fields: every field of every v1 record is required **except** `requestedBy`, `reference` and
   `description`, which may be null. A Kafka payload where a required field is null or missing is an invalid message:
   rejected by `libs/messaging` while deserializing, never reaching the listener, not retried, straight to `<topic>-dlt`.
-- D-15 Amount format in Kafka payloads: a JSON string matching exactly `^\d+\.\d{2}$` (no sign, no exponent, no
+- D-15 Amount format in Kafka payloads: a JSON string matching exactly `^[0-9]+\.[0-9]{2}$` (ASCII digits only; no sign, no exponent, no
   surrounding spaces, exactly 2 decimals; e.g. `"100.00"`, `"0.50"`). Anything else (`""`, `"  "`, `"100"`, `"1e2"`,
   `" 100.00 "`, `"100.005"`, `"-5.00"`) is an invalid message: straight to `<topic>-dlt`. Business limits (> 0, maximum)
   stay in each service's `Money`.
@@ -115,11 +115,23 @@ These clarify the sections above and are part of the spec.
 ## Hardening (after the first merge)
 - H-1 Poison outbox rows: strict creation order is kept (the relay still stops at the first failed row). After N
   consecutive failures of the same row (configurable, default 10) the relay logs at ERROR with the row's `messageId`
-  and `messageType` (once per threshold crossing, not every 500 ms). Relay logs use `messageId`, not the DB id.
-- H-2 Kafka `correlationId` restored into the MDC is validated like the HTTP one (D-09); an invalid value is replaced.
+  and `messageType` once per failure streak of the same row (the streak resets on success or when another row fails),
+  not every 500 ms. Relay logs use `messageId`, not the DB id.
+- H-2 Kafka `correlationId` restored into the MDC is validated like the HTTP one (D-09): it must match
+  `[A-Za-z0-9._:-]{1,64}`; an invalid or missing value is replaced by a new UUID.
 - H-3 A null Kafka value (tombstone) is an invalid message: straight to `<topic>-dlt`.
 - H-4 A `messageId` that the idempotency table cannot store is an invalid message (`InvalidMessageException`), not a DB error.
 - H-5 Partition/replication constants are defined once.
+- H-6 The Kafka `messageId` header must be a UUID (EVENTS.md). Otherwise the message is invalid: straight to
+  `<topic>-dlt`, and the raw value never reaches the MDC or the `causationId` of produced messages.
+- H-7 Fail fast at startup if a service would silently disable the library's Kafka safety nets: a listener container
+  whose record interceptor does not include the library's, a service-level retry-topic configurer /
+  `RetryTopicConfigurationSupport`, or Kafka transactions (`spring.kafka.producer.transaction-id-prefix`).
+- H-8 Kafka test helpers (send raw records, drain to end offsets, "reached the DLT without retries") live in
+  `libs/testing` so services reuse them; `libs/messaging` uses them with test scope.
+- H-9 Small fixes: the D-16 line says the message is being sent to the DLT (it is logged before the publish); the cause
+  walk in DLT logging is bounded; duplicate JSON keys in a payload make it invalid; a poison outbox row's WARN is
+  throttled (first failure and at the threshold only).
 
 ## Out of scope
 Business endpoints, Dockerfiles for the services, PostgreSQL.

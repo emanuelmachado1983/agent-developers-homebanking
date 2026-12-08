@@ -25,7 +25,7 @@ public record MessagingProperties(@DefaultValue Outbox outbox) {
      * @param sendTimeout how long to wait for the broker acknowledgement of one message
      * @param batchSize   rows read per query
      * @param failureThreshold consecutive failed sends of the same row after which the relay logs it at ERROR, once
-     *                    per threshold crossing (H-1); must be &gt;= 1
+     *                    per failure streak of the same row (H-1); must be &gt;= 1
      */
     public record Relay(@DefaultValue("true") boolean enabled,
                         @DefaultValue("500ms") Duration interval,

@@ -30,7 +30,8 @@ import java.util.concurrent.TimeUnit;
  * <p>
  * A row that keeps failing (a "poison" row) still blocks the rows behind it; after {@code failureThreshold}
  * consecutive failures of the same row it is logged once at ERROR with its {@code messageId} and {@code messageType}
- * (H-1). Logs identify rows by {@code messageId}, never by the database id.
+ * (H-1); its WARN is logged only at the first failure and at the threshold (H-9). Logs identify rows by
+ * {@code messageId}, never by the database id.
  */
 public class OutboxRelay implements SmartLifecycle {
 
@@ -129,7 +130,8 @@ public class OutboxRelay implements SmartLifecycle {
 
     /**
      * H-1: strict order is kept (the batch stops here and this row is retried first on the next run). When the same
-     * row has failed {@code failureThreshold} times in a row it is logged once at ERROR, not on every run.
+     * row has failed {@code failureThreshold} times in a row it is logged once at ERROR, not on every run. The WARN
+     * of a failing row is throttled too (H-9): only at its first failure and when the threshold is reached.
      */
     private void recordFailure(OutboxMessage message, Exception e) {
         if (message.getId().equals(failingRowId)) {
@@ -138,10 +140,16 @@ public class OutboxRelay implements SmartLifecycle {
             failingRowId = message.getId();
             consecutiveFailures = 1;
         }
+        boolean firstFailure = consecutiveFailures == 1;
+        boolean thresholdReached = consecutiveFailures == failureThreshold;
+        if (!firstFailure && !thresholdReached) {
+            // H-9: a poison row is retried every run; its WARN is logged only at the first failure and the threshold.
+            return;
+        }
         String messageId = messageIdOf(message);
         log.warn("Outbox relay could not publish message {} ({}) to {} (attempt {}, will retry): {}",
                 messageId, message.getMessageType(), message.getTopic(), consecutiveFailures, e.toString());
-        if (consecutiveFailures == failureThreshold) {
+        if (thresholdReached) {
             log.error("Outbox relay is blocked: message {} ({}) to {} failed {} times in a row; later messages wait "
                             + "behind it (strict order). Last error: {}",
                     messageId, message.getMessageType(), message.getTopic(), consecutiveFailures, e.toString());

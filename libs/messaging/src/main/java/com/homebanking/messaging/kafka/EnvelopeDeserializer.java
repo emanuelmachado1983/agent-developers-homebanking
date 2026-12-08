@@ -7,6 +7,7 @@ import org.apache.kafka.common.errors.SerializationException;
 import org.apache.kafka.common.header.Headers;
 import org.apache.kafka.common.serialization.Deserializer;
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.module.SimpleModule;
@@ -19,8 +20,9 @@ import java.math.BigDecimal;
  * without retries, never reaching the listener) when:
  * <ul>
  *     <li>the {@code messageType} header is missing or unknown, or the payload is not valid JSON / not an object;</li>
+ *     <li>the payload has a duplicate key at any level (H-9): which value would win is ambiguous;</li>
  *     <li>a required field is null or missing (D-14, see {@link PayloadValidator});</li>
- *     <li>an amount is not a JSON string in the exact format {@code ^\d+\.\d{2}$} (D-12, D-15).</li>
+ *     <li>an amount is not a JSON string in the exact format {@code ^[0-9]+\.[0-9]{2}$} (D-12, D-15).</li>
  * </ul>
  * A null value (tombstone) never reaches a deserializer (the Kafka client skips it); it is rejected by
  * {@link CorrelationRecordInterceptor} instead (H-3). Error messages never contain payload values.
@@ -31,9 +33,11 @@ public class EnvelopeDeserializer implements Deserializer<Object> {
 
     /**
      * @param jsonMapper base mapper; a copy of it is used, with amounts accepted only as strict JSON strings (D-15)
+     *                   and duplicate keys rejected (H-9). The base mapper is not changed.
      */
     public EnvelopeDeserializer(JsonMapper jsonMapper) {
         this.jsonMapper = jsonMapper.rebuild()
+                .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                 .addModule(new SimpleModule("homebanking-json-string-amounts")
                         .addDeserializer(BigDecimal.class, new JsonStringAmountDeserializer()))
                 .build();

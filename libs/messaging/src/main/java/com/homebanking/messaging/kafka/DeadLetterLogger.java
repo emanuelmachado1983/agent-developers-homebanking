@@ -10,10 +10,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.kafka.support.KafkaHeaders;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
+import java.util.Set;
 
 /**
- * D-16: logs at ERROR every record sent to a dead-letter topic, with {@code messageId}, {@code messageType},
+ * D-16: logs at ERROR every record being sent to a dead-letter topic (right before the publish), with {@code messageId}, {@code messageType},
  * {@code correlationId}, the original topic, the topic it failed on and the failure reason. Never the payload.
  * Header values and the reason are untrusted: control characters are replaced and they are truncated.
  */
@@ -22,6 +25,8 @@ public final class DeadLetterLogger {
     private static final Logger log = LoggerFactory.getLogger(DeadLetterLogger.class);
     private static final int MAX_VALUE_LENGTH = 100;
     private static final int MAX_REASON_LENGTH = 500;
+    /** H-9: how many causes {@link #reason(Throwable)} follows at most. */
+    static final int MAX_CAUSE_DEPTH = 32;
 
     private DeadLetterLogger() {
     }
@@ -32,7 +37,8 @@ public final class DeadLetterLogger {
      * @param failure  why it failed
      */
     public static void logSentToDlt(ConsumerRecord<?, ?> record, String dltTopic, Throwable failure) {
-        log.error("Message sent to DLT {}: messageId={}, messageType={}, correlationId={}, originalTopic={}, "
+        // Logged right before the publish (H-9): "Sending", not "sent".
+        log.error("Sending message to DLT {}: messageId={}, messageType={}, correlationId={}, originalTopic={}, "
                         + "failedOn={}, reason={}",
                 dltTopic,
                 header(record, EnvelopeHeaders.MESSAGE_ID),
@@ -63,7 +69,9 @@ public final class DeadLetterLogger {
 
     /**
      * The failure reason: our own validation messages ({@link InvalidMessageException}, the envelope deserializer's
-     * {@link SerializationException}) when present, otherwise the root cause. Class name + message.
+     * {@link SerializationException}) when present, otherwise the root cause (the deepest one reached). Class name +
+     * message. The cause walk is bounded (H-9): at most {@value #MAX_CAUSE_DEPTH} causes, and it stops at a cause
+     * already seen (cycles).
      */
     static String reason(Throwable failure) {
         if (failure == null) {
@@ -71,7 +79,9 @@ public final class DeadLetterLogger {
         }
         Throwable chosen = null;
         Throwable root = failure;
-        for (Throwable t = failure; t != null; t = t.getCause() == t ? null : t.getCause()) {
+        Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        int depth = 0;
+        for (Throwable t = failure; t != null && depth <= MAX_CAUSE_DEPTH && seen.add(t); t = t.getCause(), depth++) {
             if (chosen == null && (t instanceof InvalidMessageException || t instanceof SerializationException)) {
                 chosen = t;
             }
