@@ -32,7 +32,7 @@ logging:
   pattern:
     correlation: "[%X{correlationId:-},%X{messageId:-}] "
   level:
-    # Personal data (email, DNI) must never reach the logs. JDBC/constraint-violation messages from the driver contain
+    # Personal data (email, DNI, full name) must never reach the logs (D-001-04). JDBC/constraint-violation messages from the driver contain
     # the duplicated value and the SQL with its bound values, so every Hibernate logger that can carry them is OFF.
     # A duplicate is already reported to the client as a 409 by the service; nothing useful is lost.
     # - org.hibernate.orm.jdbc: parent of Hibernate 7's JDBC loggers: .error (SQLException messages, logged at WARN

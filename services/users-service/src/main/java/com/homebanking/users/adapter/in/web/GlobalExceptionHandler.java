@@ -56,11 +56,14 @@ class GlobalExceptionHandler {
                 "DNI_ALREADY_EXISTS");
     }
 
-    /** Same body whether the email does not exist or the password is wrong (AC-001-08). */
+    /**
+     * Same body whether the email does not exist, the password is wrong or the password is too long for BCrypt
+     * (AC-001-08, D-001-02, D-001-03).
+     */
     @ExceptionHandler(InvalidCredentialsException.class)
     ResponseEntity<ProblemDetail> invalidCredentials(InvalidCredentialsException e) {
         return problem(HttpStatus.UNAUTHORIZED, "Invalid credentials", "Invalid email or password",
-                "INVALID_CREDENTIALS");
+                "UNAUTHORIZED");
     }
 
     @ExceptionHandler(MissingUserIdException.class)
