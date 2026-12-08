@@ -1,5 +1,6 @@
 package com.homebanking.messaging.idempotency;
 
+import com.homebanking.messaging.EnvelopeHeaders;
 import com.homebanking.messaging.InvalidMessageException;
 import jakarta.persistence.EntityManager;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -30,7 +31,8 @@ public class IdempotencyGuard {
      * @return {@code true} if this is the first time the message is processed (and records it), {@code false} if it
      * was already processed
      * @throws IllegalStateException   outside a read-write transaction
-     * @throws InvalidMessageException if the messageId is missing or longer than the table can store (H-4)
+     * @throws InvalidMessageException if the messageId is missing, longer than the table can store (H-4) or not a
+     *                                 UUID (H-6)
      */
     public boolean markProcessed(String messageId) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()
@@ -45,6 +47,10 @@ public class IdempotencyGuard {
             // H-4: the table cannot store it; an invalid message (→ DLT), not a database error (→ retries).
             throw new InvalidMessageException("messageId longer than " + ProcessedMessage.MESSAGE_ID_MAX_LENGTH
                     + " characters (" + messageId.length() + ")");
+        }
+        if (!EnvelopeHeaders.isValidMessageId(messageId)) {
+            // H-6: same rule as the record interceptor (which normally rejects it before the listener).
+            throw new InvalidMessageException("messageId is not a UUID");
         }
         if (entityManager.find(ProcessedMessage.class, messageId) != null) {
             return false;

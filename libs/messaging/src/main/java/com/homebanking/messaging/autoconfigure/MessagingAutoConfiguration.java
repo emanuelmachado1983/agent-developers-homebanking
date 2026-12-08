@@ -18,6 +18,12 @@ import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
+import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.SmartLifecycle;
+import org.springframework.core.env.Environment;
+import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -58,8 +64,12 @@ import java.util.Map;
  * correlation id propagation (servlet filter, producer and record interceptors) and retry/DLT defaults.
  * <p>
  * Invalid messages never reach a listener and go straight to {@code <topic>-dlt}: undeserializable payloads, unknown
- * or missing {@code messageType}, null/missing required fields (D-14), amounts not in the {@code ^\d+\.\d{2}$} string
- * format (D-12, D-15) and tombstones (H-3). Every record sent to a DLT is logged at ERROR without payload (D-16).
+ * or missing {@code messageType}, null/missing required fields (D-14), duplicate JSON keys (H-9), amounts not in the
+ * {@code ^[0-9]+\.[0-9]{2}$} string format (D-12, D-15), tombstones (H-3) and a {@code messageId} that is not a UUID
+ * (H-6). Every record sent to a DLT is logged at ERROR without payload (D-16).
+ * <p>
+ * Startup fails if a service disables these safety nets (Kafka transactions, its own retry-topic configuration, a
+ * listener container without the library's record interceptor): see {@link KafkaSafetyNets} (H-7).
  * <p>
  * <strong>Warning:</strong> a service-level {@code RetryTopicConfiguration} bean <em>without a topic filter</em>
  * (no {@code includeTopic(s)} / {@code excludeTopic(s)}) matches every topic and, being registered before this
@@ -128,10 +138,34 @@ public class MessagingAutoConfiguration {
         };
     }
 
+    /**
+     * The library's record interceptor, used by Spring Boot's listener container factory when it is the only
+     * {@code RecordInterceptor} bean. When a service declares its own, it is chained with the library's one on every
+     * listener container factory instead ({@link KafkaSafetyNets.InterceptorChainingPostProcessor}, H-7).
+     */
     @Bean
     @ConditionalOnMissingBean
     RecordInterceptor<Object, Object> correlationRecordInterceptor() {
         return new CorrelationRecordInterceptor();
+    }
+
+    /** H-7: fails before any bean is created if {@code spring.kafka.producer.transaction-id-prefix} is set. */
+    @Bean
+    static BeanFactoryPostProcessor homebankingNoKafkaTransactionsCheck(Environment environment) {
+        return new KafkaSafetyNets.NoKafkaTransactionsCheck(environment);
+    }
+
+    /** H-7: every listener container factory runs the library's record interceptor (chained with the service's). */
+    @Bean
+    static BeanPostProcessor homebankingRecordInterceptorChaining() {
+        return new KafkaSafetyNets.InterceptorChainingPostProcessor();
+    }
+
+    /** H-7: fails at startup, before any listener or the relay starts, if a safety net was disabled. */
+    @Bean
+    SmartLifecycle homebankingKafkaSafetyNetsVerifier(ApplicationContext applicationContext,
+                                                      ObjectProvider<KafkaListenerEndpointRegistry> registry) {
+        return new KafkaSafetyNets.Verifier(applicationContext, registry);
     }
 
     /**
@@ -174,8 +208,10 @@ public class MessagingAutoConfiguration {
         }
 
         /**
-         * D-16: every record sent to a DLT by any retryable listener is logged at ERROR (no payload). Used unless the
-         * service declares its own {@code RetryTopicComponentFactory} bean.
+         * D-16: every record sent to a DLT by any retryable listener is logged at ERROR (no payload). Spring Kafka
+         * takes the component factory only from this method (a {@code RetryTopicComponentFactory} bean is ignored), so
+         * it applies as long as this configuration is the application's retry-topic configuration, which
+         * {@link KafkaSafetyNets} enforces at startup (H-7).
          */
         @Override
         protected RetryTopicComponentFactory createComponentFactory() {
