@@ -71,6 +71,8 @@ Dependency rules (enforced with ArchUnit, see SPEC-000):
    that ends in the DLT.
 5. **Ordering.** Messages about an account use the `accountNumber` as the Kafka key, so they land in the same partition
    and are processed in order.
+6. **No Kafka transactions.** Atomicity comes from the outbox. Services don't set `transaction-id-prefix` and don't
+   replace the library's record interceptor or retry-topic configuration; `libs/messaging` fails at startup if they do.
 
 Shared code for 1–3 lives in `libs/messaging`, so each service doesn't reimplement it.
 
