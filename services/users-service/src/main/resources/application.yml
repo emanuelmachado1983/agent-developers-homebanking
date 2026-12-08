@@ -16,6 +16,12 @@ spring:
       group-id: ${spring.application.name}
       auto-offset-reset: earliest
 
+app:
+  jwt:
+    # Only from the environment. Required, at least 32 characters: the service does not start otherwise.
+    secret: ${JWT_SECRET:}
+    expiration-minutes: 15
+
 management:
   endpoints:
     web:
@@ -25,3 +31,6 @@ management:
 logging:
   pattern:
     correlation: "[%X{correlationId:-},%X{messageId:-}] "
+  level:
+    # Constraint-violation messages from the driver contain the duplicated value (email/DNI): never log them.
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
