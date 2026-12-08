@@ -20,6 +20,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * AC-000-09 with a plain Jackson 3 {@link JsonMapper} (no Spring customisation). The same checks run with the
@@ -97,11 +98,18 @@ class ContractsJsonRoundTripTest {
     void amountWithThreeDecimals_isNeverRoundedSilently() {
         UUID id = UUID.randomUUID();
         BigDecimal threeDecimals = new BigDecimal("100.005");
-        try {
-            DebitAccount debit = new DebitAccount(id, id, "0000000001", null, threeDecimals, "ARS", "TRANSFER_OUT", "x");
-            assertThat(debit.amount()).isEqualByComparingTo(threeDecimals);
-        } catch (IllegalArgumentException rejected) {
-            // rejecting it is fine too: what is not allowed is 100.00 / 100.01
-        }
+
+        assertThatThrownBy(() -> new DebitAccount(id, id, "0000000001", null, threeDecimals, "ARS", "TRANSFER_OUT", "x"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new AccountDebited(id, id, "0000000001", new BigDecimal("1.00"), threeDecimals))
+                .as("balanceAfter too")
+                .isInstanceOf(IllegalArgumentException.class);
+
+        String json = "{\"operationId\":\"" + id + "\",\"sagaId\":\"" + id + "\",\"accountNumber\":\"0000000001\","
+                + "\"requestedBy\":null,\"amount\":\"100.005\",\"currency\":\"ARS\",\"entryType\":\"TRANSFER_OUT\","
+                + "\"description\":\"x\"}";
+        assertThatThrownBy(() -> MAPPER.readValue(json, DebitAccount.class))
+                .as("reading 3 decimals from JSON is rejected, not rounded")
+                .isInstanceOf(RuntimeException.class);
     }
 }

@@ -24,4 +24,10 @@ public class MessagingTestApplication {
     public static final String POISON = "test.poison";
     public static final String INVALID = "test.invalid";
     public static final String INVALID_PLAIN = "test.invalid-plain";
+    /** D-13: listeners without any retry annotation (global retry settings). */
+    public static final String GLOBAL_FAILS = "test.global-fails";
+    public static final String GLOBAL_INVALID = "test.global-invalid";
+    public static final String GLOBAL_AMOUNTS = "test.global-amounts";
+    /** D-13: a listener with its own @RetryableTopic (different settings). */
+    public static final String CUSTOM_RETRY = "test.custom-retry";
 }

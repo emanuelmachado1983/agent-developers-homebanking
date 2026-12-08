@@ -31,7 +31,9 @@ import java.util.List;
                 MessagingTestApplication.CORRELATION_IN, MessagingTestApplication.CORRELATION_OUT,
                 MessagingTestApplication.IDEMPOTENT, MessagingTestApplication.ALWAYS_FAILS,
                 MessagingTestApplication.POISON, MessagingTestApplication.INVALID,
-                MessagingTestApplication.INVALID_PLAIN},
+                MessagingTestApplication.INVALID_PLAIN, MessagingTestApplication.GLOBAL_FAILS,
+                MessagingTestApplication.GLOBAL_INVALID, MessagingTestApplication.GLOBAL_AMOUNTS,
+                MessagingTestApplication.CUSTOM_RETRY},
         brokerProperties = {"group.initial.rebalance.delay.ms=0", "offsets.topic.num.partitions=1"})
 abstract class MessagingIntegrationTestSupport {
 

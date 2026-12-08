@@ -8,6 +8,7 @@ import com.homebanking.messaging.outbox.OutboxWriter;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
 import org.slf4j.MDC;
+import org.springframework.kafka.annotation.BackOff;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.annotation.RetryableTopic;
 import org.springframework.stereotype.Component;
@@ -34,6 +35,9 @@ public class TestListeners {
     public final Map<String, Integer> effects = new ConcurrentHashMap<>();
     /** messageId → MDC seen while processing. */
     public final Map<String, Map<String, String>> observedMdc = new ConcurrentHashMap<>();
+    /** messageId → deserialized value received by the D-12 listener ({@link #NULL_VALUE} for a null value). */
+    public final Map<String, Object> received = new ConcurrentHashMap<>();
+    public static final Object NULL_VALUE = new Object();
 
     private final IdempotencyGuard idempotencyGuard;
     private final OutboxWriter outboxWriter;
@@ -75,6 +79,36 @@ public class TestListeners {
     void invalidPlain(ConsumerRecord<String, Object> record) {
         recordAttempt(record);
         throw new InvalidMessageException("invalid message");
+    }
+
+    /** D-13: no retry annotation at all; always throws a retryable exception. */
+    @KafkaListener(topics = MessagingTestApplication.GLOBAL_FAILS, groupId = "it-global-fails")
+    void globalFails(ConsumerRecord<String, Object> record) {
+        recordAttempt(record);
+        throw new IllegalStateException("always fails");
+    }
+
+    /** D-13 + D-07: no retry annotation; throws InvalidMessageException. */
+    @KafkaListener(topics = MessagingTestApplication.GLOBAL_INVALID, groupId = "it-global-invalid")
+    void globalInvalid(ConsumerRecord<String, Object> record) {
+        recordAttempt(record);
+        throw new InvalidMessageException("invalid message");
+    }
+
+    /** D-12 / D-13: no retry annotation; records the deserialized payload it receives. */
+    @KafkaListener(topics = MessagingTestApplication.GLOBAL_AMOUNTS, groupId = "it-global-amounts")
+    void globalAmounts(ConsumerRecord<String, Object> record) {
+        recordAttempt(record);
+        received.put(header(record, "messageId"), record.value() == null ? NULL_VALUE : record.value());
+    }
+
+    /** D-13: its own @RetryableTopic with settings different from the global ones. */
+    @RetryableTopic(attempts = "2", backOff = @BackOff(delay = 300),
+            retryTopicSuffix = "-custom-retry", dltTopicSuffix = "-custom-dlt")
+    @KafkaListener(topics = MessagingTestApplication.CUSTOM_RETRY, groupId = "it-custom-retry")
+    void customRetry(ConsumerRecord<String, Object> record) {
+        recordAttempt(record);
+        throw new IllegalStateException("always fails");
     }
 
     @KafkaListener(topics = MessagingTestApplication.IDEMPOTENT, groupId = "it-idempotent")

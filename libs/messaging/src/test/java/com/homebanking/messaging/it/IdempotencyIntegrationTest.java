@@ -3,10 +3,19 @@ package com.homebanking.messaging.it;
 import com.homebanking.messaging.idempotency.IdempotencyGuard;
 import com.homebanking.messaging.it.app.MessagingTestApplication;
 import com.homebanking.messaging.it.app.TestListeners;
+import jakarta.persistence.EntityExistsException;
+import jakarta.persistence.LockTimeoutException;
+import jakarta.persistence.PessimisticLockException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLIntegrityConstraintViolationException;
+import java.sql.SQLTimeoutException;
+import java.sql.SQLTransactionRollbackException;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -95,6 +104,7 @@ class IdempotencyIntegrationTest extends MessagingIntegrationTestSupport {
         ExecutorService executor = Executors.newFixedThreadPool(threads);
         CountDownLatch ready = new CountDownLatch(threads);
         CountDownLatch start = new CountDownLatch(1);
+        List<Throwable> failures = new CopyOnWriteArrayList<>();
         try {
             List<Future<?>> futures = new ArrayList<>();
             for (int i = 0; i < threads; i++) {
@@ -105,6 +115,7 @@ class IdempotencyIntegrationTest extends MessagingIntegrationTestSupport {
                         process(messageId);
                     } catch (RuntimeException concurrentDuplicate) {
                         // a concurrent duplicate may fail (and be retried by Kafka); it must not apply the effect
+                        failures.add(concurrentDuplicate);
                     }
                     return null;
                 }));
@@ -121,6 +132,28 @@ class IdempotencyIntegrationTest extends MessagingIntegrationTestSupport {
         assertThat(effect).hasValue(1);
         assertThat(processedRows(messageId)).isEqualTo(1);
         assertThat(process(messageId)).isFalse();
+        // only the expected kind of failure: a duplicate key or a lock conflict on the processed-message row
+        assertThat(failures).allSatisfy(failure -> assertThat(isDuplicateOrLockConflict(failure))
+                .as("unexpected failure: %s", failure).isTrue());
+    }
+
+    private static boolean isDuplicateOrLockConflict(Throwable failure) {
+        for (Throwable t = failure; t != null; t = t.getCause()) {
+            if (t instanceof SQLIntegrityConstraintViolationException
+                    || t instanceof SQLTimeoutException
+                    || t instanceof SQLTransactionRollbackException
+                    || t instanceof DataIntegrityViolationException
+                    || t instanceof PessimisticLockingFailureException
+                    || t instanceof EntityExistsException
+                    || t instanceof LockTimeoutException
+                    || t instanceof PessimisticLockException) {
+                return true;
+            }
+            if (t.getCause() == t) {
+                break;
+            }
+        }
+        return false;
     }
 
     // AC-000-07 (end to end: the same Kafka message delivered 3 times)
@@ -135,7 +168,7 @@ class IdempotencyIntegrationTest extends MessagingIntegrationTestSupport {
             KafkaProbe.send(broker, MessagingTestApplication.IDEMPOTENT, "k", payload,
                     KafkaProbe.envelope(messageId, "UserRegistered.v1", UUID.randomUUID().toString()));
         }
-        // a different message after the duplicates: once it is processed, the duplicates were too (one partition)
+        // a different message after the duplicates: once it is processed, the duplicates were too (same key, same partition)
         KafkaProbe.send(broker, MessagingTestApplication.IDEMPOTENT, "k", payload,
                 KafkaProbe.envelope(other, "UserRegistered.v1", UUID.randomUUID().toString()));
 
