@@ -116,13 +116,11 @@ class GlobalRetrySettingsIntegrationTest extends MessagingIntegrationTestSupport
         String key = UUID.randomUUID().toString();
         String messageId = UUID.randomUUID().toString();
 
-        try (KafkaProbe dlt = KafkaProbe.consume(broker, INVALID + "-dlt");
-             KafkaProbe retry = KafkaProbe.consume(broker, INVALID + "-retry-0", INVALID + "-retry-1")) {
+        try (KafkaProbe dlt = KafkaProbe.consume(broker, INVALID + "-dlt")) {
             KafkaProbe.send(broker, INVALID, key, validUserRegistered(),
                     KafkaProbe.envelope(messageId, "UserRegistered.v1", UUID.randomUUID().toString()));
 
-            awaitOnDlt(dlt, key);
-            assertThat(retry.withKey(key)).as("never sent to a retry topic").isEmpty();
+            KafkaProbe.assertReachedDltWithoutRetries(broker, INVALID, key, awaitOnDlt(dlt, key));
         }
         assertThat(listeners.attempts.get(messageId)).hasSize(1);
     }
@@ -165,13 +163,12 @@ class GlobalRetrySettingsIntegrationTest extends MessagingIntegrationTestSupport
 
     private void assertGoesStraightToDlt(String messageId, byte[] value, Map<String, String> headers) {
         String key = UUID.randomUUID().toString();
-        try (KafkaProbe dlt = KafkaProbe.consume(broker, AMOUNTS + "-dlt");
-             KafkaProbe retry = KafkaProbe.consume(broker, AMOUNTS + "-retry-0", AMOUNTS + "-retry-1")) {
+        try (KafkaProbe dlt = KafkaProbe.consume(broker, AMOUNTS + "-dlt")) {
             KafkaProbe.send(broker, AMOUNTS, key, value, headers);
 
             ConsumerRecord<String, String> dead = awaitOnDlt(dlt, key);
             assertThat(dead.value()).isEqualTo(new String(value, StandardCharsets.UTF_8));
-            assertThat(retry.withKey(key)).as("never sent to a retry topic").isEmpty();
+            KafkaProbe.assertReachedDltWithoutRetries(broker, AMOUNTS, key, dead);
         }
         assertThat(listeners.attempts.get(messageId)).as("listener never invoked").isNull();
     }
@@ -197,8 +194,11 @@ class GlobalRetrySettingsIntegrationTest extends MessagingIntegrationTestSupport
             assertThat(attempts.get(0).topic()).isEqualTo(CUSTOM);
             assertThat(attempts.get(1).topic()).startsWith(CUSTOM + "-custom-retry");
             long backoff = Duration.between(attempts.get(0).at(), attempts.get(1).at()).toMillis();
+            // Upper bound: a non-blocking retry is never consumed before its due time (only later, under load), so
+            // the global 1 s back-off can never produce a gap below 1000 ms. "< 1000 ms" is enough to tell the own
+            // 300 ms back-off from the global one without the previous tight "< 850 ms" bound (flaky on a busy CI).
             assertThat(backoff).as("own 300 ms back-off, not the global 1 s")
-                    .isGreaterThanOrEqualTo(300 - TOLERANCE_MS).isLessThan(1000 - TOLERANCE_MS);
+                    .isGreaterThanOrEqualTo(300 - TOLERANCE_MS).isLessThan(1000);
 
             assertThat(topicNames(admin)).as("the global topics are not created for this listener")
                     .doesNotContain(CUSTOM + "-retry-0", CUSTOM + "-retry-1", CUSTOM + "-dlt");

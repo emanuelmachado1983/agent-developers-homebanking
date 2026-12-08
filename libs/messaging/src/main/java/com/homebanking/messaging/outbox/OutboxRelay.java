@@ -1,5 +1,6 @@
 package com.homebanking.messaging.outbox;
 
+import com.homebanking.messaging.EnvelopeHeaders;
 import jakarta.persistence.EntityManager;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.header.internals.RecordHeader;
@@ -26,6 +27,10 @@ import java.util.concurrent.TimeUnit;
  * {@code publishedAt} is set only after the broker acknowledges the send. The first failed send stops the batch, so
  * later rows are never published before earlier ones; they are all retried on the next run (no loss while Kafka is
  * unavailable). Delivery is at-least-once: consumers deduplicate by {@code messageId}.
+ * <p>
+ * A row that keeps failing (a "poison" row) still blocks the rows behind it; after {@code failureThreshold}
+ * consecutive failures of the same row it is logged once at ERROR with its {@code messageId} and {@code messageType}
+ * (H-1). Logs identify rows by {@code messageId}, never by the database id.
  */
 public class OutboxRelay implements SmartLifecycle {
 
@@ -41,13 +46,25 @@ public class OutboxRelay implements SmartLifecycle {
     private final Duration interval;
     private final Duration sendTimeout;
     private final int batchSize;
+    private final int failureThreshold;
     private final boolean autoStartup;
 
     private volatile ScheduledExecutorService executor;
 
+    /** H-1: the row that failed last and how many times in a row it failed (guarded by {@code this}). */
+    private Long failingRowId;
+    private int consecutiveFailures;
+
+    /**
+     * @param failureThreshold consecutive failures of the same row after which it is logged at ERROR (H-1), &gt;= 1
+     */
     public OutboxRelay(EntityManager entityManager, TransactionTemplate transactionTemplate,
                        KafkaTemplate<Object, Object> kafkaTemplate, JsonMapper jsonMapper, Clock clock,
-                       Duration interval, Duration sendTimeout, int batchSize, boolean autoStartup) {
+                       Duration interval, Duration sendTimeout, int batchSize, int failureThreshold,
+                       boolean autoStartup) {
+        if (failureThreshold < 1) {
+            throw new IllegalArgumentException("failureThreshold must be >= 1: " + failureThreshold);
+        }
         this.entityManager = entityManager;
         this.transactionTemplate = transactionTemplate;
         this.kafkaTemplate = kafkaTemplate;
@@ -56,6 +73,7 @@ public class OutboxRelay implements SmartLifecycle {
         this.interval = interval;
         this.sendTimeout = sendTimeout;
         this.batchSize = batchSize;
+        this.failureThreshold = failureThreshold;
         this.autoStartup = autoStartup;
     }
 
@@ -97,16 +115,54 @@ public class OutboxRelay implements SmartLifecycle {
             Thread.currentThread().interrupt();
             return false;
         } catch (Exception e) {
-            log.warn("Outbox relay could not publish message {} to {} (will retry): {}",
-                    message.getId(), message.getTopic(), e.toString());
+            recordFailure(message, e);
             return false;
         }
+        recordSuccess(message);
         transactionTemplate.executeWithoutResult(status -> entityManager
                 .createQuery("update OutboxMessage m set m.publishedAt = :now where m.id = :id")
                 .setParameter("now", clock.instant())
                 .setParameter("id", message.getId())
                 .executeUpdate());
         return true;
+    }
+
+    /**
+     * H-1: strict order is kept (the batch stops here and this row is retried first on the next run). When the same
+     * row has failed {@code failureThreshold} times in a row it is logged once at ERROR, not on every run.
+     */
+    private void recordFailure(OutboxMessage message, Exception e) {
+        if (message.getId().equals(failingRowId)) {
+            consecutiveFailures++;
+        } else {
+            failingRowId = message.getId();
+            consecutiveFailures = 1;
+        }
+        String messageId = messageIdOf(message);
+        log.warn("Outbox relay could not publish message {} ({}) to {} (attempt {}, will retry): {}",
+                messageId, message.getMessageType(), message.getTopic(), consecutiveFailures, e.toString());
+        if (consecutiveFailures == failureThreshold) {
+            log.error("Outbox relay is blocked: message {} ({}) to {} failed {} times in a row; later messages wait "
+                            + "behind it (strict order). Last error: {}",
+                    messageId, message.getMessageType(), message.getTopic(), consecutiveFailures, e.toString());
+        }
+    }
+
+    private void recordSuccess(OutboxMessage message) {
+        if (message.getId().equals(failingRowId)) {
+            failingRowId = null;
+            consecutiveFailures = 0;
+        }
+    }
+
+    /** The row's {@code messageId} for logs (never the DB id); "unknown" if its headers cannot be read. */
+    private String messageIdOf(OutboxMessage message) {
+        try {
+            String messageId = jsonMapper.readValue(message.getHeaders(), HEADERS_TYPE).get(EnvelopeHeaders.MESSAGE_ID);
+            return messageId == null ? "unknown" : messageId;
+        } catch (RuntimeException e) {
+            return "unknown";
+        }
     }
 
     private ProducerRecord<Object, Object> toRecord(OutboxMessage message) {

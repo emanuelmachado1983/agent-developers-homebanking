@@ -15,8 +15,10 @@ public final class RetryDefaults {
     public static final long MAX_DELAY_MS = 30_000;
     public static final String RETRY_TOPIC_SUFFIX = "-retry";
     public static final String DLT_TOPIC_SUFFIX = "-dlt";
-    public static final String PARTITIONS = "3";
-    public static final String REPLICATION_FACTOR = "1";
+    /** Same value as {@link TopicDefaults#PARTITIONS} (defined once there, H-5); a String for annotation attributes. */
+    public static final String PARTITIONS = "" + TopicDefaults.PARTITIONS;
+    /** Same value as {@link TopicDefaults#REPLICAS} (defined once there, H-5); a String for annotation attributes. */
+    public static final String REPLICATION_FACTOR = "" + TopicDefaults.REPLICAS;
 
     private RetryDefaults() {
     }

@@ -12,8 +12,11 @@ import java.time.Instant;
 @Table(name = "processed_message")
 public class ProcessedMessage {
 
+    /** Longest {@code messageId} the table can store (H-4: a longer one is an invalid message). */
+    public static final int MESSAGE_ID_MAX_LENGTH = 100;
+
     @Id
-    @Column(name = "message_id", nullable = false, length = 100)
+    @Column(name = "message_id", nullable = false, length = MESSAGE_ID_MAX_LENGTH)
     private String messageId;
 
     @Column(name = "processed_at", nullable = false)

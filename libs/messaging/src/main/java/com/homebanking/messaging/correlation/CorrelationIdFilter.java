@@ -10,7 +10,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 /**
  * Reads {@code X-Correlation-Id} into the MDC (a new UUID if missing or not a safe token) and generates a request id
@@ -20,16 +19,11 @@ public class CorrelationIdFilter extends OncePerRequestFilter implements Ordered
 
     public static final String HEADER = "X-Correlation-Id";
 
-    /** Accepts UUIDs and similar ids; anything else (too long, control characters, ...) is replaced. */
-    private static final Pattern SAFE_ID = Pattern.compile("[A-Za-z0-9._:-]{1,64}");
-
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        String incoming = request.getHeader(HEADER);
-        String correlationId = incoming != null && SAFE_ID.matcher(incoming).matches()
-                ? incoming
-                : UUID.randomUUID().toString();
+        // Accepts UUIDs and similar ids; anything else (too long, control characters, ...) is replaced.
+        String correlationId = CorrelationContext.safeIdOrNew(request.getHeader(HEADER));
         String requestId = UUID.randomUUID().toString();
 
         String previousCorrelation = MDC.get(CorrelationContext.CORRELATION_ID);

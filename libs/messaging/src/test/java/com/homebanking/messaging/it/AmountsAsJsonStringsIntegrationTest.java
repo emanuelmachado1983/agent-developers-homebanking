@@ -150,7 +150,7 @@ class AmountsAsJsonStringsIntegrationTest extends MessagingIntegrationTestSuppor
                     KafkaProbe.envelope(messageId, type, UUID.randomUUID().toString()));
 
             await().atMost(KAFKA_TIMEOUT).until(() -> listeners.received.containsKey(messageId));
-            assertThat(dlt.withKey(key)).isEmpty();
+            assertThat(dlt.drainToEnd()).as("not on the DLT").noneMatch(r -> key.equals(r.key()));
         }
 
         Object value = listeners.received.get(messageId);
@@ -170,22 +170,11 @@ class AmountsAsJsonStringsIntegrationTest extends MessagingIntegrationTestSuppor
         assertStraightToDlt(TOPIC, "DebitAccount.v1", payload("DebitAccount.v1", token, null));
     }
 
-    // D-12 + CONVENTIONS "Money": a string amount with 3 decimals never reaches a listener rounded
+    // D-15 (+ D-12, CONVENTIONS "Money"): a string amount with 3 decimals is an invalid message: it never reaches the
+    // listener (so it is never rounded silently), is not retried and lands in <topic>-dlt
     @Test
     void stringAmountWithThreeDecimals_neverReachesListenerRounded() {
-        String key = UUID.randomUUID().toString();
-        String messageId = UUID.randomUUID().toString();
-        try (KafkaProbe dlt = KafkaProbe.consume(broker, TOPIC + "-dlt")) {
-            KafkaProbe.send(broker, TOPIC, key,
-                    payload("DebitAccount.v1", "\"100.005\"", null).getBytes(StandardCharsets.UTF_8),
-                    KafkaProbe.envelope(messageId, "DebitAccount.v1", UUID.randomUUID().toString()));
-            await().atMost(KAFKA_TIMEOUT).until(() -> !dlt.withKey(key).isEmpty()
-                    || listeners.received.containsKey(messageId));
-        }
-        Object value = listeners.received.get(messageId);
-        if (value != null) {
-            assertThat(amountOf(value)).as("never rounded silently").isEqualByComparingTo("100.005");
-        }
+        assertStraightToDlt(TOPIC, "DebitAccount.v1", payload("DebitAccount.v1", "\"100.005\"", null));
     }
 
     static Stream<String> typesWithAmounts() {
@@ -196,16 +185,14 @@ class AmountsAsJsonStringsIntegrationTest extends MessagingIntegrationTestSuppor
         String key = UUID.randomUUID().toString();
         String messageId = UUID.randomUUID().toString();
         byte[] value = json.getBytes(StandardCharsets.UTF_8);
-        try (KafkaProbe dlt = KafkaProbe.consume(broker, topic + "-dlt");
-             KafkaProbe retry = KafkaProbe.consume(broker, topic + "-retry-0", topic + "-retry-1")) {
+        try (KafkaProbe dlt = KafkaProbe.consume(broker, topic + "-dlt")) {
             KafkaProbe.send(broker, topic, key, value,
                     KafkaProbe.envelope(messageId, type, UUID.randomUUID().toString()));
 
-            await().atMost(KAFKA_TIMEOUT).until(() -> !dlt.withKey(key).isEmpty());
-            ConsumerRecord<String, String> dead = dlt.withKey(key).getFirst();
+            ConsumerRecord<String, String> dead = KafkaProbe.awaitRecord(dlt, key, KAFKA_TIMEOUT);
             assertThat(dead.value()).as("original payload kept").isEqualTo(json);
             assertThat(KafkaProbe.headerValues(dead, "messageId")).contains(messageId);
-            assertThat(retry.withKey(key)).as("never sent to a retry topic").isEmpty();
+            KafkaProbe.assertReachedDltWithoutRetries(broker, topic, key, dead);
         }
         assertThat(listeners.attempts.get(messageId)).as("listener never invoked").isNull();
         assertThat(listeners.received.get(messageId)).isNull();
