@@ -30,7 +30,7 @@ public class IdempotencyGuard {
      * @return {@code true} if this is the first time the message is processed (and records it), {@code false} if it
      * was already processed
      * @throws IllegalStateException   outside a read-write transaction
-     * @throws InvalidMessageException if the messageId is missing
+     * @throws InvalidMessageException if the messageId is missing or longer than the table can store (H-4)
      */
     public boolean markProcessed(String messageId) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()
@@ -40,6 +40,11 @@ public class IdempotencyGuard {
         }
         if (messageId == null || messageId.isBlank()) {
             throw new InvalidMessageException("Message without messageId header");
+        }
+        if (messageId.length() > ProcessedMessage.MESSAGE_ID_MAX_LENGTH) {
+            // H-4: the table cannot store it; an invalid message (→ DLT), not a database error (→ retries).
+            throw new InvalidMessageException("messageId longer than " + ProcessedMessage.MESSAGE_ID_MAX_LENGTH
+                    + " characters (" + messageId.length() + ")");
         }
         if (entityManager.find(ProcessedMessage.class, messageId) != null) {
             return false;

@@ -5,6 +5,7 @@ import com.homebanking.messaging.correlation.CorrelationIdFilter;
 import com.homebanking.messaging.idempotency.IdempotencyGuard;
 import com.homebanking.messaging.kafka.CorrelationIdProducerInterceptor;
 import com.homebanking.messaging.kafka.CorrelationRecordInterceptor;
+import com.homebanking.messaging.kafka.DltLoggingRecovererFactory;
 import com.homebanking.messaging.kafka.EnvelopeDeserializer;
 import com.homebanking.messaging.kafka.EnvelopeSerializer;
 import com.homebanking.messaging.kafka.RetryDefaults;
@@ -31,6 +32,7 @@ import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.RecordInterceptor;
 import org.springframework.kafka.retrytopic.RetryTopicBeanNames;
+import org.springframework.kafka.retrytopic.RetryTopicComponentFactory;
 import org.springframework.kafka.retrytopic.RetryTopicConfiguration;
 import org.springframework.kafka.retrytopic.RetryTopicConfigurationBuilder;
 import org.springframework.kafka.retrytopic.RetryTopicConfigurationSupport;
@@ -54,6 +56,16 @@ import java.util.Map;
 /**
  * Wires the messaging library into a service: outbox writer + relay, idempotency guard, envelope (de)serializers,
  * correlation id propagation (servlet filter, producer and record interceptors) and retry/DLT defaults.
+ * <p>
+ * Invalid messages never reach a listener and go straight to {@code <topic>-dlt}: undeserializable payloads, unknown
+ * or missing {@code messageType}, null/missing required fields (D-14), amounts not in the {@code ^\d+\.\d{2}$} string
+ * format (D-12, D-15) and tombstones (H-3). Every record sent to a DLT is logged at ERROR without payload (D-16).
+ * <p>
+ * <strong>Warning:</strong> a service-level {@code RetryTopicConfiguration} bean <em>without a topic filter</em>
+ * (no {@code includeTopic(s)} / {@code excludeTopic(s)}) matches every topic and, being registered before this
+ * library's global one, <strong>replaces the global D-02/D-13 settings for every listener</strong> of that service
+ * (attempts, back-off, suffixes and the non-retryable exceptions). Always restrict a service-level
+ * {@code RetryTopicConfiguration} to the topics it is meant for, or use {@code @RetryableTopic} on the listener.
  */
 @AutoConfiguration
 @EnableConfigurationProperties(MessagingProperties.class)
@@ -78,7 +90,7 @@ public class MessagingAutoConfiguration {
         MessagingProperties.Relay relay = properties.outbox().relay();
         return new OutboxRelay(sharedEntityManager(entityManagerFactory), new TransactionTemplate(transactionManager),
                 kafkaTemplate, mapper(jsonMapper), clock(clock), relay.interval(), relay.sendTimeout(),
-                relay.batchSize(), relay.enabled());
+                relay.batchSize(), relay.failureThreshold(), relay.enabled());
     }
 
     @Bean
@@ -159,6 +171,15 @@ public class MessagingAutoConfiguration {
                     nonBlockingFatalExceptions.add(fatal);
                 }
             }
+        }
+
+        /**
+         * D-16: every record sent to a DLT by any retryable listener is logged at ERROR (no payload). Used unless the
+         * service declares its own {@code RetryTopicComponentFactory} bean.
+         */
+        @Override
+        protected RetryTopicComponentFactory createComponentFactory() {
+            return new DltLoggingRecovererFactory.ComponentFactory();
         }
 
         /** Scheduler for the retry-topic back-off (required when extending RetryTopicConfigurationSupport). */

@@ -5,7 +5,8 @@ import org.springframework.kafka.config.TopicBuilder;
 
 /**
  * Helper for the {@code NewTopic} beans each service declares for the topics it produces
- * (3 partitions, replication factor 1).
+ * (3 partitions, replication factor 1). {@link #PARTITIONS} and {@link #REPLICAS} are the single definition of these
+ * values (H-5): retry/DLT topics ({@link RetryDefaults}) use them too.
  */
 public final class TopicDefaults {
 
