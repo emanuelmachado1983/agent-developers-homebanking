@@ -132,6 +132,13 @@ These clarify the sections above and are part of the spec.
 - H-9 Small fixes: the D-16 line says the message is being sent to the DLT (it is logged before the publish); the cause
   walk in DLT logging is bounded; duplicate JSON keys in a payload make it invalid; a poison outbox row's WARN is
   throttled (first failure and at the threshold only).
+- H-10 A `messageId` header is accepted in either letter case and normalised to lowercase before deduplication,
+  in the MDC and as causationId (same UUID = same message).
+- H-11 Batch listeners are not supported (they bypass the record interceptors): `libs/messaging` fails at startup if a
+  service declares one.
+- H-12 A blocked outbox (a row that keeps failing past the H-1 threshold) is visible on `/actuator/health` through an
+  `outbox` health indicator with status DOWN and details (blocked row messageId, topic, failure count, since); no
+  periodic log reminder.
 
 ## Out of scope
 Business endpoints, Dockerfiles for the services, PostgreSQL.

@@ -71,3 +71,13 @@ Opens a `CAJA_AHORRO` in `ARS` for the new user. Idempotent: if the user already
 
 ## Out of scope
 Closing/freezing accounts, CBU/alias, overdraft, fees.
+
+## Decisions (approved by the human, 2026-12-08)
+- D-003-01 AC-003-10 means **3 different messages** (3 different messageIds) with the same `operationId`: the balance
+  changes once and 3 replies with the same payload are produced (each with its own messageId). A redelivery of the
+  same message (same messageId) is skipped by the messageId deduplication and produces no reply.
+- D-003-02 A `DebitAccount`/`CreditAccount` whose amount passes the D-15 format but is invalid for the business
+  (`0.00`, above `1000000.00`) or whose currency is unknown is an invalid message (`InvalidMessageException`): straight
+  to `accounts.commands-dlt`, no reply, no balance change. The reply reasons of EVENTS.md are not extended.
+- D-003-03 Personal data rule of `docs/CONVENTIONS.md` (Logging) applies: no email, DNI or full name in logs. The
+  Hibernate JDBC loggers are silenced as in users-service if constraint errors can carry such values.
