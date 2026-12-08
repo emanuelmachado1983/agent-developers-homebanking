@@ -32,5 +32,12 @@ logging:
   pattern:
     correlation: "[%X{correlationId:-},%X{messageId:-}] "
   level:
-    # Constraint-violation messages from the driver contain the duplicated value (email/DNI): never log them.
+    # Personal data (email, DNI) must never reach the logs. JDBC/constraint-violation messages from the driver contain
+    # the duplicated value and the SQL with its bound values, so every Hibernate logger that can carry them is OFF.
+    # A duplicate is already reported to the client as a 409 by the service; nothing useful is lost.
+    # - org.hibernate.orm.jdbc: parent of Hibernate 7's JDBC loggers: .error (SQLException messages, logged at WARN
+    #   on a unique-constraint violation), .warn (SQLWarnings), .bind / .extract (bound and read values at TRACE),
+    #   .batch and .mutation (failed statements). Turning the parent OFF also covers any child added later.
+    # - org.hibernate.engine.jdbc.spi.SqlExceptionHelper: the logger name used by older Hibernate versions.
+    org.hibernate.orm.jdbc: "OFF"
     org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
