@@ -102,6 +102,24 @@ These clarify the sections above and are part of the spec.
 - D-13 The D-02 retry settings apply to **every** `@KafkaListener` without any annotation: `libs/messaging` provides
   them globally (a `RetryTopicConfiguration` bean). Services do not need `@RetryableTopic`; `@HomebankingRetryableTopic`
   is optional and not mandatory. A listener that declares its own `@RetryableTopic` overrides the global settings.
+- D-14 Required fields: every field of every v1 record is required **except** `requestedBy`, `reference` and
+  `description`, which may be null. A Kafka payload where a required field is null or missing is an invalid message:
+  rejected by `libs/messaging` while deserializing, never reaching the listener, not retried, straight to `<topic>-dlt`.
+- D-15 Amount format in Kafka payloads: a JSON string matching exactly `^\d+\.\d{2}$` (no sign, no exponent, no
+  surrounding spaces, exactly 2 decimals; e.g. `"100.00"`, `"0.50"`). Anything else (`""`, `"  "`, `"100"`, `"1e2"`,
+  `" 100.00 "`, `"100.005"`, `"-5.00"`) is an invalid message: straight to `<topic>-dlt`. Business limits (> 0, maximum)
+  stay in each service's `Money`.
+- D-16 Every record sent to a `-dlt` topic is logged at ERROR by `libs/messaging` with `messageId`, `messageType`,
+  `correlationId`, original topic and the failure reason (no payload).
+
+## Hardening (after the first merge)
+- H-1 Poison outbox rows: strict creation order is kept (the relay still stops at the first failed row). After N
+  consecutive failures of the same row (configurable, default 10) the relay logs at ERROR with the row's `messageId`
+  and `messageType` (once per threshold crossing, not every 500 ms). Relay logs use `messageId`, not the DB id.
+- H-2 Kafka `correlationId` restored into the MDC is validated like the HTTP one (D-09); an invalid value is replaced.
+- H-3 A null Kafka value (tombstone) is an invalid message: straight to `<topic>-dlt`.
+- H-4 A `messageId` that the idempotency table cannot store is an invalid message (`InvalidMessageException`), not a DB error.
+- H-5 Partition/replication constants are defined once.
 
 ## Out of scope
 Business endpoints, Dockerfiles for the services, PostgreSQL.
