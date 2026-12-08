@@ -46,3 +46,8 @@ HS256 with `JWT_SECRET` (≥ 32 chars; the service must fail to start without it
 
 ## Out of scope
 Refresh tokens, logout, password reset, email verification, 2FA, login rate limiting.
+
+## Decisions (approved by the human, 2026-12-08)
+- D-001-01 Allowed extra dependencies for users-service: `spring-security-crypto` (BCrypt only; **not** the full
+  `spring-boot-starter-security`) and `spring-security-oauth2-jose` (`NimbusJwtEncoder`, HS256). The gateway will use the
+  same JOSE library to validate tokens in SPEC-002. Nothing else beyond SPEC-000 D-10.
