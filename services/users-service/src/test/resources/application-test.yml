@@ -13,3 +13,8 @@ logging:
     org.apache.kafka: WARN
     kafka: WARN
     state.change.logger: WARN
+
+app:
+  jwt:
+    # Obviously fake, test-only value. Exactly 32 characters: the minimum length the service accepts.
+    secret: test-only-fake-jwt-secret-000032
