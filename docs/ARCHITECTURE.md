@@ -5,7 +5,7 @@
  Angular (4200)
       │ HTTP + JWT
       ▼
- gateway (8080) ── validates JWT, adds X-User-Id / X-Correlation-Id
+ gateway (8088) ── validates JWT, adds X-User-Id / X-Correlation-Id
       │ HTTP (north-south only)
       ├──────────────► users-service (8081)
       ├──────────────► accounts-service (8082)

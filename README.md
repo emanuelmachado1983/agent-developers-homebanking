@@ -21,6 +21,6 @@ export JWT_SECRET="$(openssl rand -base64 48)"
 ./mvnw -pl services/users-service spring-boot:run
 ./mvnw -pl services/accounts-service spring-boot:run
 ./mvnw -pl services/transfers-service spring-boot:run
-./mvnw -pl gateway spring-boot:run        # http://localhost:8080
+./mvnw -pl gateway spring-boot:run        # http://localhost:8088
 cd frontend && npm install && npm start   # http://localhost:4200
 ```
