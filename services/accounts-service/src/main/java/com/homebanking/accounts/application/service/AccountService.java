@@ -4,14 +4,10 @@ import com.homebanking.accounts.application.port.in.EntriesPage;
 import com.homebanking.accounts.application.port.in.GetAccountsQuery;
 import com.homebanking.accounts.application.port.in.OpenAccountUseCase;
 import com.homebanking.accounts.application.port.in.OpenDefaultAccountUseCase;
-import com.homebanking.accounts.application.port.out.AccountEventPublisher;
-import com.homebanking.accounts.application.port.out.AccountNumberGenerator;
+import com.homebanking.accounts.application.port.out.AccountNumberTakenException;
 import com.homebanking.accounts.application.port.out.LedgerPort;
 import com.homebanking.accounts.application.port.out.LoadAccountPort;
-import com.homebanking.accounts.application.port.out.ProcessedMessagePort;
-import com.homebanking.accounts.application.port.out.SaveAccountPort;
 import com.homebanking.accounts.domain.Account;
-import com.homebanking.accounts.domain.AccountAlreadyExistsException;
 import com.homebanking.accounts.domain.AccountNotFoundException;
 import com.homebanking.accounts.domain.AccountType;
 import com.homebanking.accounts.domain.Currency;
@@ -20,12 +16,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Clock;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
-/** Opening accounts (REST and {@code UserRegistered.v1}) and the read side. */
+/**
+ * Opening accounts (REST and {@code UserRegistered.v1}) and the read side. Each opening attempt runs in its own
+ * transaction ({@link AccountOpening}); an attempt whose generated accountNumber was taken concurrently is retried
+ * with a new number, up to {@link #MAX_OPEN_ATTEMPTS} times.
+ */
 @Service
 public class AccountService implements OpenAccountUseCase, OpenDefaultAccountUseCase, GetAccountsQuery {
 
@@ -33,58 +32,42 @@ public class AccountService implements OpenAccountUseCase, OpenDefaultAccountUse
 
     static final AccountType DEFAULT_TYPE = AccountType.CAJA_AHORRO;
     static final Currency DEFAULT_CURRENCY = Currency.ARS;
+    static final int MAX_OPEN_ATTEMPTS = 3;
 
     private final LoadAccountPort loadAccountPort;
-    private final SaveAccountPort saveAccountPort;
-    private final AccountNumberGenerator accountNumberGenerator;
     private final LedgerPort ledgerPort;
-    private final ProcessedMessagePort processedMessagePort;
-    private final AccountEventPublisher eventPublisher;
-    private final Clock clock;
+    private final AccountOpening accountOpening;
 
-    public AccountService(LoadAccountPort loadAccountPort, SaveAccountPort saveAccountPort,
-                          AccountNumberGenerator accountNumberGenerator, LedgerPort ledgerPort,
-                          ProcessedMessagePort processedMessagePort, AccountEventPublisher eventPublisher,
-                          Clock clock) {
+    AccountService(LoadAccountPort loadAccountPort, LedgerPort ledgerPort, AccountOpening accountOpening) {
         this.loadAccountPort = loadAccountPort;
-        this.saveAccountPort = saveAccountPort;
-        this.accountNumberGenerator = accountNumberGenerator;
         this.ledgerPort = ledgerPort;
-        this.processedMessagePort = processedMessagePort;
-        this.eventPublisher = eventPublisher;
-        this.clock = clock;
+        this.accountOpening = accountOpening;
     }
 
+    /** Not transactional on purpose: every attempt is a new transaction. */
     @Override
-    @Transactional
     public Account open(UUID ownerId, AccountType type, Currency currency) {
-        if (loadAccountPort.existsByOwnerTypeAndCurrency(ownerId, type, currency)) {
-            throw new AccountAlreadyExistsException();
-        }
-        return openNew(ownerId, type, currency);
+        return withNewNumberOnCollision(() -> accountOpening.open(ownerId, type, currency));
     }
 
+    /** Not transactional on purpose: every attempt is a new transaction. */
     @Override
-    @Transactional
     public void openDefaultAccount(String messageId, UUID userId) {
-        if (!processedMessagePort.markProcessed(messageId)) {
-            log.info("UserRegistered already processed, skipped");
-            return;
-        }
-        if (loadAccountPort.existsByOwnerTypeAndCurrency(userId, DEFAULT_TYPE, DEFAULT_CURRENCY)) {
-            log.info("Default account already exists, nothing to do");
-            return;
-        }
-        Account account = openNew(userId, DEFAULT_TYPE, DEFAULT_CURRENCY);
-        log.info("Default account opened: {}", account.accountNumber());
+        withNewNumberOnCollision(() -> accountOpening.openDefault(messageId, userId, DEFAULT_TYPE, DEFAULT_CURRENCY))
+                .ifPresent(account -> log.info("Default account opened: {}", account.accountNumber()));
     }
 
-    private Account openNew(UUID ownerId, AccountType type, Currency currency) {
-        Account account = Account.open(accountNumberGenerator.nextAccountNumber(), ownerId, type, currency,
-                clock.instant().truncatedTo(ChronoUnit.MICROS));
-        Account saved = saveAccountPort.create(account);
-        eventPublisher.accountOpened(saved);
-        return saved;
+    private static <T> T withNewNumberOnCollision(Supplier<T> attempt) {
+        for (int i = 1; ; i++) {
+            try {
+                return attempt.get();
+            } catch (AccountNumberTakenException e) {
+                if (i >= MAX_OPEN_ATTEMPTS) {
+                    throw e;
+                }
+                log.info("Generated account number already taken, retrying with a new one (attempt {})", i + 1);
+            }
+        }
     }
 
     @Override

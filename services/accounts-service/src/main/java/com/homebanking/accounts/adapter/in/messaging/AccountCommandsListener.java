@@ -20,30 +20,38 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.util.regex.Pattern;
+import java.util.EnumSet;
+import java.util.Set;
 
 /**
  * {@code accounts.commands}: {@code DebitAccount.v1} and {@code CreditAccount.v1}.
  * <p>
  * Invalid messages throw {@link InvalidMessageException} (straight to {@code accounts.commands-dlt}, no reply, no
- * change): no or invalid {@code replyTo}, an amount that passes the D-15 format but not the business rules
- * ({@code 0.00}, above {@code 1000000.00}) or an unknown currency (D-003-02), an entry type that is unknown or not of
- * the command's direction, a description longer than 140 characters, an accountNumber longer than 255 characters
- * (any shorter one that does not exist is an {@code ACCOUNT_NOT_FOUND} reply), or an operationId already used by a movement of
- * the other direction. Business rejections are replies, sent by the use case.
+ * change): no {@code replyTo} or one that is not an allowed reply topic (D-003-04, {@link ReplyTopicsProperties}), an
+ * amount that passes the D-15 format but not the business rules ({@code 0.00}, above {@code 1000000.00}) or an unknown
+ * currency (D-003-02), an entry type the command does not accept (D-003-06: debits only {@code TRANSFER_OUT}, credits
+ * only {@code TRANSFER_IN} / {@code TRANSFER_REVERSAL}), a description longer than 140 characters (D-003-05), an
+ * accountNumber longer than 255 characters (any shorter one that does not exist is an {@code ACCOUNT_NOT_FOUND}
+ * reply), or an operationId already used by a movement of the other direction (D-003-05). Business rejections are
+ * replies, sent by the use case.
  */
 @Component
 class AccountCommandsListener {
 
-    /** A legal Kafka topic name. */
-    private static final Pattern TOPIC_NAME = Pattern.compile("^[a-zA-Z0-9._-]{1,249}$");
+    /** D-003-06: commands only record transfer entries. */
+    private static final Set<EntryType> DEBIT_ENTRY_TYPES = EnumSet.of(EntryType.TRANSFER_OUT);
+    private static final Set<EntryType> CREDIT_ENTRY_TYPES =
+            EnumSet.of(EntryType.TRANSFER_IN, EntryType.TRANSFER_REVERSAL);
 
     private final DebitAccountUseCase debitAccountUseCase;
     private final CreditAccountUseCase creditAccountUseCase;
+    private final Set<String> allowedReplyTopics;
 
-    AccountCommandsListener(DebitAccountUseCase debitAccountUseCase, CreditAccountUseCase creditAccountUseCase) {
+    AccountCommandsListener(DebitAccountUseCase debitAccountUseCase, CreditAccountUseCase creditAccountUseCase,
+                            ReplyTopicsProperties replyTopics) {
         this.debitAccountUseCase = debitAccountUseCase;
         this.creditAccountUseCase = creditAccountUseCase;
+        this.allowedReplyTopics = replyTopics.allowed();
     }
 
     @KafkaListener(id = "accounts-commands", idIsGroup = false, topics = Topics.ACCOUNTS_COMMANDS)
@@ -62,26 +70,27 @@ class AccountCommandsListener {
         }
     }
 
-    private static MoneyCommand toCommand(String messageId, String replyTo, DebitAccount command) {
+    private MoneyCommand toCommand(String messageId, String replyTo, DebitAccount command) {
         Currency currency = currency(command.currency());
         return new MoneyCommand(messageId, replyTo(replyTo), command.operationId(), command.sagaId(),
                 accountNumber(command.accountNumber()), command.requestedBy(), amount(command.amount(), currency),
-                entryType(command.entryType(), false), description(command.description()));
+                entryType(command.entryType(), DEBIT_ENTRY_TYPES), description(command.description()));
     }
 
-    private static MoneyCommand toCommand(String messageId, String replyTo, CreditAccount command) {
+    private MoneyCommand toCommand(String messageId, String replyTo, CreditAccount command) {
         Currency currency = currency(command.currency());
         return new MoneyCommand(messageId, replyTo(replyTo), command.operationId(), command.sagaId(),
                 accountNumber(command.accountNumber()), null, amount(command.amount(), currency),
-                entryType(command.entryType(), true), description(command.description()));
+                entryType(command.entryType(), CREDIT_ENTRY_TYPES), description(command.description()));
     }
 
-    private static String replyTo(String replyTo) {
+    /** D-003-04: only an allowed reply topic (exact match); anything else is never written to. */
+    private String replyTo(String replyTo) {
         if (replyTo == null || replyTo.isBlank()) {
             throw new InvalidMessageException("Command without replyTo header");
         }
-        if (!TOPIC_NAME.matcher(replyTo).matches()) {
-            throw new InvalidMessageException("replyTo header is not a valid topic name");
+        if (!allowedReplyTopics.contains(replyTo)) {
+            throw new InvalidMessageException("replyTo header is not an allowed reply topic");
         }
         return replyTo;
     }
@@ -109,12 +118,13 @@ class AccountCommandsListener {
         }
     }
 
-    private static EntryType entryType(String name, boolean credit) {
+    /** D-003-05 / D-003-06: unknown, wrong-direction and non-transfer entry types are invalid messages. */
+    private static EntryType entryType(String name, Set<EntryType> accepted) {
         EntryType type = EntryType.fromName(name)
                 .orElseThrow(() -> new InvalidMessageException("Invalid command: unknown entryType"));
-        if (type.isCredit() != credit) {
-            throw new InvalidMessageException(
-                    "Invalid command: entryType must be a " + (credit ? "credit" : "debit") + " type");
+        if (!accepted.contains(type)) {
+            throw new InvalidMessageException("Invalid command: entryType " + type + " not accepted, expected one of "
+                    + accepted);
         }
         return type;
     }

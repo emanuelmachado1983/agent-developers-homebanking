@@ -8,7 +8,8 @@ spring:
     url: jdbc:h2:mem:accounts-service
     hikari:
       # Row locks (pessimistic write on the account) wait up to 10 s instead of H2's default 1 s, so many concurrent
-      # operations on the same account queue up instead of failing.
+      # operations on the same account queue up instead of failing. NOTE: `SET LOCK_TIMEOUT` is H2 syntax; another
+      # database needs its own statement (e.g. PostgreSQL: SET lock_timeout = '10s').
       connection-init-sql: SET LOCK_TIMEOUT 10000
   jpa:
     open-in-view: false
@@ -41,3 +42,7 @@ logging:
     # - org.hibernate.engine.jdbc.spi.SqlExceptionHelper: the logger name used by older Hibernate versions.
     org.hibernate.orm.jdbc: "OFF"
     org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
+
+# D-003-04: reply topics a DebitAccount/CreditAccount may name in replyTo (anything else → accounts.commands-dlt).
+# Default (when not set): only transfers.replies (Topics.TRANSFERS_REPLIES). Later stages extend the list:
+# homebanking.accounts.commands.allowed-reply-topics: transfers.replies,<another>.replies

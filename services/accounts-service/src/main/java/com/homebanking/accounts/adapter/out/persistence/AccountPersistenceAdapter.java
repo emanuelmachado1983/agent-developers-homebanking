@@ -1,6 +1,7 @@
 package com.homebanking.accounts.adapter.out.persistence;
 
 import com.homebanking.accounts.application.port.out.AccountNumberGenerator;
+import com.homebanking.accounts.application.port.out.AccountNumberTakenException;
 import com.homebanking.accounts.application.port.out.LoadAccountPort;
 import com.homebanking.accounts.application.port.out.SaveAccountPort;
 import com.homebanking.accounts.domain.Account;
@@ -8,11 +9,13 @@ import com.homebanking.accounts.domain.AccountAlreadyExistsException;
 import com.homebanking.accounts.domain.AccountType;
 import com.homebanking.accounts.domain.Currency;
 import com.homebanking.accounts.domain.Money;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,6 +23,11 @@ import java.util.UUID;
 class AccountPersistenceAdapter implements LoadAccountPort, SaveAccountPort, AccountNumberGenerator {
 
     private static final long ACCOUNT_NUMBER_BOUND = 10_000_000_000L;
+    /** Constraint names of {@link AccountJpaEntity}, lower case (drivers may report them upper case / qualified). */
+    private static final String ACCOUNT_NUMBER_CONSTRAINT =
+            AccountJpaEntity.UK_ACCOUNT_NUMBER.toLowerCase(Locale.ROOT);
+    private static final String OWNER_TYPE_CURRENCY_CONSTRAINT =
+            AccountJpaEntity.UK_OWNER_TYPE_CURRENCY.toLowerCase(Locale.ROOT);
 
     private final SpringDataAccountRepository repository;
     private final SecureRandom random = new SecureRandom();
@@ -56,7 +64,11 @@ class AccountPersistenceAdapter implements LoadAccountPort, SaveAccountPort, Acc
         return repository.existsByOwnerIdAndTypeAndCurrency(ownerId, type, currency);
     }
 
-    /** The unique (owner, type, currency) constraint is the safety net for two concurrent openings. */
+    /**
+     * The unique constraints are the safety net for concurrent openings: (owner, type, currency) means the owner
+     * already has that account; accountNumber means another opening took the generated number first (the caller
+     * retries with a new one). Any other integrity violation is not translated.
+     */
     @Override
     public Account create(Account account) {
         AccountJpaEntity entity = new AccountJpaEntity(account.accountNumber(), account.ownerId(), account.type(),
@@ -64,8 +76,32 @@ class AccountPersistenceAdapter implements LoadAccountPort, SaveAccountPort, Acc
         try {
             return toDomain(repository.saveAndFlush(entity));
         } catch (DataIntegrityViolationException e) {
-            throw new AccountAlreadyExistsException();
+            String constraint = violatedConstraint(e);
+            if (constraint.contains(OWNER_TYPE_CURRENCY_CONSTRAINT)) {
+                throw new AccountAlreadyExistsException();
+            }
+            if (constraint.contains(ACCOUNT_NUMBER_CONSTRAINT)) {
+                throw new AccountNumberTakenException();
+            }
+            throw e;
         }
+    }
+
+    /**
+     * The violated constraint's name as Hibernate extracted it or, when it could not, the driver's messages (which
+     * name the constraint). Lower case; empty when nothing is known. Never logged: the messages carry the values.
+     */
+    private static String violatedConstraint(DataIntegrityViolationException e) {
+        StringBuilder messages = new StringBuilder();
+        for (Throwable cause = e; cause != null && cause != cause.getCause(); cause = cause.getCause()) {
+            if (cause instanceof ConstraintViolationException violation && violation.getConstraintName() != null) {
+                return violation.getConstraintName().toLowerCase(Locale.ROOT);
+            }
+            if (cause.getMessage() != null) {
+                messages.append(cause.getMessage()).append('\n');
+            }
+        }
+        return messages.toString().toLowerCase(Locale.ROOT);
     }
 
     /** The entity is the one loaded (and locked) in this transaction: no extra query. */

@@ -19,9 +19,13 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "account", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_account_number", columnNames = "account_number"),
-        @UniqueConstraint(name = "uk_account_owner_type_currency", columnNames = {"owner_id", "type", "currency"})})
+        @UniqueConstraint(name = AccountJpaEntity.UK_ACCOUNT_NUMBER, columnNames = "account_number"),
+        @UniqueConstraint(name = AccountJpaEntity.UK_OWNER_TYPE_CURRENCY,
+                columnNames = {"owner_id", "type", "currency"})})
 class AccountJpaEntity {
+
+    static final String UK_ACCOUNT_NUMBER = "uk_account_number";
+    static final String UK_OWNER_TYPE_CURRENCY = "uk_account_owner_type_currency";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
