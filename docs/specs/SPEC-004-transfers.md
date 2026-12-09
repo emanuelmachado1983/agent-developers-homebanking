@@ -63,3 +63,13 @@ follow `GET /api/transfers/{id}` until `COMPLETED`, check both ledgers. Then a t
 
 ## Out of scope
 Saga timeouts, scheduled transfers, transfers to other banks, limits, fees, idempotency key on the POST.
+
+## Decisions (approved by the human, 2026-12-09)
+- D-004-01 POST amount format as in SPEC-003 D-003-07: up to 2 decimals (`"10"`, `"10.5"`, `"10.50"`), padded to
+  scale 2 without rounding; > 0 and ≤ 1000000.00; JSON number → 400. Commands on Kafka always carry the strict D-15 format.
+- D-004-02 `description` in the POST is optional, ≤ 140 characters.
+- D-004-03 A reply whose sagaId is unknown is an invalid message: straight to `transfers.replies-dlt`, no retries
+  (a reply can't arrive before its transfer exists, because the command leaves through the outbox after the commit).
+- D-004-04 The step a reply belongs to is identified by its `operationId` (deterministic: debit / credit / reversal),
+  not by the current state, so an `AccountCredited` for the credit step is never mistaken for the reversal's.
+- D-004-05 Duplicate or late replies are ignored and logged at INFO; they don't go to the DLT.
