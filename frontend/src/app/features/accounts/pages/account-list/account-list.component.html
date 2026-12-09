@@ -1,0 +1,47 @@
+<div class="hb-page">
+  <div class="hb-page-header">
+    <h1>Tus cuentas</h1>
+    <button mat-flat-button color="primary" type="button" (click)="openAccount()">
+      <mat-icon>add</mat-icon>
+      Abrir cuenta
+    </button>
+  </div>
+
+  @switch (state()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" aria-label="Cargando cuentas" />
+    }
+    @case ('error') {
+      <app-error-state [message]="errorMessage() ?? ''" (retry)="load()" />
+    }
+    @case ('empty') {
+      <app-empty-state message="Todavía no tenés cuentas." icon="account_balance_wallet">
+        <button mat-flat-button color="primary" type="button" (click)="openAccount()">Abrir cuenta</button>
+      </app-empty-state>
+    }
+    @case ('loaded') {
+      <div class="hb-account-grid">
+        @for (account of accounts(); track account.accountNumber) {
+          <mat-card class="hb-account-card">
+            <mat-card-content>
+              <p class="hb-account-type">{{ typeLabels[account.type] }} · {{ account.currency }}</p>
+              <p class="hb-account-number">
+                <app-account-number-display [value]="account.accountNumber" />
+              </p>
+              <p class="hb-account-balance">{{ account.balance | money: account.currency }}</p>
+              <button
+                mat-stroked-button
+                color="primary"
+                type="button"
+                class="hb-account-detail-btn"
+                (click)="viewAccount(account.accountNumber)"
+              >
+                Ver detalle
+              </button>
+            </mat-card-content>
+          </mat-card>
+        }
+      </div>
+    }
+  }
+</div>

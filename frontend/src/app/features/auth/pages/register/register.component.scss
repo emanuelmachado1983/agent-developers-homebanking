@@ -1,0 +1,42 @@
+.hb-auth-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.hb-auth-title {
+  font-size: 1.5rem;
+  font-weight: 500;
+  margin: 16px 0 24px;
+}
+
+.hb-auth-card ::ng-deep a {
+  color: var(--mat-sys-primary);
+}
+
+.hb-auth-card {
+  width: 100%;
+  max-width: 420px;
+}
+
+.hb-field {
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.hb-submit {
+  width: 100%;
+  margin-top: 16px;
+  min-height: 44px;
+}
+
+.hb-form-error {
+  color: var(--mat-sys-error, #b3261e);
+  margin: 8px 0;
+}
+
+.hb-auth-switch {
+  margin-top: 16px;
+  text-align: center;
+}

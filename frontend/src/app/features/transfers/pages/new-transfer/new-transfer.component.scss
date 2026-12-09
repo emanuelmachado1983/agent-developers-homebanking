@@ -1,0 +1,119 @@
+h1 {
+  font-size: 1.5rem;
+  margin: 0 0 24px;
+}
+
+:host {
+  display: block;
+  max-width: 100%;
+}
+
+::ng-deep mat-stepper {
+  max-width: 100%;
+}
+
+.hb-transfer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 480px;
+}
+
+.hb-field {
+  width: 100%;
+}
+
+.hb-available-balance {
+  margin: 0 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-step-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.hb-step-actions {
+  flex-wrap: wrap;
+}
+
+.hb-step-actions button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.hb-confirmation h2:focus {
+  outline: none;
+}
+
+.hb-form-error {
+  color: var(--mat-sys-error, #b3261e);
+  margin: 8px 0;
+}
+
+.hb-warning {
+  color: var(--hb-warning-color, #a66300);
+  margin: 8px 0;
+}
+
+.hb-confirmation {
+  max-width: 480px;
+}
+
+.hb-confirmation-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 16px 0;
+}
+
+.hb-confirmation-list dt {
+  font-weight: 500;
+  color: var(--mat-sys-on-surface-variant, #555);
+}
+
+.hb-confirmation-list dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-return-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.hb-return-reason mat-icon {
+  flex: none;
+}
+
+.hb-available-balance {
+  margin: 8px 0 16px;
+}
+
+// Room between fields now that the error subscript only takes space when shown.
+.hb-transfer-form .hb-field {
+  margin-bottom: 8px;
+}
+
+// Small screens: vertical stepper without the left indent, so the form uses the full width.
+@media (max-width: 480px) {
+  :host ::ng-deep .mat-stepper-vertical .mat-vertical-content-container {
+    margin-left: 0;
+    border: 0;
+  }
+
+  :host ::ng-deep .mat-stepper-vertical .mat-stepper-vertical-line::before {
+    display: none;
+  }
+
+  :host ::ng-deep .mat-stepper-vertical .mat-vertical-content {
+    padding: 8px 0 24px;
+  }
+
+  :host ::ng-deep .mat-stepper-vertical .mat-vertical-stepper-header {
+    padding: 16px 8px;
+  }
+}

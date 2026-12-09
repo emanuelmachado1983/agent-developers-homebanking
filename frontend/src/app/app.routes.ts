@@ -1,0 +1,43 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './core/auth/auth.guard';
+import { ShellComponent } from './core/layout/shell.component';
+
+export const routes: Routes = [
+  {
+    path: 'register',
+    loadComponent: () => import('./features/auth/pages/register/register.component').then((m) => m.RegisterComponent)
+  },
+  {
+    path: 'login',
+    loadComponent: () => import('./features/auth/pages/login/login.component').then((m) => m.LoginComponent)
+  },
+  {
+    path: '',
+    component: ShellComponent,
+    canActivate: [authGuard],
+    children: [
+      {
+        path: 'accounts',
+        loadComponent: () => import('./features/accounts/pages/account-list/account-list.component').then((m) => m.AccountListComponent)
+      },
+      {
+        path: 'accounts/:number',
+        loadComponent: () => import('./features/accounts/pages/account-detail/account-detail.component').then((m) => m.AccountDetailComponent)
+      },
+      {
+        path: 'transfers/new',
+        loadComponent: () => import('./features/transfers/pages/new-transfer/new-transfer.component').then((m) => m.NewTransferComponent)
+      },
+      {
+        path: 'transfers/:id',
+        loadComponent: () => import('./features/transfers/pages/transfer-status/transfer-status.component').then((m) => m.TransferStatusComponent)
+      },
+      {
+        path: 'transfers',
+        loadComponent: () => import('./features/transfers/pages/transfer-list/transfer-list.component').then((m) => m.TransferListComponent)
+      },
+      { path: '', pathMatch: 'full', redirectTo: 'accounts' }
+    ]
+  },
+  { path: '**', redirectTo: 'login' }
+];

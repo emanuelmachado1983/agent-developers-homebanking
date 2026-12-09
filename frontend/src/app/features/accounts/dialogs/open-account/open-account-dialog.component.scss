@@ -1,0 +1,15 @@
+.hb-open-account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 280px;
+}
+
+.hb-field {
+  width: 100%;
+}
+
+.hb-form-error {
+  color: var(--mat-sys-error, #b3261e);
+  margin: 4px 0;
+}

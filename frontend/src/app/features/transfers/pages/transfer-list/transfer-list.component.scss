@@ -1,0 +1,84 @@
+.hb-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.hb-page-header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.hb-transfers-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.hb-transfers-table {
+  width: 100%;
+}
+
+.hb-amount-col {
+  text-align: right;
+}
+
+.hb-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-transfer-row {
+  cursor: pointer;
+}
+
+.hb-transfer-row:focus-visible {
+  outline: 2px solid var(--mat-sys-primary, #1f4e8c);
+}
+
+.hb-transfers-cards {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .hb-transfers-table {
+    display: none;
+  }
+
+  .hb-transfers-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .hb-transfer-card {
+    cursor: pointer;
+  }
+
+  .hb-transfer-card__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hb-transfer-card__row {
+    flex-wrap: wrap;
+  }
+
+  .hb-transfer-card__accounts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-top: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hb-transfer-card__amount {
+    margin-top: 8px;
+    font-size: 1.125rem;
+    font-weight: 500;
+  }
+}

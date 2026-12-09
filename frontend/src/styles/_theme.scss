@@ -1,0 +1,38 @@
+@use '@angular/material' as mat;
+
+// Custom Material 3 theme for homebanking.
+// Primary seed: deep blue #1F4E8C (UI-GUIDELINES: Visual identity).
+$homebanking-primary-palette: mat.$blue-palette;
+
+$homebanking-theme: mat.define-theme((
+  color: (
+    theme-type: light,
+    primary: $homebanking-primary-palette,
+    use-system-variables: true
+  ),
+  typography: (
+    use-system-variables: true
+  )
+));
+
+:root {
+  @include mat.core();
+  @include mat.all-component-themes($homebanking-theme);
+  @include mat.system-level-colors($homebanking-theme);
+  @include mat.system-level-typography($homebanking-theme);
+
+  & {
+    // Override the primary roles so the app bar / main actions use the exact seed (#1F4E8C)
+    // required by UI-GUIDELINES, since the generated M3 blue tonal palette is not guaranteed
+    // to land exactly on that hex value.
+    --mat-sys-primary: #1f4e8c;
+    --mat-sys-on-primary: #ffffff;
+    --mat-sys-primary-container: #d6e3f8;
+    --mat-sys-on-primary-container: #0d2a4d;
+
+    // Semantic colors for money amounts (never the only signal: always paired with +/- sign).
+    --hb-credit-color: #1e7e34;
+    --hb-debit-color: #b3261e;
+    --hb-warning-color: #a66300;
+  }
+}

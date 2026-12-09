@@ -1,0 +1,170 @@
+<div class="hb-page">
+  <h1>Nueva transferencia</h1>
+
+  @if (loadingAccounts()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando cuentas" />
+  } @else if (loadError()) {
+    <p class="hb-form-error" role="alert">{{ loadError() }}</p>
+  } @else {
+    <mat-stepper
+      class="hb-stepper"
+      [linear]="true"
+      [orientation]="isCompact() ? 'vertical' : 'horizontal'"
+      (selectionChange)="onStepChange($event.selectedIndex)"
+      (animationDone)="onAnimationDone()"
+      #stepper
+    >
+      <!-- Completed steps show a check, never the "editable" pencil. -->
+      <ng-template matStepperIcon="edit">
+        <mat-icon aria-hidden="true">check</mat-icon>
+      </ng-template>
+      <ng-template matStepperIcon="done">
+        <mat-icon aria-hidden="true">check</mat-icon>
+      </ng-template>
+
+      <mat-step [stepControl]="form" label="Datos">
+        <form [formGroup]="form" novalidate class="hb-transfer-form">
+          @if (returnReason()) {
+            <p class="hb-form-error hb-return-reason" role="alert">
+              <mat-icon aria-hidden="true">error</mat-icon>
+              <span>{{ returnReason() }}</span>
+            </p>
+          }
+
+          <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
+            <mat-label>Cuenta de origen</mat-label>
+            <mat-select formControlName="sourceAccountNumber" required #sourceSelect>
+              @for (account of accounts(); track account.accountNumber) {
+                <mat-option [value]="account.accountNumber">
+                  {{ typeLabels[account.type] }} · {{ account.accountNumber | accountNumber }} · {{ account.balance | money: account.currency }}
+                </mat-option>
+              }
+              <mat-select-trigger>
+                @if (selectedSource(); as source) {
+                  @if (isCompact()) {
+                    <span class="hb-account-number">{{ source.accountNumber | accountNumber }}</span>
+                  } @else {
+                    {{ typeLabels[source.type] }} · <span class="hb-account-number">{{ source.accountNumber | accountNumber }}</span>
+                  }
+                }
+              </mat-select-trigger>
+            </mat-select>
+            @if (form.get('sourceAccountNumber')?.invalid && form.get('sourceAccountNumber')?.touched) {
+              <mat-error>
+                @if (form.get('sourceAccountNumber')?.errors?.['server']) {
+                  {{ form.get('sourceAccountNumber')?.errors?.['server'] }}
+                } @else {
+                  Elegí la cuenta de origen.
+                }
+              </mat-error>
+            }
+          </mat-form-field>
+
+          @if (selectedSource(); as source) {
+            <p class="hb-available-balance">
+              {{ typeLabels[source.type] }} en {{ source.currency }} · Saldo disponible:
+              <strong class="hb-amount">{{ source.balance | money: source.currency }}</strong>
+            </p>
+          }
+
+          <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
+            <mat-label>Cuenta de destino</mat-label>
+            <input matInput type="text" inputmode="numeric" formControlName="destinationAccountNumber"
+              required maxlength="20" autocomplete="off" #destinationInput
+              (input)="onDestinationInput($event)" />
+            @if (form.get('destinationAccountNumber')?.invalid && form.get('destinationAccountNumber')?.touched) {
+              <mat-error>
+                @if (form.get('destinationAccountNumber')?.errors?.['server']) {
+                  {{ form.get('destinationAccountNumber')?.errors?.['server'] }}
+                } @else if (form.get('destinationAccountNumber')?.errors?.['sameAccount']) {
+                  La cuenta destino no puede ser la misma que la de origen.
+                } @else {
+                  Ingresá un número de cuenta válido (10 dígitos).
+                }
+              </mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
+            <mat-label>Monto</mat-label>
+            <input matInput type="text" inputmode="decimal" formControlName="amount" required placeholder="0,00" #amountInput />
+            @if (form.get('amount')?.invalid && form.get('amount')?.touched) {
+              <mat-error>
+                @if (form.get('amount')?.errors?.['server']) {
+                  {{ form.get('amount')?.errors?.['server'] }}
+                } @else if (form.get('amount')?.errors?.['required']) {
+                  Ingresá el monto.
+                } @else if (form.get('amount')?.errors?.['amountFormat']) {
+                  Usá como máximo 2 decimales.
+                } @else if (form.get('amount')?.errors?.['amountNotPositive']) {
+                  El monto debe ser mayor a 0.
+                } @else if (form.get('amount')?.errors?.['amountTooLarge']) {
+                  El monto máximo es 1.000.000.
+                }
+              </mat-error>
+            }
+          </mat-form-field>
+
+          @if (amountExceedsBalance()) {
+            <p class="hb-warning" role="alert">El monto supera el saldo disponible de la cuenta de origen.</p>
+          }
+
+          <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
+            <mat-label>Descripción (opcional)</mat-label>
+            <input matInput type="text" formControlName="description" maxlength="140" #descriptionInput />
+            @if (form.get('description')?.errors?.['server']) {
+              <mat-error>{{ form.get('description')?.errors?.['server'] }}</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="hb-step-actions">
+            <button mat-flat-button color="primary" type="button" [disabled]="!isStepOneValid()" matStepperNext>
+              Continuar
+            </button>
+          </div>
+        </form>
+      </mat-step>
+
+      <!-- Never shown as "completed": the transfer is only done on the status screen. -->
+      <mat-step label="Confirmación" [completed]="false">
+        <div class="hb-confirmation">
+          <h2 tabindex="-1" #confirmHeading>Revisá los datos</h2>
+          <dl class="hb-confirmation-list">
+            <dt>Origen</dt>
+            <dd class="hb-account-number">{{ formValue().sourceAccountNumber | accountNumber }}</dd>
+            <dt>Destino</dt>
+            <dd class="hb-account-number">{{ formValue().destinationAccountNumber | accountNumber }}</dd>
+            <dt>Monto</dt>
+            <dd class="hb-amount">{{ normalizedAmount() | money: selectedSource()?.currency }}</dd>
+            @if (formValue().description) {
+              <dt>Descripción</dt>
+              <dd>{{ formValue().description }}</dd>
+            }
+          </dl>
+
+          @if (amountExceedsBalance()) {
+            <p class="hb-warning" role="alert">El monto supera el saldo disponible de la cuenta de origen.</p>
+          }
+
+          @if (generalError()) {
+            <p class="hb-form-error" role="alert">{{ generalError() }}</p>
+          }
+          @if (ambiguousSubmit()) {
+            <p><a routerLink="/transfers">Ver mis transferencias</a></p>
+          }
+
+          <div class="hb-step-actions">
+            <button mat-stroked-button type="button" matStepperPrevious [disabled]="submitting()">Volver</button>
+            <button mat-flat-button color="primary" type="button" [disabled]="submitting()" (click)="confirm()">
+              @if (submitting()) {
+                <mat-spinner diameter="20" />
+              } @else {
+                {{ confirmLabel() }}
+              }
+            </button>
+          </div>
+        </div>
+      </mat-step>
+    </mat-stepper>
+  }
+</div>

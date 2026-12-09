@@ -62,9 +62,11 @@ spring-dev  ->  spring-tester  ->  spring-reviewer
 ```
 Frontend spec (005):
 ```
-angular-dev  ->  (npm test + build pass)  ->  ui-reviewer  ->  spring-reviewer
-                                              CHANGES REQUESTED? -> next round
+angular-dev  ->  (npm test + build pass)  ->  ui-reviewer  +  spring-reviewer   (in parallel)
+                                              either CHANGES REQUESTED? -> next round
 ```
+For the frontend, ui-reviewer and spring-reviewer run **in parallel** in every round (both are read-only). The round
+is approved only if both APPROVE. Otherwise the next round gets the BLOCKER+MAJOR findings of both.
 Rules:
 - Each round starts with the developer receiving **all** open findings (tester failures and/or reviewer BLOCKER+MAJOR).
 - Every round runs the **whole chain again** from the first verifier: a fix for the reviewer goes through the tester again.
