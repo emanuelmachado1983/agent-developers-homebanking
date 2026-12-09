@@ -54,6 +54,9 @@ class TransferJpaEntity {
     @Column(name = "failure_reason", length = FAILURE_REASON_MAX)
     private String failureReason;
 
+    @Column(name = "reversal_failure_reason", length = FAILURE_REASON_MAX)
+    private String reversalFailureReason;
+
     @Column(name = "compensated", nullable = false)
     private boolean compensated;
 
@@ -83,17 +86,21 @@ class TransferJpaEntity {
     /** Copies the mutable part of the saga state. */
     void apply(Transfer transfer) {
         this.status = transfer.status();
-        String reason = transfer.failureReason();
         // A reason must never make the save fail (a failed credit/reversal step would end in the DLT).
-        this.failureReason = reason != null && reason.length() > FAILURE_REASON_MAX
-                ? reason.substring(0, FAILURE_REASON_MAX) : reason;
+        this.failureReason = bounded(transfer.failureReason());
+        this.reversalFailureReason = bounded(transfer.reversalFailureReason());
         this.compensated = transfer.compensated();
         this.updatedAt = transfer.updatedAt();
     }
 
+    private static String bounded(String reason) {
+        return reason != null && reason.length() > FAILURE_REASON_MAX
+                ? reason.substring(0, FAILURE_REASON_MAX) : reason;
+    }
+
     Transfer toDomain() {
         return Transfer.restore(id, sourceAccountNumber, destinationAccountNumber, requestedBy,
-                Money.of(amount, Currency.valueOf(currency)), description, status, failureReason, compensated,
-                createdAt, updatedAt);
+                Money.of(amount, Currency.valueOf(currency)), description, status, failureReason,
+                reversalFailureReason, compensated, createdAt, updatedAt);
     }
 }
