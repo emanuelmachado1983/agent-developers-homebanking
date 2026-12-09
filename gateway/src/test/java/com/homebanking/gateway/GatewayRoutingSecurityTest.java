@@ -167,7 +167,7 @@ class GatewayRoutingSecurityTest {
     // AC-002-02
     @Test
     void protectedRoute_withInvalidSignature_returns401() throws Exception {
-        String t = TestTokens.build(JWSAlgorithm.HS256, "another-fake-secret-of-32-chars!!!",
+        String t = TestTokens.build(JWSAlgorithm.HS256, TestTokens.OTHER_SECRET,
                 TestTokens.ISSUER, TestTokens.USER, Instant.now().plusSeconds(300));
         assertUnauthorizedAndBackendUntouched(send("GET", "/api/accounts", null, "Authorization", bearer(t)));
     }
@@ -211,6 +211,15 @@ class GatewayRoutingSecurityTest {
         String t = TestTokens.build(JWSAlgorithm.HS256, TestTokens.SECRET, "someone-else", TestTokens.USER,
                 Instant.now().plusSeconds(300));
         assertUnauthorizedAndBackendUntouched(send("GET", "/api/accounts", null, "Authorization", bearer(t)));
+    }
+
+    // AC-002-02, D-002-04
+    @Test
+    void protectedRoute_withTokenWithoutExp_returns401() throws Exception {
+        assertUnauthorizedAndBackendUntouched(
+                send("GET", "/api/accounts", null, "Authorization", bearer(TestTokens.withoutExp())));
+        assertUnauthorizedAndBackendUntouched(
+                send("GET", "/api/users/me", null, "Authorization", bearer(TestTokens.withoutExp())));
     }
 
     // AC-002-02
@@ -554,6 +563,82 @@ class GatewayRoutingSecurityTest {
         assertThat(body.replace(" ", "")).contains("\"errorCode\":\"SERVICE_UNAVAILABLE\"").contains("\"status\":503");
         assertThat(body).doesNotContain("Exception").doesNotContain("Connection refused").doesNotContain("at com.")
                 .doesNotContain("at io.").doesNotContain("127.0.0.1").doesNotContain("stackTrace");
+    }
+
+    // ---------- D-002-07 ----------
+
+    // D-002-07, D-002-05
+    @Test
+    void unroutedPath_withValidToken_returns404NotFoundWithCorrelationId() throws Exception {
+        for (String path : List.of("/api/unknown", "/foo", "/api", "/api/accountsx")) {
+            String id = UUID.randomUUID().toString();
+            var r = send("GET", path, null, "Authorization", bearer(TestTokens.valid()), "X-Correlation-Id", id);
+            assertThat(r.statusCode()).as(path).isEqualTo(404);
+            assertThat(r.headers().firstValue("Content-Type").orElse("")).contains("application/problem+json");
+            assertThat(r.body().replace(" ", "")).contains("\"errorCode\":\"NOT_FOUND\"").contains("\"status\":404");
+            assertThat(r.body()).doesNotContain("Exception").doesNotContain("at com.").doesNotContain("at org.");
+            assertThat(r.headers().allValues("X-Correlation-Id")).containsExactly(id);
+        }
+        assertThat(USERS.requests()).isEmpty();
+        assertThat(ACCOUNTS.requests()).isEmpty();
+        var gen = send("GET", "/api/unknown", null, "Authorization", bearer(TestTokens.valid()));
+        assertThat(UUID_RE.matcher(gen.headers().firstValue("X-Correlation-Id").orElse(""))).matches();
+    }
+
+    // D-002-07
+    @Test
+    void unroutedPath_withoutToken_returns401NotNotFound() throws Exception {
+        for (String path : List.of("/api/unknown", "/foo", "/api")) {
+            assertUnauthorizedAndBackendUntouched(send("GET", path, null));
+        }
+        assertUnauthorizedAndBackendUntouched(send("GET", "/api/unknown", null, "Authorization", "Bearer garbage"));
+    }
+
+    // ---------- Public route bypass attempts (regression) ----------
+
+    String raw(String requestLine) throws Exception {
+        try (var socket = new java.net.Socket("127.0.0.1", port)) {
+            socket.setSoTimeout(10_000);
+            String req = requestLine + " HTTP/1.1\r\nHost: localhost:" + port
+                    + "\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}";
+            socket.getOutputStream().write(req.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            socket.getOutputStream().flush();
+            return new String(socket.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
+
+    // AC-002-02, AC-002-05
+    @Test
+    void publicRouteBypassAttempts_areRejectedWith401AndBackendNeverCalled() throws Exception {
+        for (String line : List.of(
+                "POST /api/auth/login/",
+                "POST //api/auth/login",
+                "POST /api/auth/login;x=1",
+                "POST /api/auth/log%69n",
+                "POST /api/auth/login/../../accounts",
+                "POST /api/auth/login/%2e%2e/%2e%2e/accounts",
+                "POST /API/auth/login",
+                "POST /api/auth/register/",
+                "POST /api/auth/%72egister",
+                "GET /api/auth/login",
+                "GET /api/auth/register",
+                "PUT /api/auth/login",
+                "GET /actuator/health/../env",
+                "GET /actuator/env")) {
+            String resp = raw(line);
+            assertThat(resp).as(line).startsWith("HTTP/1.1 401");
+            assertThat(resp.replace(" ", "")).as(line).contains("\"errorCode\":\"UNAUTHORIZED\"");
+            assertThat(USERS.requests()).as(line).isEmpty();
+            assertThat(ACCOUNTS.requests()).as(line).isEmpty();
+        }
+    }
+
+    // AC-002-05 sanity: the raw client really reaches the public route
+    @Test
+    void rawClient_onExactPublicPath_isForwarded() throws Exception {
+        String resp = raw("POST /api/auth/login");
+        assertThat(resp).startsWith("HTTP/1.1 201");
+        assertThat(USERS.requests()).hasSize(1);
     }
 
     // ---------- Secret in logs ----------

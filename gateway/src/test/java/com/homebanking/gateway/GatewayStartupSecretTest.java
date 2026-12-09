@@ -43,7 +43,7 @@ class GatewayStartupSecretTest {
     // D-002-01 boundary: 32 starts, and the secret is never logged
     @Test
     void startup_with32CharSecret_succeedsAndDoesNotLogTheSecret(CapturedOutput output) {
-        String secret = "unique-fake-secret-for-log-check"; // 32 chars
+        String secret = TestTokens.OTHER_SECRET; // 32 chars, derived from the test yml secret
         assertThat(secret.length()).isEqualTo(32);
         try (ConfigurableApplicationContext ctx = start(secret)) {
             assertThat(ctx.isRunning()).isTrue();
