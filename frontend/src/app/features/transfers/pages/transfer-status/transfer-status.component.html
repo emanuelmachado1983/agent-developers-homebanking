@@ -1,0 +1,61 @@
+<div class="hb-page hb-transfer-status-page">
+  @switch (state()) {
+    @case ('loading') {
+      <div class="hb-loading">
+        <mat-spinner diameter="40" />
+        <p>Buscando tu transferencia…</p>
+      </div>
+    }
+    @case ('error') {
+      <p class="hb-form-error" role="alert">{{ errorMessage() }}</p>
+      <a routerLink="/transfers" mat-stroked-button color="primary">Ver transferencias</a>
+    }
+    @case ('loaded') {
+      @if (transfer(); as t) {
+        <mat-card class="hb-status-card" aria-live="polite">
+          <mat-card-content>
+            <div class="hb-status-header">
+              <app-transfer-status-chip [status]="t.status" />
+              @if (!isFinal) {
+                <mat-spinner diameter="24" />
+              }
+            </div>
+
+            <dl class="hb-transfer-detail">
+              <dt>Origen</dt>
+              <dd>{{ t.sourceAccountNumber | accountNumber }}</dd>
+              <dt>Destino</dt>
+              <dd>{{ t.destinationAccountNumber | accountNumber }}</dd>
+              <dt>Monto</dt>
+              <dd>{{ t.amount | money: t.currency }}</dd>
+              @if (t.description) {
+                <dt>Descripción</dt>
+                <dd>{{ t.description }}</dd>
+              }
+            </dl>
+
+            @if (t.status === 'COMPLETED') {
+              <p class="hb-success-message">Tu transferencia se acreditó.</p>
+            }
+            @if (t.status === 'FAILED') {
+              <p class="hb-form-error" role="alert">{{ failureMessage }}</p>
+              <p>Podés intentarlo de nuevo o comunicarte con soporte si el problema persiste.</p>
+            }
+            @if (t.status === 'REQUIRES_ATTENTION') {
+              <p class="hb-form-error" role="alert">
+                Tu transferencia quedó en revisión. Nuestro equipo la va a resolver a la brevedad.
+              </p>
+            }
+
+            <div class="hb-status-actions">
+              <a routerLink="/transfers" mat-stroked-button color="primary">Ver todas las transferencias</a>
+              @if (t.status === 'FAILED') {
+                <a routerLink="/transfers/new" mat-flat-button color="primary">Nueva transferencia</a>
+              }
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+    }
+  }
+</div>

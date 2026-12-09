@@ -1,0 +1,70 @@
+h1 {
+  font-size: 1.5rem;
+  margin: 0 0 24px;
+}
+
+:host {
+  display: block;
+  max-width: 100%;
+}
+
+::ng-deep mat-stepper {
+  max-width: 100%;
+}
+
+.hb-transfer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 480px;
+}
+
+.hb-field {
+  width: 100%;
+}
+
+.hb-available-balance {
+  margin: 0 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-step-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.hb-step-actions button {
+  min-height: 44px;
+}
+
+.hb-form-error {
+  color: var(--mat-sys-error, #b3261e);
+  margin: 8px 0;
+}
+
+.hb-warning {
+  color: var(--hb-warning-color, #a66300);
+  margin: 8px 0;
+}
+
+.hb-confirmation {
+  max-width: 480px;
+}
+
+.hb-confirmation-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 16px 0;
+}
+
+.hb-confirmation-list dt {
+  font-weight: 500;
+  color: var(--mat-sys-on-surface-variant, #555);
+}
+
+.hb-confirmation-list dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,49 @@
+.hb-auth-page {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 48px;
+  min-height: 100vh;
+}
+
+.hb-auth-card {
+  width: 100%;
+  max-width: 420px;
+}
+
+.hb-field {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.hb-submit {
+  width: 100%;
+  margin-top: 8px;
+  min-height: 44px;
+}
+
+.hb-form-error {
+  color: var(--mat-sys-error, #b3261e);
+  margin: 8px 0;
+}
+
+.hb-session-expired {
+  color: var(--mat-sys-error, #b3261e);
+  background: #fdecea;
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+
+.hb-registered-ok {
+  color: #1e7e34;
+  background: #e6f4ea;
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+
+.hb-auth-switch {
+  margin-top: 16px;
+  text-align: center;
+}

@@ -1,0 +1,81 @@
+.hb-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 16px;
+  color: var(--mat-sys-primary, #1f4e8c);
+  text-decoration: none;
+}
+
+.hb-account-summary {
+  margin-bottom: 32px;
+}
+
+.hb-account-type {
+  margin: 0 0 8px;
+  color: var(--mat-sys-on-surface-variant, #555);
+  font-size: 0.875rem;
+}
+
+.hb-account-balance {
+  margin: 16px 0;
+  font-size: 2rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-account-actions {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.hb-account-actions button {
+  min-height: 44px;
+}
+
+h2 {
+  font-size: 1.25rem;
+  margin: 0 0 16px;
+}
+
+.hb-entries-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.hb-entries-table {
+  width: 100%;
+}
+
+.hb-amount-col {
+  text-align: right;
+}
+
+.hb-entries-cards {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .hb-entries-table {
+    display: none;
+  }
+
+  .hb-entries-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .hb-entry-card__row {
+    display: flex;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hb-entry-card__description {
+    margin: 8px 0 0;
+    color: var(--mat-sys-on-surface-variant, #555);
+    font-size: 0.875rem;
+  }
+}

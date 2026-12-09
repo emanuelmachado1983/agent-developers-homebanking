@@ -1,0 +1,64 @@
+<div class="hb-page hb-auth-page">
+  <mat-card class="hb-auth-card">
+    <mat-card-header>
+      <mat-card-title>Iniciá sesión</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      @if (sessionExpired()) {
+        <p class="hb-session-expired" role="alert">Tu sesión expiró. Volvé a iniciar sesión.</p>
+      }
+      @if (justRegistered()) {
+        <p class="hb-registered-ok" role="status">¡Listo! Ya podés iniciar sesión.</p>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <mat-form-field appearance="outline" class="hb-field">
+          <mat-label>Email</mat-label>
+          <input matInput type="email" formControlName="email" required autocomplete="email" />
+          @if (form.get('email')?.invalid && form.get('email')?.touched) {
+            <mat-error>Ingresá un email válido.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="hb-field">
+          <mat-label>Contraseña</mat-label>
+          <input
+            matInput
+            [type]="hidePassword() ? 'password' : 'text'"
+            formControlName="password"
+            required
+            autocomplete="current-password"
+          />
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            [attr.aria-label]="hidePassword() ? 'Mostrar contraseña' : 'Ocultar contraseña'"
+            (click)="togglePasswordVisibility()"
+          >
+            <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+          </button>
+          @if (form.get('password')?.invalid && form.get('password')?.touched) {
+            <mat-error>Ingresá tu contraseña.</mat-error>
+          }
+        </mat-form-field>
+
+        @if (generalError()) {
+          <p class="hb-form-error" role="alert">{{ generalError() }}</p>
+        }
+
+        <button mat-flat-button color="primary" type="submit" class="hb-submit" [disabled]="submitting()">
+          @if (submitting()) {
+            <mat-spinner diameter="20" />
+          } @else {
+            Ingresar
+          }
+        </button>
+      </form>
+
+      <p class="hb-auth-switch">
+        ¿No tenés cuenta? <a routerLink="/register">Registrate</a>
+      </p>
+    </mat-card-content>
+  </mat-card>
+</div>

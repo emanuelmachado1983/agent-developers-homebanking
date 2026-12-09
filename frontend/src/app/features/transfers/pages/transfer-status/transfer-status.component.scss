@@ -1,0 +1,55 @@
+.hb-transfer-status-page {
+  max-width: 480px;
+}
+
+.hb-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 48px 0;
+}
+
+.hb-status-card {
+  margin-top: 16px;
+}
+
+.hb-status-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.hb-transfer-detail {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 16px 0;
+}
+
+.hb-transfer-detail dt {
+  font-weight: 500;
+  color: var(--mat-sys-on-surface-variant, #555);
+}
+
+.hb-transfer-detail dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-success-message {
+  color: var(--hb-credit-color, #1e7e34);
+  font-weight: 500;
+}
+
+.hb-form-error {
+  color: var(--mat-sys-error, #b3261e);
+}
+
+.hb-status-actions {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}

@@ -1,0 +1,118 @@
+<div class="hb-page">
+  <a routerLink="/accounts" class="hb-back-link">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    Volver a cuentas
+  </a>
+
+  @switch (state()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" aria-label="Cargando cuenta" />
+    }
+    @case ('error') {
+      <app-error-state [message]="errorMessage() ?? ''" (retry)="loadAccount()" />
+    }
+    @case ('loaded') {
+      @if (account(); as acc) {
+        <mat-card class="hb-account-summary">
+          <mat-card-content>
+            <p class="hb-account-type">{{ typeLabels[acc.type] }} · {{ acc.currency }}</p>
+            <app-account-number-display [value]="acc.accountNumber" />
+            <p class="hb-account-balance">{{ acc.balance | money: acc.currency }}</p>
+            <div class="hb-account-actions">
+              <button mat-flat-button color="primary" type="button" (click)="openDeposit()">
+                <mat-icon>add</mat-icon>
+                Depositar
+              </button>
+              <button mat-stroked-button color="primary" type="button" (click)="openWithdrawal()">
+                <mat-icon>remove</mat-icon>
+                Retirar
+              </button>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+    }
+  }
+
+  <h2>Movimientos</h2>
+
+  @switch (entriesState()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" aria-label="Cargando movimientos" />
+    }
+    @case ('error') {
+      <app-error-state [message]="entriesError() ?? ''" (retry)="loadEntries()" />
+    }
+    @case ('empty') {
+      <app-empty-state message="Todavía no tenés movimientos en esta cuenta." icon="receipt_long" />
+    }
+    @case ('loaded') {
+      <div class="hb-entries-table-wrapper">
+        <table mat-table [dataSource]="entries()" class="hb-entries-table">
+          <ng-container matColumnDef="recordedAt">
+            <th mat-header-cell *matHeaderCellDef>Fecha</th>
+            <td mat-cell *matCellDef="let entry">{{ entry.recordedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="entryType">
+            <th mat-header-cell *matHeaderCellDef>Tipo</th>
+            <td mat-cell *matCellDef="let entry">{{ entry.entryType }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="description">
+            <th mat-header-cell *matHeaderCellDef>Descripción</th>
+            <td mat-cell *matCellDef="let entry">{{ entry.description || '-' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="amount">
+            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">Monto</th>
+            <td mat-cell *matCellDef="let entry" class="hb-amount-col">
+              <span class="hb-amount" [class.hb-amount--credit]="isCredit(entry.entryType)" [class.hb-amount--debit]="!isCredit(entry.entryType)">
+                {{ isCredit(entry.entryType) ? '+' : '−' }} {{ entry.amount | money: account()?.currency }}
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="balanceAfter">
+            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">Saldo</th>
+            <td mat-cell *matCellDef="let entry" class="hb-amount-col">{{ entry.balanceAfter | money: account()?.currency }}</td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hb-entry-row"></tr>
+        </table>
+
+        <div class="hb-entries-cards">
+          @for (entry of entries(); track entry.id) {
+            <mat-card class="hb-entry-card">
+              <mat-card-content>
+                <div class="hb-entry-card__row">
+                  <span>{{ entry.recordedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+                  <span class="hb-amount" [class.hb-amount--credit]="isCredit(entry.entryType)" [class.hb-amount--debit]="!isCredit(entry.entryType)">
+                    {{ isCredit(entry.entryType) ? '+' : '−' }} {{ entry.amount | money: account()?.currency }}
+                  </span>
+                </div>
+                <div class="hb-entry-card__row">
+                  <span>{{ entry.entryType }}</span>
+                  <span>{{ entry.balanceAfter | money: account()?.currency }}</span>
+                </div>
+                @if (entry.description) {
+                  <p class="hb-entry-card__description">{{ entry.description }}</p>
+                }
+              </mat-card-content>
+            </mat-card>
+          }
+        </div>
+      </div>
+
+      <mat-paginator
+        [length]="totalElements()"
+        [pageSize]="pageSize()"
+        [pageIndex]="pageIndex()"
+        [pageSizeOptions]="[10, 20, 50]"
+        (page)="onPageChange($event)"
+        aria-label="Paginado de movimientos"
+      />
+    }
+  }
+</div>

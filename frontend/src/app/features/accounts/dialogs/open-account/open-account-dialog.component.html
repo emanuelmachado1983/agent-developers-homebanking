@@ -1,0 +1,36 @@
+<h2 mat-dialog-title>Abrir cuenta</h2>
+<mat-dialog-content>
+  <form [formGroup]="form" novalidate class="hb-open-account-form">
+    <mat-form-field appearance="outline" class="hb-field">
+      <mat-label>Tipo de cuenta</mat-label>
+      <mat-select formControlName="type">
+        @for (option of typeOptions; track option[0]) {
+          <mat-option [value]="option[0]">{{ option[1] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="hb-field">
+      <mat-label>Moneda</mat-label>
+      <mat-select formControlName="currency">
+        @for (option of currencyOptions; track option[0]) {
+          <mat-option [value]="option[0]">{{ option[1] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (generalError()) {
+      <p class="hb-form-error" role="alert">{{ generalError() }}</p>
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [disabled]="submitting()" (click)="cancel()">Cancelar</button>
+  <button mat-flat-button color="primary" type="button" [disabled]="submitting()" (click)="submit()">
+    @if (submitting()) {
+      <mat-spinner diameter="20" />
+    } @else {
+      Abrir cuenta
+    }
+  </button>
+</mat-dialog-actions>
