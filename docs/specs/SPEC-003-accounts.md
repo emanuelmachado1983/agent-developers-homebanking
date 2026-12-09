@@ -81,3 +81,11 @@ Closing/freezing accounts, CBU/alias, overdraft, fees.
   to `accounts.commands-dlt`, no reply, no balance change. The reply reasons of EVENTS.md are not extended.
 - D-003-03 Personal data rule of `docs/CONVENTIONS.md` (Logging) applies: no email, DNI or full name in logs. The
   Hibernate JDBC loggers are silenced as in users-service if constraint errors can carry such values.
+- D-003-04 `replyTo` must be a known reply topic (stage 1: only `transfers.replies`, as a configurable allowlist that
+  later stages extend). Any other value → invalid message → `accounts.commands-dlt`, no reply.
+- D-003-05 Also invalid (→ DLT, no reply, no change): an `operationId` already used for the other direction, an
+  `entryType` of the wrong direction, a `description` over 140 characters.
+- D-003-06 Commands only record transfer entries: `DebitAccount` accepts only `TRANSFER_OUT`; `CreditAccount` accepts
+  only `TRANSFER_IN` and `TRANSFER_REVERSAL`. Any other `entryType` (including `DEPOSIT`/`WITHDRAWAL`) → DLT.
+- D-003-07 REST amounts accept up to 2 decimals (`"10"`, `"10.5"`, `"10.50"`), padded to scale 2 without rounding;
+  the strict D-15 format applies only to Kafka payloads.

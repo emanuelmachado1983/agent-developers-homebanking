@@ -14,7 +14,8 @@ Spec: `docs/specs/SPEC-003-accounts.md`. Port 8082. **The only owner of balances
 - **Rejections are replies.** `INSUFFICIENT_FUNDS`, `NOT_ACCOUNT_OWNER`, `CURRENCY_MISMATCH`, `ACCOUNT_NOT_FOUND` →
   `...Rejected` reply. Only invalid/poison messages go to the DLT.
 - `requestedBy` null means "no ownership check" (credits, and debits from trusted sagas). Never skip the check when it's set.
-- Kafka key for everything about an account = `accountNumber`.
+- Kafka keys: `accountNumber` for `accounts.events` (everything about an account); replies to commands are keyed by
+  `sagaId`, as `docs/EVENTS.md` says.
 
 ## Domain model hints
 - `Money` value object (amount + currency) with `add`, `subtract`, `isGreaterThan`; rejects negative, >2 decimals, null.
