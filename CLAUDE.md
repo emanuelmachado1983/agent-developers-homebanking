@@ -29,7 +29,29 @@ gateway/  frontend/  docs/  docker-compose.yml
 - One test class: `./mvnw -pl services/accounts-service -am test -Dtest=DebitAccountServiceTest -Dsurefire.failIfNoSpecifiedTests=false`
 - Run a service: `./mvnw -pl services/accounts-service spring-boot:run`
 - users-service and gateway need `JWT_SECRET` (≥ 32 chars) in the environment.
-- Frontend: `cd frontend && npm install && npm start` / `npm test` / `npm run build`
+- Frontend: `cd frontend && npm install && npm start` / `npm test` / `npm run build` (Node ≥ 20.19)
+
+## Running the whole stack (local dev)
+| Piece | Port | How |
+|---|---|---|
+| Kafka + Kafka UI | 9092 / 8090 | `docker compose up -d` (the only things in Docker) |
+| users-service | 8081 | `./mvnw -pl services/users-service spring-boot:run` (needs `JWT_SECRET`) |
+| accounts-service | 8082 | `./mvnw -pl services/accounts-service spring-boot:run` |
+| transfers-service | 8083 | `./mvnw -pl services/transfers-service spring-boot:run` |
+| gateway | **8088** (8080 is taken on the dev machine) | `./mvnw -pl gateway spring-boot:run` (same `JWT_SECRET`) |
+| frontend | 4200 | `cd frontend && npm start` (`environment.ts` points to `http://localhost:8088/api`) |
+
+- Run `./mvnw -DskipTests install` once first, so the modules resolve `libs/*`.
+- **JDK 25 is required at run time.** `spring-boot:run` forks the JVM from `JAVA_HOME`. If that points to an older JDK,
+  the service dies with `UnsupportedClassVersionError ... class file version 69.0`. Export `JAVA_HOME` (and `PATH`)
+  to a JDK 25 before starting the services.
+- Generate a random `JWT_SECRET` for each run (e.g. `openssl rand -hex 32`). Restarting the gateway or users-service
+  with a new secret invalidates the sessions that are open.
+- Start the services in the background and wait until every port is listening (or until a log shows `APPLICATION FAILED`
+  or `BUILD FAILURE`) before calling ui-reviewer.
+- Every service uses **H2 in memory**: restarting a service loses its data (users, accounts, transfers).
+- Memory: no JVM has a heap cap, and each service takes about 250–400 MB. Before adding many more services, cap the
+  heap (`-Xmx256m`) or run the jars directly instead of `spring-boot:run`, which adds a Maven JVM per service.
 
 ## Non-negotiable rules
 - **Services talk to each other only through Kafka.** No HTTP client between services, no shared DB.
@@ -73,6 +95,8 @@ Rules:
 - **Maximum 3 rounds in total** for a spec (tester and reviewer rejections count together).
   If there is no full approval after round 3, stop, don't open a PR, and report to the human: open findings and your
   opinion on whether the problem is the code or the spec.
+  Only the human can authorise extra rounds, possibly with a different model for the developer (passed as the Agent `model`
+  override for that round only, not by editing the agent file). Write in the PR that they were authorised.
 - MINOR findings never block; list them in the PR description.
 - When every verifier APPROVES: push the branch and open the PR. At the end, give a summary of each round.
 - Before calling ui-reviewer, make sure the stack is running (Kafka, the 3 services, gateway with `JWT_SECRET`, and
@@ -80,6 +104,11 @@ Rules:
 - One spec per branch and per PR. Don't start a spec until the specs it depends on are merged.
 - The frontend has no tester agent yet (planned: Playwright e2e). angular-dev writes unit tests; ui-reviewer checks the
   running app; spring-reviewer checks the code.
+- Browser checks use the Playwright MCP (`.mcp.json`; on Windows the command is `npx.cmd`). ui-reviewer and angular-dev
+  have its tools. Agent definitions (`.claude/agents/*.md`) and MCP servers load at session start: after changing them,
+  the human must restart Claude Code before a subagent sees the change.
+- Subagents report what they did; check it before moving on: `git log`, `git status`, that `package.json` has no new
+  dependencies, `npm test` / `npm run build` or `./mvnw verify` again.
 - Parallel work (after SPEC-000 is merged): one git worktree per spec, e.g. `git worktree add ../hb-accounts -b feature/spec-003-accounts`, one Claude session per worktree.
 
 ## Git workflow
@@ -92,3 +121,12 @@ Rules:
 - `.claude/settings.json` denies pushes to `main`, force pushes and `gh pr merge`. Don't try to work around a denied
   command (e.g. with `git -C`, `sh -c` or another spelling): stop and report it.
 - The human may push to `main` directly. Before creating a feature branch, always `git pull` on main.
+- Once the PR is open, the human may merge it at any moment. Before pushing more commits to a PR branch, check
+  `gh pr view <n> --json state`. If it is already `MERGED`, the new commits go on a new branch from main and a new PR.
+- Small changes the human asks for directly (outside a spec) go on a `chore/<name>` branch from main with their own PR.
+
+## Status
+- **Stage 1 (SPEC-000 to 005) is done and merged** (the last one is PR #12, SPEC-005 frontend).
+- Next on `docs/ROADMAP.md`: Stage 2 (movements-service as a CQRS read model, plus saga timeouts for transfers). Its
+  specs don't exist yet: the coordinator drafts them and the human approves them before any development.
+- Open MINOR findings from SPEC-005 are listed in PR #12 (candidates for a maintenance PR).
