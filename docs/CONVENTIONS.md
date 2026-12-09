@@ -20,8 +20,10 @@ RFC 7807 `ProblemDetail` (`application/problem+json`) from one `@RestControllerA
 | 400 `VALIDATION_ERROR` | Malformed body or invalid field |
 | 401 `UNAUTHORIZED` | Missing/invalid/expired token, missing `X-User-Id`, wrong login credentials |
 | 404 `<X>_NOT_FOUND` | Resource doesn't exist **or belongs to another user** (identical response) |
+| 404 `NOT_FOUND` | Gateway: authenticated request to a path with no route |
 | 409 `<X>_ALREADY_EXISTS` | Unique data already used |
 | 422 `<BUSINESS_CODE>` | Valid request that breaks a business rule |
+| 503 `SERVICE_UNAVAILABLE` | Gateway: the target service is down or doesn't answer in time |
 
 ## Money
 - `BigDecimal`, scale 2, `RoundingMode.HALF_EVEN`. DB columns `DECIMAL(19,2)`. In domain code use a `Money` value object
