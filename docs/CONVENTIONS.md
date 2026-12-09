@@ -42,7 +42,7 @@ RFC 7807 `ProblemDetail` (`application/problem+json`) from one `@RestControllerA
   `src/test/resources/application-test.yml` with obviously fake values) or docker-compose.
 
 ## Logging
-- Log `correlationId` and `messageId` (MDC). Never log passwords, tokens, full request bodies or full card/account data of other users.
+- Log `correlationId` and `messageId` (MDC). Never log passwords, tokens, full request bodies, personal data (email, DNI, full name) or full card/account data of other users.
 
 ## Naming
 - Services: `<name>-service`, packages `com.homebanking.<name>`.
