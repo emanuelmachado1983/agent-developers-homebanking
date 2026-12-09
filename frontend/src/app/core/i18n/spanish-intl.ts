@@ -21,6 +21,12 @@ export class SpanishPaginatorIntl extends MatPaginatorIntl {
   };
 }
 
+/** Paginator of the transfers list: "Transferencias por página". */
+@Injectable()
+export class TransfersPaginatorIntl extends SpanishPaginatorIntl {
+  override itemsPerPageLabel = 'Transferencias por página:';
+}
+
 /** Spanish (Argentina) screen-reader texts for the Material stepper. */
 @Injectable()
 export class SpanishStepperIntl extends MatStepperIntl {

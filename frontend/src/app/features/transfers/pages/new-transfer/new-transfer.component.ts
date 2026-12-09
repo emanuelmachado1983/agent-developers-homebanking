@@ -1,9 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -12,7 +14,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
-import { MatStepperModule } from '@angular/material/stepper';
+import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 import { AccountResponse, ProblemDetail } from '../../../../core/api/models';
 import { messageForProblemDetail } from '../../../../core/errors/error-messages';
 import { AccountNumberPipe } from '../../../../shared/pipes/account-number.pipe';
@@ -23,6 +25,15 @@ import { AccountsService } from '../../../accounts/services/accounts.service';
 import { TransfersService } from '../../services/transfers.service';
 
 const MAX_AMOUNT = 1_000_000;
+
+/** Destination must differ from the source account (client-side twin of the backend SAME_ACCOUNT rule). */
+function differentFromSourceValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const source = control.parent?.get('sourceAccountNumber')?.value as string | undefined;
+    const destination = control.value as string | null;
+    return source && destination && source === destination ? { sameAccount: true } : null;
+  };
+}
 
 @Component({
   selector: 'app-new-transfer',
@@ -57,10 +68,19 @@ export class NewTransferComponent {
   readonly loadError = signal<string | null>(null);
   readonly submitting = signal(false);
   readonly generalError = signal<string | null>(null);
+  readonly isCompact = toSignal(
+    inject(BreakpointObserver).observe('(max-width: 480px)').pipe(map((state) => state.matches)),
+    { initialValue: false }
+  );
+
+  private readonly stepper = viewChild<MatStepper>('stepper');
+  private readonly destinationInput = viewChild<ElementRef<HTMLInputElement>>('destinationInput');
+  private readonly confirmHeading = viewChild<ElementRef<HTMLElement>>('confirmHeading');
+  private pendingFocus: 'confirm' | null = null;
 
   readonly form = this.fb.nonNullable.group({
     sourceAccountNumber: ['', Validators.required],
-    destinationAccountNumber: ['', [Validators.required, Validators.pattern(/^\d{10}$/)]],
+    destinationAccountNumber: ['', [Validators.required, Validators.pattern(/^\d{10}$/), differentFromSourceValidator()]],
     amount: ['', [Validators.required, amountFormatValidator(), amountGreaterThanZeroValidator(), amountMaxValidator(MAX_AMOUNT)]],
     description: ['', [Validators.maxLength(140)]]
   });
@@ -93,6 +113,13 @@ export class NewTransferComponent {
   });
 
   constructor() {
+    // A change in the source account re-evaluates the "same account" rule on the destination.
+    this.form.controls.sourceAccountNumber.valueChanges.subscribe(() => {
+      this.form.controls.destinationAccountNumber.updateValueAndValidity({ emitEvent: false });
+    });
+    // Any edit invalidates a previous server-side rejection (control errors are recomputed on change).
+    this.form.valueChanges.subscribe(() => this.generalError.set(null));
+
     this.accountsService.list().subscribe({
       next: (accounts) => {
         this.accounts.set(accounts);
@@ -104,6 +131,31 @@ export class NewTransferComponent {
         this.loadingAccounts.set(false);
       }
     });
+  }
+
+  /** Strips whitespace typed or pasted into the destination ("3644 853 290" -> "3644853290"). */
+  onDestinationInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const cleaned = input.value.replace(/\s+/g, '');
+    if (cleaned !== input.value) {
+      input.value = cleaned;
+    }
+    this.form.controls.destinationAccountNumber.setValue(cleaned);
+  }
+
+  onStepChange(index: number): void {
+    if (index === 1) {
+      this.pendingFocus = 'confirm';
+      // Fallback in case the animation event does not fire (e.g. reduced motion).
+      setTimeout(() => this.onAnimationDone(), 400);
+    }
+  }
+
+  onAnimationDone(): void {
+    if (this.pendingFocus === 'confirm') {
+      this.pendingFocus = null;
+      this.confirmHeading()?.nativeElement.focus();
+    }
   }
 
   isStepOneValid(): boolean {
@@ -155,26 +207,54 @@ export class NewTransferComponent {
   }
 
   private applyServerError(problem: ProblemDetail | undefined): void {
+    let goBackTo: 'destination' | 'step1' | null = null;
+
     if (problem?.errors?.length) {
       for (const fieldError of problem.errors) {
         const control = this.form.get(fieldError.field);
         if (control) {
           control.setErrors({ ...control.errors, server: fieldError.message });
+          control.markAsTouched();
+          goBackTo = fieldError.field === 'destinationAccountNumber' || goBackTo === 'destination' ? 'destination' : 'step1';
         }
       }
+      if (goBackTo) {
+        this.generalError.set(messageForProblemDetail(problem) + ' Corregí los campos marcados en el paso anterior.');
+        this.returnToStepOne(goBackTo);
+        return;
+      }
+    }
+
+    const code = problem?.errorCode;
+    const message = messageForProblemDetail(problem);
+
+    if (code === 'ACCOUNT_NOT_FOUND') {
+      this.flagControl('sourceAccountNumber', message, 'step1');
       return;
     }
 
-    if (problem?.errorCode === 'ACCOUNT_NOT_FOUND') {
-      this.form.get('sourceAccountNumber')?.setErrors({ server: messageForProblemDetail(problem) });
+    if (code === 'DESTINATION_NOT_FOUND' || code === 'SAME_ACCOUNT' || code === 'CURRENCY_MISMATCH') {
+      this.flagControl('destinationAccountNumber', message, 'destination');
       return;
     }
 
-    if (problem?.errorCode === 'DESTINATION_NOT_FOUND' || problem?.errorCode === 'SAME_ACCOUNT' || problem?.errorCode === 'CURRENCY_MISMATCH') {
-      this.form.get('destinationAccountNumber')?.setErrors({ server: messageForProblemDetail(problem) });
-      return;
-    }
+    this.generalError.set(message);
+  }
 
-    this.generalError.set(messageForProblemDetail(problem));
+  /** Marks the field with the server message, shows it in the (visible) confirmation step and goes back to fix it. */
+  private flagControl(name: 'sourceAccountNumber' | 'destinationAccountNumber', message: string, target: 'destination' | 'step1'): void {
+    const control = this.form.controls[name];
+    control.setErrors({ ...control.errors, server: message });
+    control.markAsTouched();
+    this.generalError.set(message);
+    this.returnToStepOne(target);
+  }
+
+  private returnToStepOne(target: 'destination' | 'step1'): void {
+    this.pendingFocus = null;
+    this.stepper()?.previous();
+    if (target === 'destination') {
+      setTimeout(() => this.destinationInput()?.nativeElement.focus(), 0);
+    }
   }
 }

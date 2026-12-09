@@ -1,4 +1,6 @@
 <div class="hb-page hb-transfer-status-page">
+  <h1>Estado de la transferencia</h1>
+
   @switch (state()) {
     @case ('loading') {
       <div class="hb-loading">
@@ -27,7 +29,7 @@
               <dt>Destino</dt>
               <dd>{{ t.destinationAccountNumber | accountNumber }}</dd>
               <dt>Monto</dt>
-              <dd>{{ t.amount | money: t.currency }}</dd>
+              <dd class="hb-amount">{{ t.amount | money: t.currency }}</dd>
               @if (t.description) {
                 <dt>Descripción</dt>
                 <dd>{{ t.description }}</dd>
@@ -39,6 +41,9 @@
             }
             @if (t.status === 'FAILED') {
               <p class="hb-form-error" role="alert">{{ failureMessage }}</p>
+              @if (t.failureReason === 'INSUFFICIENT_FUNDS') {
+                <p>Revisá tu saldo o reducí el monto.</p>
+              }
               <p>Podés intentarlo de nuevo o comunicarte con soporte si el problema persiste.</p>
             }
             @if (t.status === 'REQUIRES_ATTENTION') {

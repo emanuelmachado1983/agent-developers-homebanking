@@ -25,7 +25,7 @@ import { SessionService } from '../auth/session.service';
   template: `
     <mat-toolbar color="primary" class="hb-toolbar">
       <mat-icon class="hb-toolbar__logo" aria-hidden="true">account_balance</mat-icon>
-      <span class="hb-toolbar__title" role="heading" aria-level="1">Homebanking</span>
+      <span class="hb-toolbar__title">Homebanking</span>
       <span class="hb-toolbar__spacer"></span>
       @if (session.currentUser(); as user) {
         <span class="hb-toolbar__user">{{ user.fullName }}</span>
@@ -67,6 +67,15 @@ import { SessionService } from '../auth/session.service';
     .hb-toolbar {
       background: var(--mat-sys-primary);
       color: var(--mat-sys-on-primary);
+    }
+
+    .hb-toolbar .mat-mdc-icon-button,
+    .hb-toolbar .mat-mdc-icon-button .mat-icon {
+      color: var(--mat-sys-on-primary, #ffffff);
+      --mdc-icon-button-icon-color: var(--mat-sys-on-primary, #ffffff);
+      --mat-icon-button-icon-color: var(--mat-sys-on-primary, #ffffff);
+      --mat-icon-button-state-layer-color: var(--mat-sys-on-primary, #ffffff);
+      --mat-icon-button-ripple-color: rgba(255, 255, 255, 0.2);
     }
 
     .hb-toolbar__logo {

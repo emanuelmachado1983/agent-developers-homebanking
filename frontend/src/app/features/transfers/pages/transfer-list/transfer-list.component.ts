@@ -5,9 +5,10 @@ import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTableModule } from '@angular/material/table';
+import { TransfersPaginatorIntl } from '../../../../core/i18n/spanish-intl';
 import { ProblemDetail, TransferResponse } from '../../../../core/api/models';
 import { messageForProblemDetail } from '../../../../core/errors/error-messages';
 import { AccountNumberPipe } from '../../../../shared/pipes/account-number.pipe';
@@ -37,6 +38,7 @@ type ViewState = 'loading' | 'loaded' | 'empty' | 'error';
     ErrorStateComponent,
     TransferStatusChipComponent
   ],
+  providers: [{ provide: MatPaginatorIntl, useClass: TransfersPaginatorIntl }],
   templateUrl: './transfer-list.component.html',
   styleUrl: './transfer-list.component.scss'
 })

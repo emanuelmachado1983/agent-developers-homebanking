@@ -63,7 +63,22 @@
     gap: 8px;
   }
 
-  .hb-transfer-card__row + .hb-transfer-card__row {
+  .hb-transfer-card__row {
+    flex-wrap: wrap;
+  }
+
+  .hb-transfer-card__accounts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
     margin-top: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hb-transfer-card__amount {
+    margin-top: 8px;
+    font-size: 1.125rem;
+    font-weight: 500;
   }
 }

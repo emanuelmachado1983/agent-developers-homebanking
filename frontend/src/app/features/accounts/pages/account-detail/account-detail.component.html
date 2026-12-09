@@ -89,14 +89,14 @@
             <mat-card class="hb-entry-card">
               <mat-card-content>
                 <div class="hb-entry-card__row">
-                  <span>{{ entry.recordedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+                  <span class="hb-nowrap">{{ entry.recordedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
                   <span class="hb-amount" [class.hb-amount--credit]="isCredit(entry.entryType)" [class.hb-amount--debit]="!isCredit(entry.entryType)">
                     {{ isCredit(entry.entryType) ? '+' : '−' }} {{ entry.amount | money: account()?.currency }}
                   </span>
                 </div>
                 <div class="hb-entry-card__row">
                   <span>{{ entryLabel(entry.entryType) }}</span>
-                  <span>Saldo: {{ entry.balanceAfter | money: account()?.currency }}</span>
+                  <span class="hb-nowrap">Saldo: {{ entry.balanceAfter | money: account()?.currency }}</span>
                 </div>
                 @if (entry.description) {
                   <p class="hb-entry-card__description">{{ entry.description }}</p>

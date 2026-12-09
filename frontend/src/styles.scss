@@ -40,10 +40,23 @@ body {
 }
 
 // Stepper header: themed hover/focus instead of the default grey block, and room for floating labels.
-.mat-step-header:hover:not([aria-disabled]),
+.mat-stepper-horizontal,
+.mat-stepper-vertical {
+  --mat-stepper-header-hover-state-layer-color: var(--mat-sys-primary-container);
+  --mat-stepper-header-focus-state-layer-color: var(--mat-sys-primary-container);
+}
+
+.mat-step-header:hover:not([aria-disabled='true']),
 .mat-step-header.cdk-keyboard-focused,
 .mat-step-header.cdk-program-focused {
   background-color: var(--mat-sys-primary-container);
+}
+
+// Amounts must never break between the currency symbol and the number.
+.hb-amount,
+.hb-account-balance,
+.hb-nowrap {
+  white-space: nowrap;
 }
 
 .mat-horizontal-content-container {
@@ -63,6 +76,15 @@ body {
 
 .hb-amount--debit {
   color: var(--hb-debit-color);
+}
+
+// Selected value of a mat-select may wrap instead of being cut with an ellipsis.
+.mat-mdc-select-value,
+.mat-mdc-select-value-text,
+.mat-mdc-select-min-line {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .hb-page {

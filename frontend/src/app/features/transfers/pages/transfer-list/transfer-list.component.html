@@ -72,13 +72,15 @@
             >
               <mat-card-content>
                 <div class="hb-transfer-card__row">
-                  <span>{{ t.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+                  <span class="hb-nowrap">{{ t.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
                   <app-transfer-status-chip [status]="t.status" />
                 </div>
-                <div class="hb-transfer-card__row">
-                  <span>{{ t.sourceAccountNumber | accountNumber }} → {{ t.destinationAccountNumber | accountNumber }}</span>
-                  <span class="hb-amount">{{ t.amount | money: t.currency }}</span>
+                <div class="hb-transfer-card__accounts">
+                  <span class="hb-nowrap">{{ t.sourceAccountNumber | accountNumber }}</span>
+                  <span aria-hidden="true">→</span>
+                  <span class="hb-nowrap">{{ t.destinationAccountNumber | accountNumber }}</span>
                 </div>
+                <div class="hb-transfer-card__amount hb-amount">{{ t.amount | money: t.currency }}</div>
               </mat-card-content>
             </mat-card>
           }

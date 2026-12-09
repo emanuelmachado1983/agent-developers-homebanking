@@ -23,6 +23,7 @@ export class MoneyPipe implements PipeTransform {
     }
     const formatted = this.formatter.format(numeric);
     const symbol = currency === 'USD' ? 'US$' : '$';
-    return `${symbol} ${formatted}`;
+    // Non-breaking space: the symbol must never wrap away from the number.
+    return `${symbol} ${formatted}`;
   }
 }

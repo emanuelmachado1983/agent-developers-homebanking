@@ -34,8 +34,17 @@ h1 {
   margin-top: 16px;
 }
 
+.hb-step-actions {
+  flex-wrap: wrap;
+}
+
 .hb-step-actions button {
   min-height: 44px;
+  white-space: nowrap;
+}
+
+.hb-confirmation h2:focus {
+  outline: none;
 }
 
 .hb-form-error {
