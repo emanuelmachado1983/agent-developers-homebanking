@@ -30,12 +30,13 @@ public final class Transfer {
     private final Instant createdAt;
     private TransferStatus status;
     private String failureReason;
+    private String reversalFailureReason;
     private boolean compensated;
     private Instant updatedAt;
 
     private Transfer(UUID id, String sourceAccountNumber, String destinationAccountNumber, UUID requestedBy,
                      Money amount, String description, TransferStatus status, String failureReason,
-                     boolean compensated, Instant createdAt, Instant updatedAt) {
+                     String reversalFailureReason, boolean compensated, Instant createdAt, Instant updatedAt) {
         this.id = Objects.requireNonNull(id, "id must not be null");
         this.sourceAccountNumber = Objects.requireNonNull(sourceAccountNumber);
         this.destinationAccountNumber = Objects.requireNonNull(destinationAccountNumber);
@@ -44,6 +45,7 @@ public final class Transfer {
         this.description = description;
         this.status = Objects.requireNonNull(status);
         this.failureReason = failureReason;
+        this.reversalFailureReason = reversalFailureReason;
         this.compensated = compensated;
         this.createdAt = Objects.requireNonNull(createdAt);
         this.updatedAt = Objects.requireNonNull(updatedAt);
@@ -56,15 +58,22 @@ public final class Transfer {
             throw new IllegalArgumentException("description must be at most " + DESCRIPTION_MAX_LENGTH + " characters");
         }
         return new Transfer(id, sourceAccountNumber, destinationAccountNumber, requestedBy, amount, description,
-                TransferStatus.PENDING, null, false, now, now);
+                TransferStatus.PENDING, null, null, false, now, now);
     }
 
     /** Rebuilds a stored transfer (persistence adapter). */
     public static Transfer restore(UUID id, String sourceAccountNumber, String destinationAccountNumber,
                                    UUID requestedBy, Money amount, String description, TransferStatus status,
-                                   String failureReason, boolean compensated, Instant createdAt, Instant updatedAt) {
+                                   String failureReason, String reversalFailureReason, boolean compensated,
+                                   Instant createdAt, Instant updatedAt) {
         return new Transfer(id, sourceAccountNumber, destinationAccountNumber, requestedBy, amount, description,
-                status, failureReason, compensated, createdAt, updatedAt);
+                status, failureReason, reversalFailureReason, compensated, createdAt, updatedAt);
+    }
+
+    /** A copy without the failure reasons: what a caller who does not own the source account may see. */
+    public Transfer withoutFailureReasons() {
+        return new Transfer(id, sourceAccountNumber, destinationAccountNumber, requestedBy, amount, description,
+                status, null, null, compensated, createdAt, updatedAt);
     }
 
     // ---- deterministic operationIds: a retried command is recognised by accounts-service ----
@@ -135,6 +144,7 @@ public final class Transfer {
                     EntryType.TRANSFER_REVERSAL, "Reversal of transfer " + id);
         }
         require(TransferStatus.COMPENSATING, reversalOperationId(id), operationId, "AccountCreditRejected");
+        reversalFailureReason = reason;
         move(TransferStatus.REQUIRES_ATTENTION, now);
         return new TransferAction.RequireAttention(id, reason);
     }
@@ -195,6 +205,11 @@ public final class Transfer {
 
     public String failureReason() {
         return failureReason;
+    }
+
+    /** Why the reversal was rejected (internal, never exposed by REST). */
+    public String reversalFailureReason() {
+        return reversalFailureReason;
     }
 
     public boolean compensated() {

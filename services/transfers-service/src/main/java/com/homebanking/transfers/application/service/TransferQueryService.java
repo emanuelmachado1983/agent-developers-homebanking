@@ -33,7 +33,7 @@ public class TransferQueryService implements GetTransfersQuery {
                 && !ownsAccount(userId, transfer.destinationAccountNumber())) {
             throw new TransferNotFoundException();
         }
-        return transfer;
+        return forCaller(userId, transfer);
     }
 
     @Override
@@ -44,7 +44,14 @@ public class TransferQueryService implements GetTransfersQuery {
         if (accountNumbers.isEmpty()) {
             return new TransfersPage(List.of(), page, size, 0, 0);
         }
-        return transferPort.findByAccounts(accountNumbers, page, size);
+        TransfersPage result = transferPort.findByAccounts(accountNumbers, page, size);
+        return new TransfersPage(result.content().stream().map(t -> forCaller(userId, t)).toList(), result.page(),
+                result.size(), result.totalElements(), result.totalPages());
+    }
+
+    /** D-004-10: only the owner of the source account sees why a transfer failed; the receiver sees the status. */
+    private Transfer forCaller(UUID userId, Transfer transfer) {
+        return ownsAccount(userId, transfer.sourceAccountNumber()) ? transfer : transfer.withoutFailureReasons();
     }
 
     private boolean ownsAccount(UUID userId, String accountNumber) {

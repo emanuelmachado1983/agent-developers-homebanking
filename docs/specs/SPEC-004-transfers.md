@@ -40,7 +40,8 @@ Transfers where the caller is sender or receiver, newest first, size capped at 1
 ## Saga handling (consumer of `transfers.replies`)
 Exactly as in docs/EVENTS.md. Each transition and its outgoing command/event are saved in the same transaction.
 Credit command to destination: `entryType` `TRANSFER_IN`, `requestedBy` null. Reversal: `CreditAccount` to the source with
-`entryType` `TRANSFER_REVERSAL`. Final states publish `TransferCompleted.v1` / `TransferFailed.v1` on `transfers.events`.
+`entryType` `TRANSFER_REVERSAL`. `COMPLETED` / `FAILED` publish `TransferCompleted.v1` / `TransferFailed.v1` on
+`transfers.events`; `REQUIRES_ATTENTION` publishes nothing (see D-004-07).
 
 ## Acceptance criteria
 - AC-004-01 Valid request → 202, transfer `PENDING`, exactly one `DebitAccount.v1` with the right fields, headers and deterministic operationId.
@@ -73,3 +74,14 @@ Saga timeouts, scheduled transfers, transfers to other banks, limits, fees, idem
 - D-004-04 The step a reply belongs to is identified by its `operationId` (deterministic: debit / credit / reversal),
   not by the current state, so an `AccountCredited` for the credit step is never mistaken for the reversal's.
 - D-004-05 Duplicate or late replies are ignored and logged at INFO; they don't go to the DLT.
+
+## Decisions (approved by the human, 2026-12-09, after PR #8)
+- D-004-06 Lists (`GET /api/transfers`, like `GET /api/accounts/{n}/entries`) use the page shape in CONVENTIONS:
+  `{ content, page, size, totalElements, totalPages }`.
+- D-004-07 `REQUIRES_ATTENTION` publishes nothing on `transfers.events` (EVENTS.md: log ERROR, manual fix). Only
+  `COMPLETED` and `FAILED` publish `TransferCompleted.v1` / `TransferFailed.v1`.
+- D-004-08 When the reversal is rejected, its reason is persisted in its own field `reversalFailureReason` (bounded to
+  255 like `failureReason`; `failureReason` keeps the credit rejection's reason). It is internal: not in the REST body.
+- D-004-09 Rejection reasons outside EVENTS.md's set are stored as received (bounded to 255), not normalized.
+- D-004-10 The receiver sees only the status of a transfer: in `GET /api/transfers/{id}` and in the list,
+  `failureReason` is `null` when the caller doesn't own the source account (it may reveal the sender's balance).

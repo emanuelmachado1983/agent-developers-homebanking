@@ -5,6 +5,8 @@
 - The gateway forwards paths unchanged: `/api/accounts/**` on the gateway is `/api/accounts/**` on accounts-service.
 - Protected endpoints read the user from the `X-User-Id` header (set by the gateway). Missing header → 401.
 - Operations that need other services return `202 Accepted` + `Location` header + a body with `id` and `status`.
+- Paginated lists take `?page=0&size=20` (`size` capped at 100), newest first, and return
+  `{ "content": [...], "page": 0, "size": 20, "totalElements": 57, "totalPages": 3 }`.
 
 ## Errors
 RFC 7807 `ProblemDetail` (`application/problem+json`) from one `@RestControllerAdvice` per service (in `adapter/in/web`):
