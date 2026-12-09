@@ -1,0 +1,4 @@
+# Test-only values. The secret is obviously fake (32 chars) and never used outside tests.
+app:
+  jwt:
+    secret: test-only-fake-jwt-secret-000032

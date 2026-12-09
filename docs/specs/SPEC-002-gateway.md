@@ -36,3 +36,12 @@ Tests use a mock backend (e.g. WireMock or a `MockWebServer`) instead of the rea
 
 ## Out of scope
 Rate limiting, circuit breakers, service discovery.
+
+## Decisions (approved by the human, 2026-12-08)
+- D-002-01 The gateway adds only `spring-security-oauth2-jose` (the same JOSE library users-service uses to sign,
+  SPEC-001 D-001-01), **not** the Spring Security starter. One global filter verifies the token with it: HS256 only
+  (any other `alg`, including `none`, → 401), signature with `JWT_SECRET`, `exp`, `iss = homebanking-users`.
+  The gateway fails at startup if `JWT_SECRET` is missing or shorter than 32 characters, as users-service does.
+- D-002-02 Tests use a fake backend built with Reactor Netty (already on the classpath); no new test library.
+- D-002-03 No clock-skew leeway: a token whose `exp` is in the past is rejected. A token without `sub`, or whose `sub`
+  is not a UUID, → 401.
