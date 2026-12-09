@@ -1,0 +1,111 @@
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { Router, provideRouter } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
+import { AuthService } from '../auth/auth.service';
+import { MOBILE_NAV_QUERY, NAV_ITEMS, ShellComponent, activeNavPath } from './shell.component';
+
+@Component({ standalone: true, template: '' })
+class BlankComponent {}
+
+describe('activeNavPath', () => {
+  it('marks each section, including detail and status screens', () => {
+    expect(activeNavPath('/accounts')).toBe('/accounts');
+    expect(activeNavPath('/accounts/0000001234')).toBe('/accounts');
+    expect(activeNavPath('/transfers')).toBe('/transfers');
+    expect(activeNavPath('/transfers?page=2')).toBe('/transfers');
+    expect(activeNavPath('/transfers/1e9668d7-379d-46e5-89f9-fc09121e918b')).toBe('/transfers');
+    expect(activeNavPath('/transfers/new')).toBe('/transfers/new');
+    expect(activeNavPath('/login')).toBeNull();
+  });
+});
+
+describe('ShellComponent navigation', () => {
+  let breakpoint: BehaviorSubject<BreakpointState>;
+  let fixture: ComponentFixture<ShellComponent>;
+  let logout: jasmine.Spy;
+
+  function setMobile(matches: boolean): void {
+    breakpoint.next({ matches, breakpoints: { [MOBILE_NAV_QUERY]: matches } });
+    fixture.detectChanges();
+  }
+
+  function el(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  beforeEach(async () => {
+    breakpoint = new BehaviorSubject<BreakpointState>({ matches: false, breakpoints: {} });
+    logout = jasmine.createSpy('logout');
+    TestBed.configureTestingModule({
+      imports: [ShellComponent, NoopAnimationsModule],
+      providers: [
+        provideRouter([
+          { path: 'accounts', component: BlankComponent },
+          { path: 'transfers', component: BlankComponent },
+          { path: 'transfers/new', component: BlankComponent },
+          { path: 'transfers/:id', component: BlankComponent }
+        ]),
+        { provide: BreakpointObserver, useValue: { observe: () => breakpoint.asObservable() } },
+        { provide: AuthService, useValue: { logout } }
+      ]
+    });
+    fixture = TestBed.createComponent(ShellComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+  });
+
+  it('desktop: shows the side navigation and no bottom bar', () => {
+    setMobile(false);
+
+    expect(el().querySelector('mat-sidenav nav[aria-label="Navegación principal"]')).not.toBeNull();
+    expect(el().querySelector('.hb-bottom-nav')).toBeNull();
+  });
+
+  it('mobile: replaces the side navigation with a bottom bar with visible labels', () => {
+    setMobile(true);
+
+    expect(el().querySelector('mat-sidenav')).toBeNull();
+    const links = Array.from(el().querySelectorAll<HTMLAnchorElement>('nav.hb-bottom-nav[aria-label="Navegación principal"] a'));
+    expect(links.map((a) => a.querySelector('.hb-bottom-nav__label')?.textContent?.trim())).toEqual(NAV_ITEMS.map((i) => i.label));
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(NAV_ITEMS.map((i) => i.path));
+  });
+
+  it('mobile: marks the current section with aria-current, also on the transfer status screen', async () => {
+    setMobile(true);
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/transfers/abc');
+    fixture.detectChanges();
+    let current = el().querySelectorAll('.hb-bottom-nav a[aria-current="page"]');
+    expect(current.length).toBe(1);
+    expect(current[0].textContent).toContain('Transferencias');
+    expect(current[0].classList).toContain('hb-bottom-nav__item--active');
+
+    await router.navigateByUrl('/transfers/new');
+    fixture.detectChanges();
+    current = el().querySelectorAll('.hb-bottom-nav a[aria-current="page"]');
+    expect(current.length).toBe(1);
+    expect(current[0].textContent).toContain('Nueva transferencia');
+  });
+
+  it('desktop: marks the current section in the side navigation with aria-current', async () => {
+    setMobile(false);
+    await TestBed.inject(Router).navigateByUrl('/accounts');
+    fixture.detectChanges();
+
+    const current = el().querySelectorAll('mat-sidenav a[aria-current="page"]');
+    expect(current.length).toBe(1);
+    expect(current[0].textContent).toContain('Cuentas');
+  });
+
+  it('logout clears the session and goes to /login', () => {
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    (el().querySelector('button[aria-label="Cerrar sesión"]') as HTMLButtonElement).click();
+
+    expect(logout).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/login']);
+  });
+});

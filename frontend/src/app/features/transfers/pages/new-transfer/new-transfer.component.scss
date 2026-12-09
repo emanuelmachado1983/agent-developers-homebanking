@@ -77,3 +77,43 @@ h1 {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+
+.hb-return-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.hb-return-reason mat-icon {
+  flex: none;
+}
+
+.hb-available-balance {
+  margin: 8px 0 16px;
+}
+
+// Room between fields now that the error subscript only takes space when shown.
+.hb-transfer-form .hb-field {
+  margin-bottom: 8px;
+}
+
+// Small screens: vertical stepper without the left indent, so the form uses the full width.
+@media (max-width: 480px) {
+  :host ::ng-deep .mat-stepper-vertical .mat-vertical-content-container {
+    margin-left: 0;
+    border: 0;
+  }
+
+  :host ::ng-deep .mat-stepper-vertical .mat-stepper-vertical-line::before {
+    display: none;
+  }
+
+  :host ::ng-deep .mat-stepper-vertical .mat-vertical-content {
+    padding: 8px 0 24px;
+  }
+
+  :host ::ng-deep .mat-stepper-vertical .mat-vertical-stepper-header {
+    padding: 16px 8px;
+  }
+}

@@ -5,7 +5,7 @@
     </mat-card-header>
     <mat-card-content>
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <mat-form-field appearance="outline" class="hb-field">
+        <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
           <mat-label>Email</mat-label>
           <input matInput type="email" formControlName="email" required autocomplete="email" />
           @if (form.get('email')?.invalid && form.get('email')?.touched) {
@@ -21,7 +21,7 @@
           }
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="hb-field">
+        <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
           <mat-label>Nombre completo</mat-label>
           <input matInput type="text" formControlName="fullName" required autocomplete="name" />
           @if (form.get('fullName')?.invalid && form.get('fullName')?.touched) {
@@ -35,7 +35,7 @@
           }
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="hb-field">
+        <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
           <mat-label>DNI</mat-label>
           <input matInput type="text" inputmode="numeric" formControlName="dni" required />
           @if (form.get('dni')?.invalid && form.get('dni')?.touched) {
@@ -49,7 +49,7 @@
           }
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="hb-field">
+        <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
           <mat-label>Contraseña</mat-label>
           <input
             matInput

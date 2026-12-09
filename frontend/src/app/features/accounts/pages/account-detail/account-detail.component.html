@@ -89,18 +89,22 @@
             <mat-card class="hb-entry-card">
               <mat-card-content>
                 <div class="hb-entry-card__row">
-                  <span class="hb-nowrap">{{ entry.recordedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+                  <span class="hb-entry-card__type">{{ entryLabel(entry.entryType) }}</span>
                   <span class="hb-amount" [class.hb-amount--credit]="isCredit(entry.entryType)" [class.hb-amount--debit]="!isCredit(entry.entryType)">
                     {{ isCredit(entry.entryType) ? '+' : '−' }} {{ entry.amount | money: account()?.currency }}
                   </span>
                 </div>
-                <div class="hb-entry-card__row">
-                  <span>{{ entryLabel(entry.entryType) }}</span>
-                  <span class="hb-nowrap">Saldo: {{ entry.balanceAfter | money: account()?.currency }}</span>
+                <div class="hb-entry-card__row hb-entry-card__meta">
+                  <span class="hb-nowrap">{{ entry.recordedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
                 </div>
                 @if (entry.description) {
                   <p class="hb-entry-card__description">{{ entry.description }}</p>
                 }
+                <!-- "Saldo" is always the last row, label left and amount right, on every card. -->
+                <div class="hb-entry-card__row hb-entry-card__balance">
+                  <span>Saldo</span>
+                  <span class="hb-amount">{{ entry.balanceAfter | money: account()?.currency }}</span>
+                </div>
               </mat-card-content>
             </mat-card>
           }

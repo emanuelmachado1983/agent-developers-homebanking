@@ -10,7 +10,7 @@ import { fakeAsync, tick } from '@angular/core/testing';
 import { AccountResponse, CreateTransferResponse, ProblemDetail } from '../../../../core/api/models';
 import { AccountsService } from '../../../accounts/services/accounts.service';
 import { TransfersService } from '../../services/transfers.service';
-import { NewTransferComponent } from './new-transfer.component';
+import { NewTransferComponent, isFocusableNow } from './new-transfer.component';
 
 const SOURCE: AccountResponse = {
   accountNumber: '0000000001',
@@ -20,6 +20,32 @@ const SOURCE: AccountResponse = {
   status: 'ACTIVE',
   openedAt: '2026-01-01T00:00:00Z'
 };
+
+describe('isFocusableNow', () => {
+  let host: HTMLElement;
+
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+  });
+
+  afterEach(() => host.remove());
+
+  it('is false for detached, hidden (visibility) or not rendered elements and true for visible ones', () => {
+    const input = document.createElement('input');
+    expect(isFocusableNow(input)).toBeFalse();
+
+    host.appendChild(input);
+    expect(isFocusableNow(input)).toBeTrue();
+
+    host.style.visibility = 'hidden';
+    expect(isFocusableNow(input)).toBeFalse();
+
+    host.style.visibility = '';
+    host.style.display = 'none';
+    expect(isFocusableNow(input)).toBeFalse();
+  });
+});
 
 describe('NewTransferComponent', () => {
   let fixture: ComponentFixture<NewTransferComponent>;
@@ -214,6 +240,66 @@ describe('NewTransferComponent', () => {
       expect(stepper().selectedIndex).toBe(1);
       const alert = (fixture.nativeElement as HTMLElement).querySelector('.hb-confirmation [role="alert"]');
       expect(alert?.textContent).toContain('Ocurrió un error inesperado');
+    }));
+
+    it('after a 404 destination, focuses the destination field once step 1 is visible and explains why in step 1', fakeAsync(() => {
+      create.and.returnValue(throwError(() => problem(404, 'DESTINATION_NOT_FOUND')));
+      fillForm();
+      goToConfirmation();
+      tick(1000);
+
+      component.confirm();
+      fixture.detectChanges();
+      tick(1000);
+      fixture.detectChanges();
+
+      const input = fixture.debugElement.query(By.css('input[formControlName="destinationAccountNumber"]')).nativeElement as HTMLInputElement;
+      expect(document.activeElement).toBe(input);
+      expect(component.returnReason()).toBe('No encontramos la cuenta de destino.');
+      const alert = (fixture.nativeElement as HTMLElement).querySelector('.hb-transfer-form [role="alert"]');
+      expect(alert?.textContent).toContain('No encontramos la cuenta de destino.');
+      const fieldError = (fixture.nativeElement as HTMLElement).querySelector('mat-error');
+      expect(fieldError?.textContent).toContain('No encontramos la cuenta de destino.');
+    }));
+
+    it('after ACCOUNT_NOT_FOUND on the source, focuses the source select', fakeAsync(() => {
+      create.and.returnValue(throwError(() => problem(404, 'ACCOUNT_NOT_FOUND')));
+      fillForm();
+      goToConfirmation();
+      tick(1000);
+
+      component.confirm();
+      fixture.detectChanges();
+      tick(1000);
+
+      const select = (fixture.nativeElement as HTMLElement).querySelector('mat-select');
+      expect(document.activeElement).toBe(select);
+      expect(component.returnReason()).toBeTruthy();
+    }));
+
+    it('the step 1 alert disappears as soon as the user edits the form', fakeAsync(() => {
+      create.and.returnValue(throwError(() => problem(404, 'DESTINATION_NOT_FOUND')));
+      fillForm();
+      goToConfirmation();
+      tick(1000);
+      component.confirm();
+      fixture.detectChanges();
+      tick(1000);
+
+      destinationControl().setValue('0000000003');
+      fixture.detectChanges();
+
+      expect(component.returnReason()).toBeNull();
+      expect((fixture.nativeElement as HTMLElement).querySelector('.hb-transfer-form [role="alert"]')).toBeNull();
+    }));
+
+    it('moving to the confirmation step focuses its heading', fakeAsync(() => {
+      fillForm();
+      goToConfirmation();
+      tick(1000);
+
+      const heading = (fixture.nativeElement as HTMLElement).querySelector('.hb-confirmation h2');
+      expect(document.activeElement).toBe(heading);
     }));
 
     it('strips whitespace from a pasted grouped destination number', () => {

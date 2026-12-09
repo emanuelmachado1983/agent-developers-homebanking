@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
@@ -13,7 +13,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSelectModule } from '@angular/material/select';
+import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 import { AccountResponse, ProblemDetail } from '../../../../core/api/models';
 import { messageForProblemDetail } from '../../../../core/errors/error-messages';
@@ -25,6 +25,19 @@ import { AccountsService } from '../../../accounts/services/accounts.service';
 import { TransfersService } from '../../services/transfers.service';
 
 const MAX_AMOUNT = 1_000_000;
+
+/** Max animation frames to wait for a step's content to become visible before giving up on moving focus. */
+const MAX_FOCUS_FRAMES = 60;
+
+type FocusTarget = 'confirm' | 'destination' | 'source';
+
+/** True when the element is rendered and not hidden by the stepper (inactive steps use visibility: hidden). */
+export function isFocusableNow(element: HTMLElement): boolean {
+  if (!element.isConnected || element.getClientRects().length === 0) {
+    return false;
+  }
+  return getComputedStyle(element).visibility !== 'hidden';
+}
 
 /** Destination must differ from the source account (client-side twin of the backend SAME_ACCOUNT rule). */
 function differentFromSourceValidator(): ValidatorFn {
@@ -73,10 +86,17 @@ export class NewTransferComponent {
     { initialValue: false }
   );
 
+  /** Why the user was sent back to step 1 (shown in a role="alert" region inside step 1). */
+  readonly returnReason = signal<string | null>(null);
+
   private readonly stepper = viewChild<MatStepper>('stepper');
   private readonly destinationInput = viewChild<ElementRef<HTMLInputElement>>('destinationInput');
+  private readonly sourceSelect = viewChild<MatSelect>('sourceSelect');
   private readonly confirmHeading = viewChild<ElementRef<HTMLElement>>('confirmHeading');
-  private pendingFocus: 'confirm' | null = null;
+  private pendingFocus: FocusTarget | null = null;
+  private pendingReturnReason: string | null = null;
+  private fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+  private focusFrame: number | null = null;
 
   readonly form = this.fb.nonNullable.group({
     sourceAccountNumber: ['', Validators.required],
@@ -118,7 +138,12 @@ export class NewTransferComponent {
       this.form.controls.destinationAccountNumber.updateValueAndValidity({ emitEvent: false });
     });
     // Any edit invalidates a previous server-side rejection (control errors are recomputed on change).
-    this.form.valueChanges.subscribe(() => this.generalError.set(null));
+    this.form.valueChanges.subscribe(() => {
+      this.generalError.set(null);
+      this.returnReason.set(null);
+    });
+
+    inject(DestroyRef).onDestroy(() => this.cancelPendingFocus());
 
     this.accountsService.list().subscribe({
       next: (accounts) => {
@@ -145,16 +170,80 @@ export class NewTransferComponent {
 
   onStepChange(index: number): void {
     if (index === 1) {
-      this.pendingFocus = 'confirm';
-      // Fallback in case the animation event does not fire (e.g. reduced motion).
-      setTimeout(() => this.onAnimationDone(), 400);
+      this.returnReason.set(null);
+      this.scheduleFocus('confirm');
+    } else if (this.pendingFocus === 'confirm') {
+      // Went back before the confirmation step finished animating: don't pull focus into a hidden step.
+      this.cancelPendingFocus();
+      this.pendingFocus = null;
     }
   }
 
+  /** Stepper `animationDone`: the selected step's content is now visible, so focus can move into it. */
   onAnimationDone(): void {
-    if (this.pendingFocus === 'confirm') {
+    if (this.pendingFocus) {
+      this.focusPendingTarget();
+    }
+  }
+
+  private scheduleFocus(target: FocusTarget): void {
+    this.cancelPendingFocus();
+    this.pendingFocus = target;
+    // Fallback in case the animation event does not fire (e.g. reduced motion / no animations).
+    this.fallbackTimer = setTimeout(() => this.focusPendingTarget(), 450);
+  }
+
+  private cancelPendingFocus(): void {
+    if (this.fallbackTimer !== null) {
+      clearTimeout(this.fallbackTimer);
+      this.fallbackTimer = null;
+    }
+    if (this.focusFrame !== null) {
+      cancelAnimationFrame(this.focusFrame);
+      this.focusFrame = null;
+    }
+  }
+
+  /** Moves focus to the pending target as soon as it is visible; retries on the next frames while it is still hidden. */
+  private focusPendingTarget(attempt = 0): void {
+    const target = this.pendingFocus;
+    if (!target) {
+      return;
+    }
+    this.cancelPendingFocus();
+    const element = this.focusElementFor(target);
+    if (element && isFocusableNow(element)) {
       this.pendingFocus = null;
-      this.confirmHeading()?.nativeElement.focus();
+      if (target !== 'confirm' && this.pendingReturnReason) {
+        // Inserted only now that step 1 is visible, so screen readers announce it.
+        this.returnReason.set(this.pendingReturnReason);
+        this.pendingReturnReason = null;
+      }
+      if (target === 'source') {
+        this.sourceSelect()?.focus();
+      } else {
+        element.focus();
+      }
+      return;
+    }
+    if (attempt < MAX_FOCUS_FRAMES) {
+      this.focusFrame = requestAnimationFrame(() => {
+        this.focusFrame = null;
+        this.focusPendingTarget(attempt + 1);
+      });
+    } else {
+      this.pendingFocus = null;
+    }
+  }
+
+  private focusElementFor(target: FocusTarget): HTMLElement | undefined {
+    switch (target) {
+      case 'confirm':
+        return this.confirmHeading()?.nativeElement;
+      case 'destination':
+        return this.destinationInput()?.nativeElement;
+      case 'source':
+        return this.sourceSelect()?._elementRef.nativeElement as HTMLElement | undefined;
     }
   }
 
@@ -207,7 +296,7 @@ export class NewTransferComponent {
   }
 
   private applyServerError(problem: ProblemDetail | undefined): void {
-    let goBackTo: 'destination' | 'step1' | null = null;
+    let goBackTo: 'destination' | 'source' | null = null;
 
     if (problem?.errors?.length) {
       for (const fieldError of problem.errors) {
@@ -215,12 +304,12 @@ export class NewTransferComponent {
         if (control) {
           control.setErrors({ ...control.errors, server: fieldError.message });
           control.markAsTouched();
-          goBackTo = fieldError.field === 'destinationAccountNumber' || goBackTo === 'destination' ? 'destination' : 'step1';
+          goBackTo = fieldError.field === 'destinationAccountNumber' || goBackTo === 'destination' ? 'destination' : 'source';
         }
       }
       if (goBackTo) {
         this.generalError.set(messageForProblemDetail(problem) + ' Corregí los campos marcados en el paso anterior.');
-        this.returnToStepOne(goBackTo);
+        this.returnToStepOne(goBackTo, messageForProblemDetail(problem) + ' Corregí los campos marcados.');
         return;
       }
     }
@@ -229,7 +318,7 @@ export class NewTransferComponent {
     const message = messageForProblemDetail(problem);
 
     if (code === 'ACCOUNT_NOT_FOUND') {
-      this.flagControl('sourceAccountNumber', message, 'step1');
+      this.flagControl('sourceAccountNumber', message, 'source');
       return;
     }
 
@@ -241,20 +330,22 @@ export class NewTransferComponent {
     this.generalError.set(message);
   }
 
-  /** Marks the field with the server message, shows it in the (visible) confirmation step and goes back to fix it. */
-  private flagControl(name: 'sourceAccountNumber' | 'destinationAccountNumber', message: string, target: 'destination' | 'step1'): void {
+  /** Marks the field with the server message and goes back to step 1 so the user can fix it. */
+  private flagControl(name: 'sourceAccountNumber' | 'destinationAccountNumber', message: string, target: 'destination' | 'source'): void {
     const control = this.form.controls[name];
     control.setErrors({ ...control.errors, server: message });
     control.markAsTouched();
     this.generalError.set(message);
-    this.returnToStepOne(target);
+    this.returnToStepOne(target, message);
   }
 
-  private returnToStepOne(target: 'destination' | 'step1'): void {
-    this.pendingFocus = null;
+  /**
+   * Goes back to step 1 and, once its content is visible (after the stepper animation), shows why in a
+   * role="alert" region and moves keyboard focus to the field that has to be fixed.
+   */
+  private returnToStepOne(target: 'destination' | 'source', reason: string): void {
+    this.pendingReturnReason = reason;
+    this.scheduleFocus(target);
     this.stepper()?.previous();
-    if (target === 'destination') {
-      setTimeout(() => this.destinationInput()?.nativeElement.focus(), 0);
-    }
   }
 }

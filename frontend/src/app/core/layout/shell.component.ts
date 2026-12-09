@@ -1,20 +1,55 @@
-import { Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet, Router } from '@angular/router';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { filter, map } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { SessionService } from '../auth/session.service';
 
-/** App shell: app bar (logo, user name, logout) + side navigation (UI-GUIDELINES: Layout). */
+/** Screens up to this width get a bottom navigation bar instead of the side navigation. */
+export const MOBILE_NAV_QUERY = '(max-width: 768px)';
+
+export interface NavItem {
+  readonly path: string;
+  readonly label: string;
+  readonly icon: string;
+}
+
+export const NAV_ITEMS: readonly NavItem[] = [
+  { path: '/accounts', label: 'Cuentas', icon: 'account_balance_wallet' },
+  { path: '/transfers', label: 'Transferencias', icon: 'sync_alt' },
+  { path: '/transfers/new', label: 'Nueva transferencia', icon: 'add_circle' }
+];
+
+/** Path of the nav item that represents `url` (query string and fragment ignored), or null. */
+export function activeNavPath(url: string): string | null {
+  const path = url.split(/[?#]/)[0];
+  if (path === '/transfers/new' || path.startsWith('/transfers/new/')) {
+    return '/transfers/new';
+  }
+  if (path === '/transfers' || path.startsWith('/transfers/')) {
+    return '/transfers';
+  }
+  if (path === '/accounts' || path.startsWith('/accounts/')) {
+    return '/accounts';
+  }
+  return null;
+}
+
+/**
+ * App shell: app bar (logo, user name, logout) + navigation (UI-GUIDELINES: Layout).
+ * Desktop: side navigation. Mobile/tablet (≤ 768 px): bottom navigation bar with visible labels.
+ */
 @Component({
   selector: 'app-shell',
   standalone: true,
   imports: [
     RouterLink,
-    RouterLinkActive,
     RouterOutlet,
     MatToolbarModule,
     MatSidenavModule,
@@ -30,41 +65,59 @@ import { SessionService } from '../auth/session.service';
       @if (session.currentUser(); as user) {
         <span class="hb-toolbar__user">{{ user.fullName }}</span>
       }
-      <button mat-icon-button aria-label="Cerrar sesión" (click)="logout()" matTooltip="Cerrar sesión">
+      <button mat-icon-button aria-label="Cerrar sesión" (click)="logout()">
         <mat-icon>logout</mat-icon>
       </button>
     </mat-toolbar>
 
     <mat-sidenav-container class="hb-container">
-      <mat-sidenav mode="side" opened class="hb-sidenav" [fixedInViewport]="false">
-        <mat-nav-list>
-          <a mat-list-item routerLink="/accounts" routerLinkActive="hb-nav-active" [routerLinkActiveOptions]="{ exact: false }">
-            <mat-icon matListItemIcon>account_balance_wallet</mat-icon>
-            <span matListItemTitle>Cuentas</span>
-          </a>
-          <a mat-list-item routerLink="/transfers" routerLinkActive="hb-nav-active" [routerLinkActiveOptions]="{ exact: true }">
-            <mat-icon matListItemIcon>sync_alt</mat-icon>
-            <span matListItemTitle>Transferencias</span>
-          </a>
-          <a mat-list-item routerLink="/transfers/new" routerLinkActive="hb-nav-active">
-            <mat-icon matListItemIcon>add_circle</mat-icon>
-            <span matListItemTitle>Nueva transferencia</span>
-          </a>
-        </mat-nav-list>
-      </mat-sidenav>
+      @if (!isMobile()) {
+        <mat-sidenav mode="side" opened class="hb-sidenav">
+          <nav aria-label="Navegación principal">
+            <mat-nav-list>
+              @for (item of navItems; track item.path) {
+                <a mat-list-item [routerLink]="item.path" [class.hb-nav-active]="activePath() === item.path"
+                  [activated]="activePath() === item.path">
+                  <mat-icon matListItemIcon aria-hidden="true">{{ item.icon }}</mat-icon>
+                  <span matListItemTitle>{{ item.label }}</span>
+                </a>
+              }
+            </mat-nav-list>
+          </nav>
+        </mat-sidenav>
+      }
       <mat-sidenav-content>
-        <router-outlet />
+        <main>
+          <router-outlet />
+        </main>
       </mat-sidenav-content>
     </mat-sidenav-container>
+
+    @if (isMobile()) {
+      <nav class="hb-bottom-nav" aria-label="Navegación principal">
+        @for (item of navItems; track item.path) {
+          <a class="hb-bottom-nav__item" [routerLink]="item.path" [class.hb-bottom-nav__item--active]="activePath() === item.path"
+            [attr.aria-current]="activePath() === item.path ? 'page' : null">
+            <span class="hb-bottom-nav__indicator">
+              <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+            </span>
+            <span class="hb-bottom-nav__label">{{ item.label }}</span>
+          </a>
+        }
+      </nav>
+    }
   `,
   styles: `
-    .hb-toolbar {
-      position: sticky;
-      top: 0;
-      z-index: 10;
+    :host {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
     }
 
     .hb-toolbar {
+      flex: none;
+      z-index: 10;
       background: var(--mat-sys-primary);
       color: var(--mat-sys-on-primary);
     }
@@ -80,6 +133,7 @@ import { SessionService } from '../auth/session.service';
 
     .hb-toolbar__logo {
       margin-right: 8px;
+      flex: none;
     }
 
     .hb-toolbar__title {
@@ -94,33 +148,102 @@ import { SessionService } from '../auth/session.service';
     .hb-toolbar__user {
       margin-right: 16px;
       font-size: 0.9rem;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      white-space: normal;
+      line-height: 1.2;
+    }
+
+    .hb-toolbar__spacer {
+      min-width: 16px;
+    }
+
+    @media (max-width: 480px) {
+      .hb-toolbar__title {
+        font-size: 1.125rem;
+      }
+
+      .hb-toolbar__user {
+        margin-right: 8px;
+        font-size: 0.8125rem;
+        text-align: right;
+      }
     }
 
     .hb-container {
-      height: calc(100vh - 64px);
+      flex: 1 1 auto;
+      min-height: 0;
     }
 
     .hb-sidenav {
       width: 240px;
     }
 
+    /* The sidenav clips anything outside it: draw the focus ring inside the item. */
+    .hb-sidenav .mat-mdc-list-item:focus-visible {
+      outline: 3px solid var(--mat-sys-primary, #1f4e8c);
+      outline-offset: -3px;
+    }
+
     .hb-nav-active {
       background: var(--mat-sys-secondary-container, #e0e0e0);
     }
 
-    @media (max-width: 768px) {
-      .hb-sidenav {
-        width: 56px;
-      }
+    .hb-bottom-nav {
+      flex: none;
+      display: flex;
+      align-items: stretch;
+      background: var(--mat-sys-surface-container, #eef0f6);
+      border-top: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
 
-      ::ng-deep .hb-sidenav .mat-mdc-list-item {
-        min-height: 48px;
-        min-width: 48px;
-      }
+    .hb-bottom-nav__item {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 4px;
+      color: var(--mat-sys-on-surface-variant, #44474f);
+      text-decoration: none;
+      text-align: center;
+    }
 
-      ::ng-deep .hb-sidenav .mat-mdc-list-item-unscoped-content {
-        display: none;
-      }
+    .hb-bottom-nav__item:focus-visible {
+      outline: 3px solid var(--mat-sys-primary, #1f4e8c);
+      outline-offset: -3px;
+    }
+
+    .hb-bottom-nav__indicator {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 64px;
+      height: 32px;
+      border-radius: 16px;
+    }
+
+    .hb-bottom-nav__label {
+      font-size: 0.75rem;
+      line-height: 1rem;
+      font-weight: 500;
+    }
+
+    .hb-bottom-nav__item--active {
+      color: var(--mat-sys-on-surface, #1a1b20);
+    }
+
+    .hb-bottom-nav__item--active .hb-bottom-nav__indicator {
+      background: var(--mat-sys-secondary-container, #dae2f9);
+      color: var(--mat-sys-on-secondary-container, #131c2b);
+    }
+
+    .hb-bottom-nav__item--active .hb-bottom-nav__label {
+      font-weight: 700;
     }
   `
 })
@@ -128,6 +251,23 @@ export class ShellComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   readonly session = inject(SessionService);
+  readonly navItems = NAV_ITEMS;
+
+  readonly isMobile = toSignal(
+    inject(BreakpointObserver).observe(MOBILE_NAV_QUERY).pipe(map((state) => state.matches)),
+    { initialValue: false }
+  );
+
+  private readonly currentUrl = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects)
+    ),
+    { initialValue: this.router.url }
+  );
+
+  /** Nav item marked as current page: the status screen /transfers/:id belongs to "Transferencias". */
+  readonly activePath = computed(() => activeNavPath(this.currentUrl()));
 
   logout(): void {
     this.authService.logout();
