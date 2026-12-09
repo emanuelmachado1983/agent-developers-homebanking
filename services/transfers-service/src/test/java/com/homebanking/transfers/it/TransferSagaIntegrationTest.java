@@ -122,8 +122,10 @@ class TransferSagaIntegrationTest extends TransfersIntegrationTestSupport {
         // a business rejection is a normal outcome, never a DLT record
         dlt.drainToEnd();
         assertThat(dlt.records()).noneMatch(r -> saga.id().toString().equals(r.key()));
-        assertThat(body(getJson("/api/transfers/" + saga.id(), saga.receiver())).get("failureReason"))
+        // D-004-10: the sender sees the reason, the receiver only the status
+        assertThat(body(getJson("/api/transfers/" + saga.id(), saga.sender())).get("failureReason"))
                 .isEqualTo("INSUFFICIENT_FUNDS");
+        assertThat(body(getJson("/api/transfers/" + saga.id(), saga.receiver())).get("failureReason")).isNull();
     }
 
     @ParameterizedTest
