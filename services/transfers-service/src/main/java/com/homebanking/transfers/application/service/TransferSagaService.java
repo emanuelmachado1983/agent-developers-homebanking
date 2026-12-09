@@ -1,5 +1,6 @@
 package com.homebanking.transfers.application.service;
 
+import com.homebanking.messaging.correlation.CorrelationContext;
 import com.homebanking.transfers.application.port.in.TransferReply;
 import com.homebanking.transfers.application.port.in.TransferReplyUseCase;
 import com.homebanking.transfers.application.port.in.UnknownTransferException;
@@ -14,6 +15,8 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -73,6 +76,24 @@ public class TransferSagaService implements TransferReplyUseCase {
                 (transfer, now) -> transfer.onCreditRejected(reply.operationId(), reply.reason(), now));
     }
 
+    /** Logged only once the REQUIRES_ATTENTION state is durable (a rolled-back transaction must not alert). */
+    private static void logRequiresAttentionAfterCommit(TransferAction.RequireAttention attention) {
+        String correlationId = MDC.get(CorrelationContext.CORRELATION_ID);
+        Runnable alert = () -> log.error("Transfer REQUIRES_ATTENTION: reversal rejected, money debited and not "
+                        + "returned: transferId={} correlationId={} reversalReason={}",
+                attention.transferId(), correlationId, attention.reversalReason());
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    alert.run();
+                }
+            });
+        } else {
+            alert.run();
+        }
+    }
+
     private void handle(String replyType, TransferReply reply, BiFunction<Transfer, Instant, TransferAction> transition) {
         if (!processedMessagePort.markProcessed(reply.messageId())) {
             log.info("{} already processed (same messageId), skipped: transferId={}", replyType, reply.sagaId());
@@ -89,9 +110,7 @@ public class TransferSagaService implements TransferReplyUseCase {
         }
         transferPort.save(transfer);
         if (action instanceof TransferAction.RequireAttention attention) {
-            log.error("Transfer REQUIRES_ATTENTION: reversal rejected, money debited and not returned: "
-                            + "transferId={} correlationId={} reversalReason={}",
-                    attention.transferId(), MDC.get("correlationId"), attention.reversalReason());
+            logRequiresAttentionAfterCommit(attention);
         }
         publisher.publish(action);
         log.info("{} applied: transferId={} status={}", replyType, transfer.id(), transfer.status());

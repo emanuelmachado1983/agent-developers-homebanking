@@ -14,6 +14,8 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
+
 /**
  * {@code transfers.replies}: the four replies of accounts-service. A reply for an unknown sagaId is an invalid
  * message (straight to {@code transfers.replies-dlt}, no retries, D-004-03). Duplicate and late replies are ignored by
@@ -47,7 +49,7 @@ class TransferRepliesListener {
         }
     }
 
-    private static TransferReply reply(String messageId, java.util.UUID operationId, java.util.UUID sagaId,
+    private static TransferReply reply(String messageId, UUID operationId, UUID sagaId,
                                        String reason) {
         return new TransferReply(messageId, operationId, sagaId, reason);
     }

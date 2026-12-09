@@ -23,6 +23,8 @@ import java.util.UUID;
         @Index(name = "idx_transfer_destination", columnList = "destination_account_number")})
 class TransferJpaEntity {
 
+    static final int FAILURE_REASON_MAX = 255;
+
     @Id
     @Column(name = "id", nullable = false)
     private UUID id;
@@ -49,7 +51,7 @@ class TransferJpaEntity {
     @Column(name = "status", nullable = false, length = 20)
     private TransferStatus status;
 
-    @Column(name = "failure_reason", length = 50)
+    @Column(name = "failure_reason", length = FAILURE_REASON_MAX)
     private String failureReason;
 
     @Column(name = "compensated", nullable = false)
@@ -81,7 +83,10 @@ class TransferJpaEntity {
     /** Copies the mutable part of the saga state. */
     void apply(Transfer transfer) {
         this.status = transfer.status();
-        this.failureReason = transfer.failureReason();
+        String reason = transfer.failureReason();
+        // A reason must never make the save fail (a failed credit/reversal step would end in the DLT).
+        this.failureReason = reason != null && reason.length() > FAILURE_REASON_MAX
+                ? reason.substring(0, FAILURE_REASON_MAX) : reason;
         this.compensated = transfer.compensated();
         this.updatedAt = transfer.updatedAt();
     }

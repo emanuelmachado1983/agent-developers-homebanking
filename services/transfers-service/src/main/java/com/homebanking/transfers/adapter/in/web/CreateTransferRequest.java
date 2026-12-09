@@ -18,6 +18,7 @@ record CreateTransferRequest(
         @Size(max = 255, message = "size must be at most 255 characters")
         String destinationAccountNumber,
         @JsonDeserialize(using = StrictStringDeserializer.class)
+        @ValidAmount
         String amount,
         @JsonDeserialize(using = StrictStringDeserializer.class)
         @Size(max = Transfer.DESCRIPTION_MAX_LENGTH, message = "size must be at most 140 characters")

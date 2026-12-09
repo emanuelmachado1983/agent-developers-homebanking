@@ -1,5 +1,6 @@
 package com.homebanking.transfers.domain;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -81,7 +82,7 @@ public final class Transfer {
     }
 
     private static UUID operationId(UUID transferId, String step) {
-        return UUID.nameUUIDFromBytes((transferId + ":" + step).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return UUID.nameUUIDFromBytes((transferId + ":" + step).getBytes(StandardCharsets.UTF_8));
     }
 
     // ---- commands ----
