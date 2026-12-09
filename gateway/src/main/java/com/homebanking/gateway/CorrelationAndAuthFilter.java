@@ -5,7 +5,6 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.server.reactive.ServerHttpRequest;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
@@ -18,7 +17,7 @@ import java.util.regex.Pattern;
 
 /**
  * Correlation id and authentication for every request that reaches the gateway (also unrouted paths).
- * Runs after the CORS filter, so preflights never get here. The client's {@code X-User-Id} is always removed; the
+ * Runs after the CORS filter (see CorsConfig), which answers or rejects preflights before they get here. The client's {@code X-User-Id} is always removed; the
  * authenticated user id comes only from the token {@code sub}.
  */
 @Component
@@ -60,11 +59,12 @@ class CorrelationAndAuthFilter implements WebFilter {
         }
         String token = authorization.substring(BEARER.length()).trim();
         return decoder.decode(token)
-                .map(Jwt::getSubject)
-                .filter(sub -> sub != null && UUID_PATTERN.matcher(sub).matches())
+                .flatMap(jwt -> Mono.justOrEmpty(jwt.getSubject()))
+                .filter(sub -> UUID_PATTERN.matcher(sub).matches())
                 .flatMap(sub -> chain.filter(forward(exchange, correlationId, sub)))
                 .switchIfEmpty(Mono.defer(() -> ProblemResponses.unauthorized(exchange.getResponse())))
                 .onErrorResume(e -> e instanceof org.springframework.security.oauth2.jwt.JwtException
+                        || e instanceof IllegalArgumentException
                         ? ProblemResponses.unauthorized(exchange.getResponse())
                         : Mono.error(e));
     }
