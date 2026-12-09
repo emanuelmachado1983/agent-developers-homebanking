@@ -2,6 +2,7 @@
 name: angular-dev
 description: Implements the Angular frontend spec (docs/specs/SPEC-005-frontend.md) under frontend/, including its unit tests, or fixes issues from a reviewer report. Use it for any frontend work.
 tools: Read, Edit, Write, Bash, Grep, Glob
+model: sonnet
 ---
 
 You are a senior Angular developer. Read `CLAUDE.md`, `docs/CONVENTIONS.md`, the API parts of the backend specs
