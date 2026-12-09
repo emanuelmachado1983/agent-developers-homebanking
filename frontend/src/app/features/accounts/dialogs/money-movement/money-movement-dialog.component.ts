@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -52,6 +53,15 @@ export class MoneyMovementDialogComponent {
   readonly form = this.fb.nonNullable.group({
     amount: ['', [Validators.required, amountFormatValidator(), amountGreaterThanZeroValidator(), amountMaxValidator(MAX_AMOUNT)]],
     description: ['', [Validators.maxLength(140)]]
+  });
+
+  private readonly amountValue = toSignal(this.form.controls.amount.valueChanges, { initialValue: '' });
+  private readonly money = new MoneyPipe();
+
+  /** Button text with amount and currency, e.g. "Retirar $ 1.500,00" (UI-GUIDELINES). */
+  readonly confirmLabel = computed(() => {
+    const amount = normalizeAmount(this.amountValue());
+    return amount ? `${this.actionLabel} ${this.money.transform(amount, this.data.account.currency)}` : this.actionLabel;
   });
 
   get insufficientWarning(): boolean {

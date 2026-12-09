@@ -1,5 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,6 +18,7 @@ import { messageForProblemDetail } from '../../../../core/errors/error-messages'
 import { AccountNumberPipe } from '../../../../shared/pipes/account-number.pipe';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { amountFormatValidator, amountGreaterThanZeroValidator, amountMaxValidator, normalizeAmount } from '../../../../shared/validators/amount.validator';
+import { ACCOUNT_TYPE_LABELS } from '../../../accounts/account-labels';
 import { AccountsService } from '../../../accounts/services/accounts.service';
 import { TransfersService } from '../../services/transfers.service';
 
@@ -46,6 +49,8 @@ export class NewTransferComponent {
   private readonly accountsService = inject(AccountsService);
   private readonly transfersService = inject(TransfersService);
   private readonly router = inject(Router);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly money = new MoneyPipe();
 
   readonly accounts = signal<AccountResponse[]>([]);
   readonly loadingAccounts = signal(true);
@@ -60,12 +65,23 @@ export class NewTransferComponent {
     description: ['', [Validators.maxLength(140)]]
   });
 
+  readonly typeLabels = ACCOUNT_TYPE_LABELS;
+
+  // Reactive-form values are not signals: bridge them so computed() values stay in sync.
+  readonly formValue = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+
   readonly selectedSource = computed<AccountResponse | undefined>(() => {
-    const sourceNumber = this.form.controls.sourceAccountNumber.value;
+    const sourceNumber = this.formValue().sourceAccountNumber;
     return this.accounts().find((account) => account.accountNumber === sourceNumber);
   });
 
-  readonly normalizedAmount = computed(() => normalizeAmount(this.form.controls.amount.value));
+  readonly normalizedAmount = computed(() => normalizeAmount(this.formValue().amount ?? ''));
+
+  readonly confirmLabel = computed(() => {
+    const amount = this.normalizedAmount();
+    const source = this.selectedSource();
+    return amount && source ? `Transferir ${this.money.transform(amount, source.currency)}` : 'Transferir';
+  });
 
   readonly amountExceedsBalance = computed(() => {
     const source = this.selectedSource();
@@ -98,13 +114,14 @@ export class NewTransferComponent {
   }
 
   confirm(): void {
-    if (!this.isStepOneValid() || this.submitting()) {
-      this.form.markAllAsTouched();
+    if (this.submitting()) {
       return;
     }
 
     const amount = this.normalizedAmount();
-    if (!amount) {
+    if (!this.isStepOneValid() || !amount) {
+      this.form.markAllAsTouched();
+      this.generalError.set('Revisá los datos de la transferencia: hay campos incompletos o inválidos.');
       return;
     }
 
@@ -123,7 +140,10 @@ export class NewTransferComponent {
         this.submitting.set(false);
         const body = response.body;
         if (body) {
+          this.snackBar.open('Transferencia enviada', 'Cerrar', { duration: 4000, politeness: 'polite' });
           this.router.navigate(['/transfers', body.id]);
+        } else {
+          this.generalError.set('No pudimos confirmar el envío de la transferencia. Revisá tu lista de transferencias.');
         }
       },
       error: (error: HttpErrorResponse) => {

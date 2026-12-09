@@ -24,7 +24,8 @@ import { SessionService } from '../auth/session.service';
   ],
   template: `
     <mat-toolbar color="primary" class="hb-toolbar">
-      <span class="hb-toolbar__title">Homebanking</span>
+      <mat-icon class="hb-toolbar__logo" aria-hidden="true">account_balance</mat-icon>
+      <span class="hb-toolbar__title" role="heading" aria-level="1">Homebanking</span>
       <span class="hb-toolbar__spacer"></span>
       @if (session.currentUser(); as user) {
         <span class="hb-toolbar__user">{{ user.fullName }}</span>
@@ -37,11 +38,11 @@ import { SessionService } from '../auth/session.service';
     <mat-sidenav-container class="hb-container">
       <mat-sidenav mode="side" opened class="hb-sidenav" [fixedInViewport]="false">
         <mat-nav-list>
-          <a mat-list-item routerLink="/accounts" routerLinkActive="hb-nav-active">
+          <a mat-list-item routerLink="/accounts" routerLinkActive="hb-nav-active" [routerLinkActiveOptions]="{ exact: false }">
             <mat-icon matListItemIcon>account_balance_wallet</mat-icon>
             <span matListItemTitle>Cuentas</span>
           </a>
-          <a mat-list-item routerLink="/transfers" routerLinkActive="hb-nav-active">
+          <a mat-list-item routerLink="/transfers" routerLinkActive="hb-nav-active" [routerLinkActiveOptions]="{ exact: true }">
             <mat-icon matListItemIcon>sync_alt</mat-icon>
             <span matListItemTitle>Transferencias</span>
           </a>
@@ -63,7 +64,17 @@ import { SessionService } from '../auth/session.service';
       z-index: 10;
     }
 
+    .hb-toolbar {
+      background: var(--mat-sys-primary);
+      color: var(--mat-sys-on-primary);
+    }
+
+    .hb-toolbar__logo {
+      margin-right: 8px;
+    }
+
     .hb-toolbar__title {
+      font-size: 1.25rem;
       font-weight: 500;
     }
 
@@ -91,6 +102,11 @@ import { SessionService } from '../auth/session.service';
     @media (max-width: 768px) {
       .hb-sidenav {
         width: 56px;
+      }
+
+      ::ng-deep .hb-sidenav .mat-mdc-list-item {
+        min-height: 48px;
+        min-width: 48px;
       }
 
       ::ng-deep .hb-sidenav .mat-mdc-list-item-unscoped-content {

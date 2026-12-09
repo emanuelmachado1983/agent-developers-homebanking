@@ -34,9 +34,18 @@ import { AccountNumberPipe } from '../../pipes/account-number.pipe';
     }
 
     .account-number__copy {
-      width: 32px;
-      height: 32px;
-      line-height: 32px;
+      width: 44px;
+      height: 44px;
+      padding: 10px;
+      border: none;
+      background: transparent;
+      color: var(--mat-sys-primary);
+      cursor: pointer;
+      border-radius: 50%;
+    }
+
+    .account-number__copy:hover {
+      background: var(--mat-sys-primary-container);
     }
   `
 })

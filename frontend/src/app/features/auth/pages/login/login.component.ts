@@ -83,6 +83,7 @@ export class LoginComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         this.submitting.set(false);
         const problem = error.error as ProblemDetail | undefined;
+        this.justRegistered.set(false);
         this.generalError.set(messageForProblemDetail(problem));
       }
     });

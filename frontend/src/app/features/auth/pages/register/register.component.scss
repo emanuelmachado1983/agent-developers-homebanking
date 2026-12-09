@@ -1,9 +1,18 @@
 .hb-auth-page {
   display: flex;
   justify-content: center;
-  align-items: flex-start;
-  padding-top: 48px;
+  align-items: center;
   min-height: 100vh;
+}
+
+.hb-auth-title {
+  font-size: 1.5rem;
+  font-weight: 500;
+  margin: 16px 0 24px;
+}
+
+.hb-auth-card ::ng-deep a {
+  color: var(--mat-sys-primary);
 }
 
 .hb-auth-card {
@@ -18,7 +27,7 @@
 
 .hb-submit {
   width: 100%;
-  margin-top: 8px;
+  margin-top: 16px;
   min-height: 44px;
 }
 

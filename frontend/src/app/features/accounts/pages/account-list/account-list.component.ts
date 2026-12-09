@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { AccountResponse, ProblemDetail } from '../../../../core/api/models';
@@ -37,6 +38,7 @@ type ViewState = 'loading' | 'loaded' | 'empty' | 'error';
 export class AccountListComponent {
   private readonly accountsService = inject(AccountsService);
   private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);
 
   readonly accounts = signal<AccountResponse[]>([]);
@@ -70,6 +72,7 @@ export class AccountListComponent {
       if (account) {
         this.accounts.update((current) => [...current, account]);
         this.state.set('loaded');
+        this.snackBar.open('Cuenta abierta', 'Cerrar');
       }
     });
   }

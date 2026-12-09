@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -15,7 +16,7 @@ import { AccountNumberDisplayComponent } from '../../../../shared/components/acc
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/components/error-state/error-state.component';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
-import { ACCOUNT_TYPE_LABELS } from '../../account-labels';
+import { ACCOUNT_TYPE_LABELS, entryTypeLabel } from '../../account-labels';
 import { MoneyMovementDialogComponent } from '../../dialogs/money-movement/money-movement-dialog.component';
 import { AccountsService } from '../../services/accounts.service';
 
@@ -48,6 +49,7 @@ export class AccountDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly accountsService = inject(AccountsService);
   private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
 
   readonly accountNumber = this.route.snapshot.paramMap.get('number') ?? '';
 
@@ -107,6 +109,10 @@ export class AccountDetailComponent {
     this.loadEntries();
   }
 
+  entryLabel(entryType: string): string {
+    return entryTypeLabel(entryType);
+  }
+
   isCredit(entryType: string): boolean {
     return CREDIT_ENTRY_TYPES.has(entryType);
   }
@@ -133,6 +139,7 @@ export class AccountDetailComponent {
         this.account.update((current) => (current ? { ...current, balance: entry.balanceAfter } : current));
         this.pageIndex.set(0);
         this.loadEntries();
+        this.snackBar.open(kind === 'deposit' ? 'Depósito realizado' : 'Retiro realizado', 'Cerrar');
       }
     });
   }

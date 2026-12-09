@@ -52,7 +52,7 @@
     @if (submitting()) {
       <mat-spinner diameter="20" />
     } @else {
-      {{ actionLabel }}
+      {{ confirmLabel() }}
     }
   </button>
 </mat-dialog-actions>

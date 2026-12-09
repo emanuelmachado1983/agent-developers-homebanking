@@ -15,6 +15,42 @@ body {
   box-sizing: border-box;
 }
 
+// Visible keyboard focus (WCAG 2.4.7): 3px primary outline, 8.6:1 against the white surface.
+:focus-visible {
+  outline: 3px solid var(--mat-sys-primary, #1f4e8c);
+  outline-offset: 2px;
+}
+
+// On the blue app bar the primary outline would be invisible: use the on-primary color.
+.mat-toolbar :focus-visible {
+  outline-color: var(--mat-sys-on-primary, #ffffff);
+}
+
+// Material removes the native outline on some buttons; force ours.
+.mdc-button:focus-visible,
+.mat-mdc-icon-button:focus-visible,
+.mat-mdc-list-item:focus-visible,
+.mat-step-header:focus-visible {
+  outline: 3px solid var(--mat-sys-primary, #1f4e8c);
+  outline-offset: 2px;
+}
+
+.mat-toolbar .mat-mdc-icon-button:focus-visible {
+  outline-color: var(--mat-sys-on-primary, #ffffff);
+}
+
+// Stepper header: themed hover/focus instead of the default grey block, and room for floating labels.
+.mat-step-header:hover:not([aria-disabled]),
+.mat-step-header.cdk-keyboard-focused,
+.mat-step-header.cdk-program-focused {
+  background-color: var(--mat-sys-primary-container);
+}
+
+.mat-horizontal-content-container {
+  padding-top: 16px !important;
+  overflow: visible !important;
+}
+
 // Amounts and account numbers use tabular figures (UI-GUIDELINES: Typography).
 .hb-amount,
 .hb-account-number {

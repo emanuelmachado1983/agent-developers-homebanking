@@ -14,7 +14,7 @@
             <mat-select formControlName="sourceAccountNumber" required>
               @for (account of accounts(); track account.accountNumber) {
                 <mat-option [value]="account.accountNumber">
-                  {{ account.accountNumber | accountNumber }} · {{ account.balance | money: account.currency }}
+                  {{ typeLabels[account.type] }} · {{ account.accountNumber | accountNumber }} · {{ account.balance | money: account.currency }}
                 </mat-option>
               }
             </mat-select>
@@ -89,14 +89,14 @@
           <h2>Revisá los datos</h2>
           <dl class="hb-confirmation-list">
             <dt>Origen</dt>
-            <dd>{{ form.value.sourceAccountNumber | accountNumber }}</dd>
+            <dd>{{ formValue().sourceAccountNumber | accountNumber }}</dd>
             <dt>Destino</dt>
-            <dd>{{ form.value.destinationAccountNumber | accountNumber }}</dd>
+            <dd>{{ formValue().destinationAccountNumber | accountNumber }}</dd>
             <dt>Monto</dt>
             <dd>{{ normalizedAmount() | money: selectedSource()?.currency }}</dd>
-            @if (form.value.description) {
+            @if (formValue().description) {
               <dt>Descripción</dt>
-              <dd>{{ form.value.description }}</dd>
+              <dd>{{ formValue().description }}</dd>
             }
           </dl>
 
@@ -114,7 +114,7 @@
               @if (submitting()) {
                 <mat-spinner diameter="20" />
               } @else {
-                Transferir {{ normalizedAmount() | money: selectedSource()?.currency }}
+                {{ confirmLabel() }}
               }
             </button>
           </div>
