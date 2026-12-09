@@ -45,3 +45,13 @@ Rate limiting, circuit breakers, service discovery.
 - D-002-02 Tests use a fake backend built with Reactor Netty (already on the classpath); no new test library.
 - D-002-03 No clock-skew leeway: a token whose `exp` is in the past is rejected. A token without `sub`, or whose `sub`
   is not a UUID, → 401.
+
+## Decisions (approved by the human, 2026-12-09)
+- D-002-04 A token without `exp` → 401.
+- D-002-05 `X-Correlation-Id` is returned on forwarded requests and on gateway errors (401, 404, 503); CORS preflights
+  and CORS rejections answered by the CORS filter don't need it.
+- D-002-06 Timeouts to the services: connect 2 s, response 10 s (configurable with `GATEWAY_CONNECT_TIMEOUT_MS` /
+  `GATEWAY_RESPONSE_TIMEOUT`). A service that doesn't answer in time → 503 `SERVICE_UNAVAILABLE`, like a service that
+  is down.
+- D-002-07 An authenticated request to a path with no route → 404 ProblemDetail `errorCode: NOT_FOUND`. Without a valid
+  token any non-public path is 401 first (the gateway doesn't reveal which routes exist).

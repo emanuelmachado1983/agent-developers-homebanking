@@ -13,11 +13,24 @@ import java.util.Date;
 
 final class TestTokens {
 
-    static final String SECRET = "test-only-fake-jwt-secret-000032";
+    /** Read from application-test.yml, the only place where fake secrets live. */
+    static final String SECRET = loadSecret();
+    /** A different, equally long secret (derived, not hard-coded). */
+    static final String OTHER_SECRET = new StringBuilder(SECRET).reverse().toString();
     static final String ISSUER = "homebanking-users";
     static final String USER = "7f0c1d52-3b6e-4a8e-9a55-2f1d6c0b9e11";
 
     private TestTokens() {
+    }
+
+    private static String loadSecret() {
+        var yaml = new org.springframework.beans.factory.config.YamlPropertiesFactoryBean();
+        yaml.setResources(new org.springframework.core.io.ClassPathResource("application-test.yml"));
+        return yaml.getObject().getProperty("app.jwt.secret");
+    }
+
+    static String withoutExp() {
+        return build(JWSAlgorithm.HS256, SECRET, ISSUER, USER, null);
     }
 
     static String valid() {
@@ -30,8 +43,11 @@ final class TestTokens {
 
     static String build(JWSAlgorithm alg, String secret, String issuer, String sub, Instant exp) {
         try {
-            JWTClaimsSet.Builder claims = new JWTClaimsSet.Builder().expirationTime(Date.from(exp))
+            JWTClaimsSet.Builder claims = new JWTClaimsSet.Builder()
                     .issueTime(Date.from(Instant.now().minusSeconds(600)));
+            if (exp != null) {
+                claims.expirationTime(Date.from(exp));
+            }
             if (issuer != null) {
                 claims.issuer(issuer);
             }

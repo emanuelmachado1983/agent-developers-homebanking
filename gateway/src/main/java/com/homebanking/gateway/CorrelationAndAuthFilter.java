@@ -5,6 +5,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
@@ -12,13 +13,15 @@ import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
  * Correlation id and authentication for every request that reaches the gateway (also unrouted paths).
- * Runs after the CORS filter (see CorsConfig), which answers or rejects preflights before they get here. The client's {@code X-User-Id} is always removed; the
- * authenticated user id comes only from the token {@code sub}.
+ * Runs after the CORS filter (see CorsConfig), which answers or rejects preflights before they get here.
+ * The client's {@code X-User-Id} is always removed; the authenticated user id comes only from the token
+ * {@code sub}.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
@@ -58,15 +61,17 @@ class CorrelationAndAuthFilter implements WebFilter {
             return ProblemResponses.unauthorized(exchange.getResponse());
         }
         String token = authorization.substring(BEARER.length()).trim();
+        // Verify first; the forwarded chain is called outside the operators that map errors/empty to 401.
         return decoder.decode(token)
                 .flatMap(jwt -> Mono.justOrEmpty(jwt.getSubject()))
                 .filter(sub -> UUID_PATTERN.matcher(sub).matches())
-                .flatMap(sub -> chain.filter(forward(exchange, correlationId, sub)))
-                .switchIfEmpty(Mono.defer(() -> ProblemResponses.unauthorized(exchange.getResponse())))
-                .onErrorResume(e -> e instanceof org.springframework.security.oauth2.jwt.JwtException
-                        || e instanceof IllegalArgumentException
-                        ? ProblemResponses.unauthorized(exchange.getResponse())
-                        : Mono.error(e));
+                .onErrorResume(e -> e instanceof JwtException || e instanceof IllegalArgumentException
+                        ? Mono.empty() : Mono.error(e))
+                .map(Optional::of)
+                .defaultIfEmpty(Optional.empty())
+                .flatMap(sub -> sub.isPresent()
+                        ? chain.filter(forward(exchange, correlationId, sub.get()))
+                        : ProblemResponses.unauthorized(exchange.getResponse()));
     }
 
     private static boolean isPublic(ServerHttpRequest request) {
