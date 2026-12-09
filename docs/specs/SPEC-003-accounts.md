@@ -71,3 +71,21 @@ Opens a `CAJA_AHORRO` in `ARS` for the new user. Idempotent: if the user already
 
 ## Out of scope
 Closing/freezing accounts, CBU/alias, overdraft, fees.
+
+## Decisions (approved by the human, 2026-12-08)
+- D-003-01 AC-003-10 means **3 different messages** (3 different messageIds) with the same `operationId`: the balance
+  changes once and 3 replies with the same payload are produced (each with its own messageId). A redelivery of the
+  same message (same messageId) is skipped by the messageId deduplication and produces no reply.
+- D-003-02 A `DebitAccount`/`CreditAccount` whose amount passes the D-15 format but is invalid for the business
+  (`0.00`, above `1000000.00`) or whose currency is unknown is an invalid message (`InvalidMessageException`): straight
+  to `accounts.commands-dlt`, no reply, no balance change. The reply reasons of EVENTS.md are not extended.
+- D-003-03 Personal data rule of `docs/CONVENTIONS.md` (Logging) applies: no email, DNI or full name in logs. The
+  Hibernate JDBC loggers are silenced as in users-service if constraint errors can carry such values.
+- D-003-04 `replyTo` must be a known reply topic (stage 1: only `transfers.replies`, as a configurable allowlist that
+  later stages extend). Any other value → invalid message → `accounts.commands-dlt`, no reply.
+- D-003-05 Also invalid (→ DLT, no reply, no change): an `operationId` already used for the other direction, an
+  `entryType` of the wrong direction, a `description` over 140 characters.
+- D-003-06 Commands only record transfer entries: `DebitAccount` accepts only `TRANSFER_OUT`; `CreditAccount` accepts
+  only `TRANSFER_IN` and `TRANSFER_REVERSAL`. Any other `entryType` (including `DEPOSIT`/`WITHDRAWAL`) → DLT.
+- D-003-07 REST amounts accept up to 2 decimals (`"10"`, `"10.5"`, `"10.50"`), padded to scale 2 without rounding;
+  the strict D-15 format applies only to Kafka payloads.

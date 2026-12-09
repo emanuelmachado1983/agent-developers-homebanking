@@ -16,7 +16,7 @@ import org.springframework.kafka.listener.RecordInterceptor;
  *     missing or unsafe value is replaced by a new UUID;</li>
  *     <li>sets the incoming {@code messageId} as {@code messageId} and {@code causationId} (D-05), so every message
  *     written while processing it is linked to it, but only when it is a UUID (H-6): any other value never reaches
- *     the MDC nor the {@code causationId} of produced messages;</li>
+ *     the MDC nor the {@code causationId} of produced messages. It is normalised to lowercase (H-10);</li>
  *     <li>rejects a null value (tombstone) with {@link InvalidMessageException} (H-3): the Kafka client never passes a
  *     null value to the deserializer, so this is the first point where it can be stopped;</li>
  *     <li>rejects a missing {@code messageId} or one that is not a UUID with {@link InvalidMessageException} (H-6).</li>
@@ -36,11 +36,13 @@ public class CorrelationRecordInterceptor implements RecordInterceptor<Object, O
         MDC.put(CorrelationContext.CORRELATION_ID, CorrelationContext.safeIdOrNew(
                 EnvelopeHeaders.read(record.headers(), EnvelopeHeaders.CORRELATION_ID)));
         String messageId = EnvelopeHeaders.read(record.headers(), EnvelopeHeaders.MESSAGE_ID);
-        boolean validMessageId = EnvelopeHeaders.isValidMessageId(messageId);
+        // H-10: either letter case is accepted; the MDC (and so the causationId) always gets the lowercase form.
+        String normalizedMessageId = EnvelopeHeaders.normalizeMessageId(messageId);
+        boolean validMessageId = normalizedMessageId != null;
         if (validMessageId) {
             // H-6: only a UUID ever reaches the MDC (and so the causationId of messages written while processing it).
-            MDC.put(CorrelationContext.MESSAGE_ID, messageId);
-            MDC.put(CorrelationContext.CAUSATION_ID, messageId);
+            MDC.put(CorrelationContext.MESSAGE_ID, normalizedMessageId);
+            MDC.put(CorrelationContext.CAUSATION_ID, normalizedMessageId);
         }
         if (isDeadLetterTopic(record.topic())) {
             return record;

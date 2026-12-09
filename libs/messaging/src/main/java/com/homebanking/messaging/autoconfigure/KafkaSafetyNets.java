@@ -15,6 +15,7 @@ import org.springframework.kafka.config.AbstractKafkaListenerContainerFactory;
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.springframework.kafka.core.ProducerFactory;
 import org.springframework.kafka.listener.AbstractMessageListenerContainer;
+import org.springframework.kafka.listener.BatchMessageListener;
 import org.springframework.kafka.listener.MessageListenerContainer;
 import org.springframework.kafka.listener.RecordInterceptor;
 import org.springframework.kafka.retrytopic.RetryTopicBeanNames;
@@ -35,7 +36,8 @@ import java.util.Map;
  *     {@code @EnableKafkaRetryTopic} or its own {@code retryTopicConfigurer} bean) replaces the library's one (the
  *     D-07 non-retryable exceptions and the D-16 DLT logging would be lost);</li>
  *     <li>a listener container whose record interceptor does not include {@link CorrelationRecordInterceptor}
- *     (correlation id, tombstones, messageId validation).</li>
+ *     (correlation id, tombstones, messageId validation);</li>
+ *     <li>a batch listener (H-11): it would bypass the record interceptors.</li>
  * </ul>
  * A service's own {@link RecordInterceptor} is not an error: it is chained with the library's one (see
  * {@link LibraryRecordInterceptors}) on every listener container factory. Startup fails only if a container ends up
@@ -109,8 +111,50 @@ final class KafkaSafetyNets {
         public void start() {
             verifyNoTransactionalProducerFactory();
             verifyLibraryRetryTopicConfiguration();
-            verifyRecordInterceptors();
+            Collection<MessageListenerContainer> containers = listenerContainers();
+            verifyNoBatchListeners(containers);
+            verifyRecordInterceptors(containers);
             running = true;
+        }
+
+        private Collection<MessageListenerContainer> listenerContainers() {
+            KafkaListenerEndpointRegistry endpointRegistry = registry.getIfAvailable();
+            Collection<MessageListenerContainer> containers = new ArrayList<>();
+            if (endpointRegistry != null) {
+                containers.addAll(endpointRegistry.getAllListenerContainers());
+            } else {
+                containers.addAll(beanFactory.getBeansOfType(MessageListenerContainer.class, false, false).values());
+            }
+            return containers;
+        }
+
+        /**
+         * H-11: batch listeners are not supported. They never run the record interceptor (correlation id, tombstones,
+         * messageId validation) and the non-blocking retries/DLT work per record. Checked on the listener factories
+         * ({@code spring.kafka.listener.type=batch} or {@code setBatchListener(true)}) and on every container
+         * ({@code @KafkaListener(batch = "true")} or a container with a {@link BatchMessageListener}).
+         */
+        private void verifyNoBatchListeners(Collection<MessageListenerContainer> containers) {
+            @SuppressWarnings("rawtypes")
+            Map<String, AbstractKafkaListenerContainerFactory> factories =
+                    beanFactory.getBeansOfType(AbstractKafkaListenerContainerFactory.class, false, false);
+            factories.forEach((name, factory) -> {
+                if (Boolean.TRUE.equals(factory.isBatchListener())) {
+                    throw batchFailure("listener container factory '" + name + "' is configured for batch listeners");
+                }
+            });
+            for (MessageListenerContainer container : containers) {
+                Object listener = container.getContainerProperties().getMessageListener();
+                if (listener instanceof BatchMessageListener<?, ?>) {
+                    throw batchFailure("listener container '" + container.getListenerId() + "' runs a batch listener");
+                }
+            }
+        }
+
+        private static IllegalStateException batchFailure(String problem) {
+            return new IllegalStateException("libs/messaging (H-11): " + problem + ", but batch listeners are not "
+                    + "supported (they bypass the record interceptors). Use a record listener (one record per call) "
+                    + "and remove 'spring.kafka.listener.type=batch' / batch = \"true\".");
         }
 
         private void verifyNoTransactionalProducerFactory() {
@@ -144,14 +188,7 @@ final class KafkaSafetyNets {
             }
         }
 
-        private void verifyRecordInterceptors() {
-            KafkaListenerEndpointRegistry endpointRegistry = registry.getIfAvailable();
-            Collection<MessageListenerContainer> containers = new ArrayList<>();
-            if (endpointRegistry != null) {
-                containers.addAll(endpointRegistry.getAllListenerContainers());
-            } else {
-                containers.addAll(beanFactory.getBeansOfType(MessageListenerContainer.class, false, false).values());
-            }
+        private void verifyRecordInterceptors(Collection<MessageListenerContainer> containers) {
             for (MessageListenerContainer container : containers) {
                 RecordInterceptor<?, ?> interceptor = container instanceof AbstractMessageListenerContainer<?, ?> c
                         ? c.getRecordInterceptor()

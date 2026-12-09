@@ -6,6 +6,11 @@ spring:
     name: accounts-service
   datasource:
     url: jdbc:h2:mem:accounts-service
+    hikari:
+      # Row locks (pessimistic write on the account) wait up to 10 s instead of H2's default 1 s, so many concurrent
+      # operations on the same account queue up instead of failing. NOTE: `SET LOCK_TIMEOUT` is H2 syntax; another
+      # database needs its own statement (e.g. PostgreSQL: SET lock_timeout = '10s').
+      connection-init-sql: SET LOCK_TIMEOUT 10000
   jpa:
     open-in-view: false
     hibernate:
@@ -21,7 +26,23 @@ management:
     web:
       exposure:
         include: health
+  endpoint:
+    health:
+      # H-12: shows the outbox component and its details (blocked row) on /actuator/health
+      show-details: always
 
 logging:
   pattern:
     correlation: "[%X{correlationId:-},%X{messageId:-}] "
+  level:
+    # D-003-03: no personal data in logs. JDBC/constraint-violation messages from the driver contain the duplicated
+    # values and the SQL with its bound values (owner ids, account numbers), so the Hibernate loggers that can carry
+    # them are OFF. A duplicate is already reported as a 409 / handled by the service; nothing useful is lost.
+    # - org.hibernate.orm.jdbc: parent of Hibernate 7's JDBC loggers (.error, .warn, .bind, .extract, .batch, ...).
+    # - org.hibernate.engine.jdbc.spi.SqlExceptionHelper: the logger name used by older Hibernate versions.
+    org.hibernate.orm.jdbc: "OFF"
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
+
+# D-003-04: reply topics a DebitAccount/CreditAccount may name in replyTo (anything else → accounts.commands-dlt).
+# Default (when not set): only transfers.replies (Topics.TRANSFERS_REPLIES). Later stages extend the list:
+# homebanking.accounts.commands.allowed-reply-topics: transfers.replies,<another>.replies
