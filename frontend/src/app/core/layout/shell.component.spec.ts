@@ -101,6 +101,7 @@ describe('ShellComponent navigation', () => {
     expect(current[0].textContent).toContain('Cuentas');
   });
 
+  // AC-005-02
   it('logout clears the session and goes to /login', () => {
     const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     (el().querySelector('button[aria-label="Cerrar sesión"]') as HTMLButtonElement).click();

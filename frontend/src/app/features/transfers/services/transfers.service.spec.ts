@@ -32,6 +32,7 @@ describe('TransfersService', () => {
 
   afterEach(() => httpMock.verify());
 
+  // AC-005-06
   it('create() posts the transfer request and observes the full response (for the Location/202 semantics)', () => {
     service.create({
       sourceAccountNumber: '0000000001',
@@ -47,6 +48,14 @@ describe('TransfersService', () => {
     req.flush({ id: 'transfer-1', status: 'PENDING' }, { status: 202, statusText: 'Accepted' });
   });
 
+  // AC-005-06
+  it('encodes the transfer id in the path', () => {
+    service.get('a/b ?').subscribe();
+
+    httpMock.expectOne(`${environment.apiUrl}/transfers/a%2Fb%20%3F`).flush({});
+  });
+
+  // AC-005-06
   it('get() calls GET /transfers/{id}', () => {
     service.get('transfer-1').subscribe((transfer) => expect(transfer.id).toBe('transfer-1'));
 
@@ -55,6 +64,7 @@ describe('TransfersService', () => {
     req.flush(transferWith('PENDING'));
   });
 
+  // AC-005-06
   it('list() calls GET /transfers with page/size params', () => {
     service.list(0, 20).subscribe();
 
@@ -64,6 +74,7 @@ describe('TransfersService', () => {
     req.flush({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
   });
 
+  // AC-005-04
   it('pollUntilFinal() polls every second and stops as soon as a final state is reached', fakeAsync(() => {
     const emitted: TransferResponse[] = [];
 
@@ -87,6 +98,7 @@ describe('TransfersService', () => {
     httpMock.expectNone(`${environment.apiUrl}/transfers/transfer-1`);
   }));
 
+  // AC-005-04
   it('pollUntilFinal() stops after the max duration even if the transfer never reaches a final state', fakeAsync(() => {
     const emitted: TransferResponse[] = [];
     let completed = false;

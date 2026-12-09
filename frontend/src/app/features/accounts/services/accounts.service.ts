@@ -20,7 +20,7 @@ export class AccountsService {
   }
 
   get(accountNumber: string): Observable<AccountResponse> {
-    return this.http.get<AccountResponse>(`${this.baseUrl}/${accountNumber}`);
+    return this.http.get<AccountResponse>(`${this.baseUrl}/${encodeURIComponent(accountNumber)}`);
   }
 
   open(request: OpenAccountRequest): Observable<AccountResponse> {
@@ -28,16 +28,16 @@ export class AccountsService {
   }
 
   entries(accountNumber: string, page: number, size = 20): Observable<Page<LedgerEntryResponse>> {
-    return this.http.get<Page<LedgerEntryResponse>>(`${this.baseUrl}/${accountNumber}/entries`, {
+    return this.http.get<Page<LedgerEntryResponse>>(`${this.baseUrl}/${encodeURIComponent(accountNumber)}/entries`, {
       params: { page, size }
     });
   }
 
   deposit(accountNumber: string, request: MoneyMovementRequest): Observable<LedgerEntryResponse> {
-    return this.http.post<LedgerEntryResponse>(`${this.baseUrl}/${accountNumber}/deposits`, request);
+    return this.http.post<LedgerEntryResponse>(`${this.baseUrl}/${encodeURIComponent(accountNumber)}/deposits`, request);
   }
 
   withdraw(accountNumber: string, request: MoneyMovementRequest): Observable<LedgerEntryResponse> {
-    return this.http.post<LedgerEntryResponse>(`${this.baseUrl}/${accountNumber}/withdrawals`, request);
+    return this.http.post<LedgerEntryResponse>(`${this.baseUrl}/${encodeURIComponent(accountNumber)}/withdrawals`, request);
   }
 }

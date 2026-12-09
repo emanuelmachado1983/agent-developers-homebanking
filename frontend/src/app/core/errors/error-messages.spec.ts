@@ -1,6 +1,19 @@
-import { messageForErrorCode, messageForProblemDetail, messageForTransferFailureReason } from './error-messages';
+import { isAmbiguousFailure, messageForErrorCode, messageForFieldError, messageForProblemDetail, messageForTransferFailureReason } from './error-messages';
 
 describe('error-messages', () => {
+  // AC-005-05
+  it('maps field errors to Spanish per-field messages with a generic fallback', () => {
+    expect(messageForFieldError('dni')).toContain('DNI');
+    expect(messageForFieldError('unknownField')).toBe('Revisá este campo.');
+  });
+
+  it('treats status 0, 503 and 504 as ambiguous failures', () => {
+    expect(isAmbiguousFailure(0)).toBeTrue();
+    expect(isAmbiguousFailure(503)).toBeTrue();
+    expect(isAmbiguousFailure(500)).toBeFalse();
+  });
+
+  // AC-005-04
   it('maps known error codes to Spanish messages', () => {
     expect(messageForErrorCode('INSUFFICIENT_FUNDS')).toBe('Saldo insuficiente.');
     expect(messageForErrorCode('EMAIL_ALREADY_EXISTS')).toContain('email');

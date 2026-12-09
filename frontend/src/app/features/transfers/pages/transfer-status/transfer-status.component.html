@@ -10,7 +10,10 @@
     }
     @case ('error') {
       <p class="hb-form-error" role="alert">{{ errorMessage() }}</p>
-      <a routerLink="/transfers" mat-stroked-button color="primary">Ver transferencias</a>
+      <div class="hb-status-actions">
+        <button mat-flat-button color="primary" type="button" (click)="startPolling()">Reintentar</button>
+        <a routerLink="/transfers" mat-stroked-button color="primary">Ver transferencias</a>
+      </div>
     }
     @case ('loaded') {
       @if (transfer(); as t) {
@@ -18,7 +21,7 @@
           <mat-card-content>
             <div class="hb-status-header">
               <app-transfer-status-chip [status]="t.status" />
-              @if (!isFinal) {
+              @if (polling()) {
                 <mat-spinner diameter="24" />
               }
             </div>
@@ -35,6 +38,20 @@
                 <dd>{{ t.description }}</dd>
               }
             </dl>
+
+            @if (pollError()) {
+              <p class="hb-form-error" role="alert">
+                {{ pollError() }} No pudimos actualizar el estado.
+                <button mat-stroked-button type="button" (click)="startPolling()">Reintentar</button>
+              </p>
+            }
+            @if (timedOut()) {
+              <p class="hb-warning" role="status">
+                Tu transferencia sigue procesándose. Podés revisar su estado más tarde en
+                <a routerLink="/transfers">Transferencias</a>.
+              </p>
+              <button mat-stroked-button type="button" (click)="startPolling()">Actualizar</button>
+            }
 
             @if (t.status === 'COMPLETED') {
               <p class="hb-success-message">Tu transferencia se acreditó.</p>

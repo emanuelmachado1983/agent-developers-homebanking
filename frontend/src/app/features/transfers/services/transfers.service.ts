@@ -21,7 +21,7 @@ export class TransfersService {
   }
 
   get(id: string): Observable<TransferResponse> {
-    return this.http.get<TransferResponse>(`${this.baseUrl}/${id}`);
+    return this.http.get<TransferResponse>(`${this.baseUrl}/${encodeURIComponent(id)}`);
   }
 
   list(page: number, size = 20): Observable<Page<TransferResponse>> {

@@ -5,7 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { By } from '@angular/platform-browser';
 import { MatStepper } from '@angular/material/stepper';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { fakeAsync, tick } from '@angular/core/testing';
 import { AccountResponse, CreateTransferResponse, ProblemDetail } from '../../../../core/api/models';
 import { AccountsService } from '../../../accounts/services/accounts.service';
@@ -85,6 +85,7 @@ describe('NewTransferComponent', () => {
     fixture.detectChanges();
   }
 
+  // AC-005-07
   it('updates selected source, normalized amount and button label when the form values change', () => {
     expect(component.confirmLabel()).toBe('Transferir');
 
@@ -110,6 +111,7 @@ describe('NewTransferComponent', () => {
     expect(text).toContain('Transferir $ 1.500,50');
   });
 
+  // AC-005-07
   it('confirm() posts the normalized request once, shows a snackbar and navigates to the status screen', () => {
     fillForm();
 
@@ -125,15 +127,87 @@ describe('NewTransferComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/transfers', 'transfer-1']);
   });
 
-  it('confirm() ignores a second call while a request is in flight (no double submit)', () => {
+  // AC-005-07
+  it('confirm() never sends a second POST: not while in flight, nor after success before navigation resolves', fakeAsync(() => {
+    const response$ = new Subject<HttpResponse<CreateTransferResponse>>();
+    create.and.returnValue(response$);
+    // Navigation stays pending, like a lazy chunk that is still loading.
+    navigate.and.returnValue(new Promise<boolean>(() => {}));
     fillForm();
-    component.submitting.set(true);
+
+    component.confirm();
+    component.confirm();
+    expect(create).toHaveBeenCalledTimes(1);
+
+    response$.next(new HttpResponse<CreateTransferResponse>({ status: 202, body: { id: 'transfer-1', status: 'PENDING' } }));
+    response$.complete();
+    fixture.detectChanges();
+    component.confirm();
+
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith(['/transfers', 'transfer-1']);
+    expect(component.submitting()).toBeTrue();
+  }));
+
+  // AC-005-07
+  it('the confirm button is disabled while the request is in flight and after success', () => {
+    const response$ = new Subject<HttpResponse<CreateTransferResponse>>();
+    create.and.returnValue(response$);
+    navigate.and.returnValue(new Promise<boolean>(() => {}));
+    fillForm();
+
+    component.confirm();
+    fixture.detectChanges();
+    const confirmButton = () => fixture.debugElement.queryAll(By.css('.hb-confirmation .hb-step-actions button'))[1].nativeElement as HTMLButtonElement;
+    expect(confirmButton().disabled).toBeTrue();
+
+    response$.next(new HttpResponse<CreateTransferResponse>({ status: 202, body: { id: 'transfer-1', status: 'PENDING' } }));
+    fixture.detectChanges();
+    expect(confirmButton().disabled).toBeTrue();
+  });
+
+  // AC-005-07
+  it('a 503 on the POST says the outcome is unknown, links to /transfers and re-enables the button', () => {
+    create.and.returnValue(throwError(() => new HttpErrorResponse({ status: 503 })));
+    fillForm();
+
+    component.confirm();
+    fixture.detectChanges();
+
+    expect(component.submitting()).toBeFalse();
+    expect(component.generalError()).toContain('No pudimos confirmar si la transferencia se envió');
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a[href="/transfers"]');
+    expect(link).not.toBeNull();
+  });
+
+  it('a network failure (status 0) is also treated as an unknown outcome', () => {
+    create.and.returnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    fillForm();
 
     component.confirm();
 
-    expect(create).not.toHaveBeenCalled();
+    expect(component.ambiguousSubmit()).toBeTrue();
   });
 
+  // AC-005-07
+  it('step 1: pressing Continuar sends nothing; only the confirm on step 2 POSTs', () => {
+    fillForm();
+    const next = fixture.debugElement.query(By.css('.hb-step-actions button[matStepperNext]')).nativeElement as HTMLButtonElement;
+
+    next.click();
+    fixture.detectChanges();
+
+    expect(create).not.toHaveBeenCalled();
+    const stepperCmp = fixture.debugElement.query(By.directive(MatStepper)).componentInstance as MatStepper;
+    expect(stepperCmp.selectedIndex).toBe(1);
+
+    const confirmButton = fixture.debugElement.queryAll(By.css('.hb-confirmation .hb-step-actions button'))[1].nativeElement as HTMLButtonElement;
+    confirmButton.click();
+
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  // AC-005-07
   it('confirm() with an invalid form never fails silently', () => {
     component.confirm();
 
@@ -160,6 +234,7 @@ describe('NewTransferComponent', () => {
       return component.form.controls.destinationAccountNumber;
     }
 
+    // AC-005-05
     it('rejects a destination equal to the source on the client', () => {
       fillForm();
       destinationControl().setValue(SOURCE.accountNumber);
@@ -184,6 +259,7 @@ describe('NewTransferComponent', () => {
       expect((fixture.nativeElement as HTMLElement).textContent).toContain('La cuenta destino no puede ser la misma que la de origen.');
     });
 
+    // AC-005-05
     it('404 destination: flags the field, shows a visible alert and returns to step 1 with the field usable', fakeAsync(() => {
       create.and.returnValue(throwError(() => problem(404, 'DESTINATION_NOT_FOUND')));
       fillForm();
@@ -200,6 +276,7 @@ describe('NewTransferComponent', () => {
       expect(component.submitting()).toBeFalse();
     }));
 
+    // AC-005-05
     it('server SAME_ACCOUNT is surfaced on the destination field', fakeAsync(() => {
       create.and.returnValue(throwError(() => problem(422, 'SAME_ACCOUNT')));
       fillForm();
@@ -211,6 +288,25 @@ describe('NewTransferComponent', () => {
 
       expect(destinationControl().errors?.['server']).toContain('no pueden ser la misma');
       expect(stepper().selectedIndex).toBe(0);
+    }));
+
+    // AC-005-05
+    it('a backend error on the amount is shown in Spanish and focuses the amount field', fakeAsync(() => {
+      const body = { type: 'about:blank', title: 'x', status: 400, detail: 'x', errorCode: 'VALIDATION_ERROR', errors: [{ field: 'amount', message: 'must be greater than 0' }] } as ProblemDetail;
+      create.and.returnValue(throwError(() => new HttpErrorResponse({ status: 400, error: body })));
+      fillForm();
+      goToConfirmation();
+      tick(1000);
+
+      component.confirm();
+      fixture.detectChanges();
+      tick(1000);
+      fixture.detectChanges();
+
+      expect(component.form.controls.amount.errors?.['server']).not.toContain('must be');
+      expect(component.form.controls.amount.errors?.['server']).toContain('monto');
+      const input = fixture.debugElement.query(By.css('input[formControlName="amount"]')).nativeElement as HTMLInputElement;
+      expect(document.activeElement).toBe(input);
     }));
 
     it('server error clears as soon as the destination value is edited', fakeAsync(() => {
@@ -242,6 +338,7 @@ describe('NewTransferComponent', () => {
       expect(alert?.textContent).toContain('Ocurrió un error inesperado');
     }));
 
+    // AC-005-09
     it('after a 404 destination, focuses the destination field once step 1 is visible and explains why in step 1', fakeAsync(() => {
       create.and.returnValue(throwError(() => problem(404, 'DESTINATION_NOT_FOUND')));
       fillForm();
@@ -262,6 +359,7 @@ describe('NewTransferComponent', () => {
       expect(fieldError?.textContent).toContain('No encontramos la cuenta de destino.');
     }));
 
+    // AC-005-09
     it('after ACCOUNT_NOT_FOUND on the source, focuses the source select', fakeAsync(() => {
       create.and.returnValue(throwError(() => problem(404, 'ACCOUNT_NOT_FOUND')));
       fillForm();
@@ -293,6 +391,7 @@ describe('NewTransferComponent', () => {
       expect((fixture.nativeElement as HTMLElement).querySelector('.hb-transfer-form [role="alert"]')).toBeNull();
     }));
 
+    // AC-005-09
     it('moving to the confirmation step focuses its heading', fakeAsync(() => {
       fillForm();
       goToConfirmation();

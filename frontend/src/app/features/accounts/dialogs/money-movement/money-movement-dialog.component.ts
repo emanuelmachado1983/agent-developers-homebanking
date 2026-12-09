@@ -8,7 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AccountResponse, LedgerEntryResponse, ProblemDetail } from '../../../../core/api/models';
-import { messageForProblemDetail } from '../../../../core/errors/error-messages';
+import { messageForFieldError, messageForProblemDetail } from '../../../../core/errors/error-messages';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { amountFormatValidator, amountGreaterThanZeroValidator, amountMaxValidator, normalizeAmount } from '../../../../shared/validators/amount.validator';
 import { AccountsService } from '../../services/accounts.service';
@@ -88,6 +88,7 @@ export class MoneyMovementDialogComponent {
 
     this.generalError.set(null);
     this.submitting.set(true);
+    this.dialogRef.disableClose = true;
 
     const request = {
       amount: normalizedAmount,
@@ -102,19 +103,26 @@ export class MoneyMovementDialogComponent {
     call.subscribe({
       next: (entry) => {
         this.submitting.set(false);
+        this.dialogRef.disableClose = false;
         this.dialogRef.close(entry);
       },
       error: (error: HttpErrorResponse) => {
         this.submitting.set(false);
+        this.dialogRef.disableClose = false;
         const problem = error.error as ProblemDetail | undefined;
         if (problem?.errors?.length) {
+          let mapped = false;
           for (const fieldError of problem.errors) {
             const control = this.form.get(fieldError.field);
             if (control) {
-              control.setErrors({ ...control.errors, server: fieldError.message });
+              control.setErrors({ ...control.errors, server: messageForFieldError(fieldError.field) });
+              control.markAsTouched();
+              mapped = true;
             }
           }
-          return;
+          if (mapped) {
+            return;
+          }
         }
         this.generalError.set(messageForProblemDetail(problem));
       }

@@ -25,6 +25,7 @@ describe('AuthService', () => {
     sessionStorage.clear();
   });
 
+  // AC-005-01
   it('register posts to /auth/register with the request body', () => {
     const response: RegisterResponse = {
       id: '1',
@@ -42,6 +43,7 @@ describe('AuthService', () => {
     req.flush(response, { status: 201, statusText: 'Created' });
   });
 
+  // AC-005-01
   it('login stores the access token in the session on success', () => {
     const response: LoginResponse = { accessToken: 'jwt-token', tokenType: 'Bearer', expiresIn: 900 };
 
@@ -72,6 +74,7 @@ describe('AuthService', () => {
     expect(session.currentUser()).toEqual(user);
   });
 
+  // AC-005-02
   it('logout clears the session', () => {
     session.setSession('token');
 

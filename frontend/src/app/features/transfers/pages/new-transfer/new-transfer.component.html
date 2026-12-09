@@ -87,10 +87,12 @@
 
           <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
             <mat-label>Monto</mat-label>
-            <input matInput type="text" inputmode="decimal" formControlName="amount" required placeholder="0,00" />
+            <input matInput type="text" inputmode="decimal" formControlName="amount" required placeholder="0,00" #amountInput />
             @if (form.get('amount')?.invalid && form.get('amount')?.touched) {
               <mat-error>
-                @if (form.get('amount')?.errors?.['required']) {
+                @if (form.get('amount')?.errors?.['server']) {
+                  {{ form.get('amount')?.errors?.['server'] }}
+                } @else if (form.get('amount')?.errors?.['required']) {
                   Ingresá el monto.
                 } @else if (form.get('amount')?.errors?.['amountFormat']) {
                   Usá como máximo 2 decimales.
@@ -109,7 +111,10 @@
 
           <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
             <mat-label>Descripción (opcional)</mat-label>
-            <input matInput type="text" formControlName="description" maxlength="140" />
+            <input matInput type="text" formControlName="description" maxlength="140" #descriptionInput />
+            @if (form.get('description')?.errors?.['server']) {
+              <mat-error>{{ form.get('description')?.errors?.['server'] }}</mat-error>
+            }
           </mat-form-field>
 
           <div class="hb-step-actions">
@@ -143,6 +148,9 @@
 
           @if (generalError()) {
             <p class="hb-form-error" role="alert">{{ generalError() }}</p>
+          }
+          @if (ambiguousSubmit()) {
+            <p><a routerLink="/transfers">Ver mis transferencias</a></p>
           }
 
           <div class="hb-step-actions">

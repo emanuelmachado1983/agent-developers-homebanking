@@ -25,6 +25,7 @@ describe('AccountsService', () => {
 
   afterEach(() => httpMock.verify());
 
+  // AC-005-06
   it('list() calls GET /accounts', () => {
     service.list().subscribe((accounts) => expect(accounts).toEqual([account]));
 
@@ -33,6 +34,14 @@ describe('AccountsService', () => {
     req.flush([account]);
   });
 
+  // AC-005-06
+  it('encodes the account number in the path', () => {
+    service.get('a/b ?').subscribe();
+
+    httpMock.expectOne(`${environment.apiUrl}/accounts/a%2Fb%20%3F`).flush({});
+  });
+
+  // AC-005-06
   it('get() calls GET /accounts/{number}', () => {
     service.get('0000000001').subscribe((result) => expect(result).toEqual(account));
 
@@ -41,6 +50,7 @@ describe('AccountsService', () => {
     req.flush(account);
   });
 
+  // AC-005-03
   it('open() posts {type, currency}', () => {
     service.open({ type: 'CAJA_AHORRO', currency: 'ARS' }).subscribe((result) => expect(result).toEqual(account));
 
@@ -50,6 +60,7 @@ describe('AccountsService', () => {
     req.flush(account, { status: 201, statusText: 'Created' });
   });
 
+  // AC-005-06
   it('entries() calls GET /accounts/{number}/entries with page and size params', () => {
     const page: Page<LedgerEntryResponse> = { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 };
 
@@ -63,6 +74,7 @@ describe('AccountsService', () => {
     req.flush(page);
   });
 
+  // AC-005-03
   it('deposit() posts {amount, description} to /deposits', () => {
     const entry: LedgerEntryResponse = {
       id: '1',
@@ -82,6 +94,7 @@ describe('AccountsService', () => {
     req.flush(entry, { status: 201, statusText: 'Created' });
   });
 
+  // AC-005-03
   it('withdraw() posts {amount, description} to /withdrawals', () => {
     const entry: LedgerEntryResponse = {
       id: '2',

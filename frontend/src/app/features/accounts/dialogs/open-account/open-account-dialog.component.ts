@@ -48,14 +48,17 @@ export class OpenAccountDialogComponent {
 
     this.generalError.set(null);
     this.submitting.set(true);
+    this.dialogRef.disableClose = true;
 
     this.accountsService.open(this.form.getRawValue()).subscribe({
       next: (account) => {
         this.submitting.set(false);
+        this.dialogRef.disableClose = false;
         this.dialogRef.close(account);
       },
       error: (error: HttpErrorResponse) => {
         this.submitting.set(false);
+        this.dialogRef.disableClose = false;
         const problem = error.error as ProblemDetail | undefined;
         this.generalError.set(messageForProblemDetail(problem));
       }

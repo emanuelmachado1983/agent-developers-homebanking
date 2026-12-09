@@ -1,10 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -16,7 +16,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 import { AccountResponse, ProblemDetail } from '../../../../core/api/models';
-import { messageForProblemDetail } from '../../../../core/errors/error-messages';
+import { isAmbiguousFailure, messageForFieldError, messageForProblemDetail } from '../../../../core/errors/error-messages';
 import { AccountNumberPipe } from '../../../../shared/pipes/account-number.pipe';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { amountFormatValidator, amountGreaterThanZeroValidator, amountMaxValidator, normalizeAmount } from '../../../../shared/validators/amount.validator';
@@ -29,7 +29,12 @@ const MAX_AMOUNT = 1_000_000;
 /** Max animation frames to wait for a step's content to become visible before giving up on moving focus. */
 const MAX_FOCUS_FRAMES = 60;
 
-type FocusTarget = 'confirm' | 'destination' | 'source';
+type StepOneTarget = 'amount' | 'description' | 'destination' | 'source';
+type FocusTarget = StepOneTarget | 'confirm';
+
+/** Message shown when the POST outcome is unknown (network error, 503, 504): the transfer may exist. */
+export const AMBIGUOUS_SUBMIT_MESSAGE =
+  'No pudimos confirmar si la transferencia se envió. Revisá tu lista de transferencias antes de reintentar.';
 
 /** True when the element is rendered and not hidden by the stepper (inactive steps use visibility: hidden). */
 export function isFocusableNow(element: HTMLElement): boolean {
@@ -38,6 +43,13 @@ export function isFocusableNow(element: HTMLElement): boolean {
   }
   return getComputedStyle(element).visibility !== 'hidden';
 }
+
+const FIELD_TARGETS: Record<string, StepOneTarget> = {
+  sourceAccountNumber: 'source',
+  destinationAccountNumber: 'destination',
+  amount: 'amount',
+  description: 'description'
+};
 
 /** Destination must differ from the source account (client-side twin of the backend SAME_ACCOUNT rule). */
 function differentFromSourceValidator(): ValidatorFn {
@@ -53,6 +65,7 @@ function differentFromSourceValidator(): ValidatorFn {
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,
@@ -74,12 +87,17 @@ export class NewTransferComponent {
   private readonly transfersService = inject(TransfersService);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly injector = inject(Injector);
   private readonly money = new MoneyPipe();
 
   readonly accounts = signal<AccountResponse[]>([]);
   readonly loadingAccounts = signal(true);
   readonly loadError = signal<string | null>(null);
   readonly submitting = signal(false);
+  /** Set once the POST was accepted: the button stays disabled until navigation, never re-enabled (no double submit). */
+  private submitted = false;
+  /** True when the outcome of the POST is unknown, so the user is pointed to the transfers list. */
+  readonly ambiguousSubmit = signal(false);
   readonly generalError = signal<string | null>(null);
   readonly isCompact = toSignal(
     inject(BreakpointObserver).observe('(max-width: 480px)').pipe(map((state) => state.matches)),
@@ -91,6 +109,8 @@ export class NewTransferComponent {
 
   private readonly stepper = viewChild<MatStepper>('stepper');
   private readonly destinationInput = viewChild<ElementRef<HTMLInputElement>>('destinationInput');
+  private readonly amountInput = viewChild<ElementRef<HTMLInputElement>>('amountInput');
+  private readonly descriptionInput = viewChild<ElementRef<HTMLInputElement>>('descriptionInput');
   private readonly sourceSelect = viewChild<MatSelect>('sourceSelect');
   private readonly confirmHeading = viewChild<ElementRef<HTMLElement>>('confirmHeading');
   private pendingFocus: FocusTarget | null = null;
@@ -182,7 +202,8 @@ export class NewTransferComponent {
   /** Stepper `animationDone`: the selected step's content is now visible, so focus can move into it. */
   onAnimationDone(): void {
     if (this.pendingFocus) {
-      this.focusPendingTarget();
+      // Never focus synchronously inside the animation callback (NG0100 on mat-focused): wait for the render.
+      afterNextRender(() => this.focusPendingTarget(), { injector: this.injector });
     }
   }
 
@@ -242,6 +263,10 @@ export class NewTransferComponent {
         return this.confirmHeading()?.nativeElement;
       case 'destination':
         return this.destinationInput()?.nativeElement;
+      case 'amount':
+        return this.amountInput()?.nativeElement;
+      case 'description':
+        return this.descriptionInput()?.nativeElement;
       case 'source':
         return this.sourceSelect()?._elementRef.nativeElement as HTMLElement | undefined;
     }
@@ -255,7 +280,7 @@ export class NewTransferComponent {
   }
 
   confirm(): void {
-    if (this.submitting()) {
+    if (this.submitting() || this.submitted) {
       return;
     }
 
@@ -267,6 +292,7 @@ export class NewTransferComponent {
     }
 
     this.generalError.set(null);
+    this.ambiguousSubmit.set(false);
     this.submitting.set(true);
 
     const { sourceAccountNumber, destinationAccountNumber, description } = this.form.getRawValue();
@@ -278,17 +304,25 @@ export class NewTransferComponent {
       description: description || undefined
     }).subscribe({
       next: (response) => {
-        this.submitting.set(false);
         const body = response.body;
         if (body) {
+          // Stay disabled: the status screen is a lazy chunk and a second POST would move money twice.
+          this.submitted = true;
           this.snackBar.open('Transferencia enviada', 'Cerrar', { duration: 4000, politeness: 'polite' });
           this.router.navigate(['/transfers', body.id]);
         } else {
-          this.generalError.set('No pudimos confirmar el envío de la transferencia. Revisá tu lista de transferencias.');
+          this.submitting.set(false);
+          this.ambiguousSubmit.set(true);
+          this.generalError.set(AMBIGUOUS_SUBMIT_MESSAGE);
         }
       },
       error: (error: HttpErrorResponse) => {
         this.submitting.set(false);
+        if (isAmbiguousFailure(error.status)) {
+          this.ambiguousSubmit.set(true);
+          this.generalError.set(AMBIGUOUS_SUBMIT_MESSAGE);
+          return;
+        }
         const problem = error.error as ProblemDetail | undefined;
         this.applyServerError(problem);
       }
@@ -296,15 +330,16 @@ export class NewTransferComponent {
   }
 
   private applyServerError(problem: ProblemDetail | undefined): void {
-    let goBackTo: 'destination' | 'source' | null = null;
+    let goBackTo: StepOneTarget | null = null;
 
     if (problem?.errors?.length) {
       for (const fieldError of problem.errors) {
         const control = this.form.get(fieldError.field);
         if (control) {
-          control.setErrors({ ...control.errors, server: fieldError.message });
+          // Backend text may be English Bean Validation: show our own Spanish message per field.
+          control.setErrors({ ...control.errors, server: messageForFieldError(fieldError.field) });
           control.markAsTouched();
-          goBackTo = fieldError.field === 'destinationAccountNumber' || goBackTo === 'destination' ? 'destination' : 'source';
+          goBackTo ??= FIELD_TARGETS[fieldError.field] ?? 'source';
         }
       }
       if (goBackTo) {
@@ -331,7 +366,7 @@ export class NewTransferComponent {
   }
 
   /** Marks the field with the server message and goes back to step 1 so the user can fix it. */
-  private flagControl(name: 'sourceAccountNumber' | 'destinationAccountNumber', message: string, target: 'destination' | 'source'): void {
+  private flagControl(name: 'sourceAccountNumber' | 'destinationAccountNumber', message: string, target: StepOneTarget): void {
     const control = this.form.controls[name];
     control.setErrors({ ...control.errors, server: message });
     control.markAsTouched();
@@ -343,7 +378,7 @@ export class NewTransferComponent {
    * Goes back to step 1 and, once its content is visible (after the stepper animation), shows why in a
    * role="alert" region and moves keyboard focus to the field that has to be fixed.
    */
-  private returnToStepOne(target: 'destination' | 'source', reason: string): void {
+  private returnToStepOne(target: StepOneTarget, reason: string): void {
     this.pendingReturnReason = reason;
     this.scheduleFocus(target);
     this.stepper()?.previous();

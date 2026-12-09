@@ -10,7 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ProblemDetail } from '../../../../core/api/models';
-import { messageForProblemDetail } from '../../../../core/errors/error-messages';
+import { messageForFieldError, messageForProblemDetail } from '../../../../core/errors/error-messages';
 
 @Component({
   selector: 'app-register',
@@ -75,25 +75,39 @@ export class RegisterComponent {
     const problem = error.error as ProblemDetail | undefined;
 
     if (problem?.errors?.length) {
+      let mapped = false;
       for (const fieldError of problem.errors) {
         const control = this.form.get(fieldError.field);
         if (control) {
-          control.setErrors({ ...control.errors, server: fieldError.message });
+          // Backend text may be English Bean Validation: show our own Spanish message per field.
+          control.setErrors({ ...control.errors, server: messageForFieldError(fieldError.field) });
+          control.markAsTouched();
+          mapped = true;
         }
       }
+      if (mapped) {
+        return;
+      }
+      this.generalError.set(messageForProblemDetail(problem));
       return;
     }
 
     if (problem?.errorCode === 'EMAIL_ALREADY_EXISTS') {
-      this.form.get('email')?.setErrors({ server: messageForProblemDetail(problem) });
+      this.setServerError('email', messageForProblemDetail(problem));
       return;
     }
 
     if (problem?.errorCode === 'DNI_ALREADY_EXISTS') {
-      this.form.get('dni')?.setErrors({ server: messageForProblemDetail(problem) });
+      this.setServerError('dni', messageForProblemDetail(problem));
       return;
     }
 
     this.generalError.set(messageForProblemDetail(problem));
+  }
+
+  private setServerError(field: 'email' | 'dni', message: string): void {
+    const control = this.form.controls[field];
+    control.setErrors({ server: message });
+    control.markAsTouched();
   }
 }

@@ -52,6 +52,7 @@ describe('SessionService', () => {
     expect(freshService.currentUser()).toEqual(user);
   });
 
+  // AC-005-02
   it('clear removes the token and the user from memory and sessionStorage', () => {
     service.setSession('token-123', user);
 

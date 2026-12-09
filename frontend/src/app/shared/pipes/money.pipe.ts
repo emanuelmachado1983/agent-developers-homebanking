@@ -17,13 +17,13 @@ export class MoneyPipe implements PipeTransform {
     if (amount == null || amount === '') {
       return '';
     }
-    const numeric = Number(amount);
-    if (Number.isNaN(numeric)) {
+    if (!/^-?\d+(\.\d+)?$/.test(amount)) {
       return amount;
     }
-    const formatted = this.formatter.format(numeric);
+    // Display only. The installed TS lib types Intl.NumberFormat.format as number-only, so we keep Number().
+    const formatted = this.formatter.format(Number(amount));
     const symbol = currency === 'USD' ? 'US$' : '$';
-    // Non-breaking space: the symbol must never wrap away from the number.
+    // Non-breaking space (U+00A0): the symbol must never wrap away from the number.
     return `${symbol} ${formatted}`;
   }
 }

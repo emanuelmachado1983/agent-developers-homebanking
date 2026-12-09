@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -40,29 +41,63 @@ export class TransferStatusComponent implements OnInit {
   readonly transfer = signal<TransferResponse | null>(null);
   readonly state = signal<ViewState>('loading');
   readonly errorMessage = signal<string | null>(null);
+  /** True while the status is being polled (drives the spinner). */
+  readonly polling = signal(false);
+  /** Non-blocking error shown when polling fails after a transfer was already loaded. */
+  readonly pollError = signal<string | null>(null);
 
-  get isFinal(): boolean {
+  readonly isFinal = computed(() => {
     const transfer = this.transfer();
     return !!transfer && (TRANSFER_FINAL_STATES as readonly string[]).includes(transfer.status);
-  }
+  });
+
+  /** Polling ended (30 s) and the transfer is still PENDING / DEBITED / COMPENSATING. */
+  readonly timedOut = computed(
+    () => this.state() === 'loaded' && !this.polling() && !this.isFinal() && !this.pollError()
+  );
+
+  private subscription: Subscription | null = null;
 
   get failureMessage(): string {
     return messageForTransferFailureReason(this.transfer()?.failureReason);
   }
 
   ngOnInit(): void {
-    const subscription = this.transfersService.pollUntilFinal(this.transferId).subscribe({
+    this.destroyRef.onDestroy(() => this.stopPolling());
+    this.startPolling();
+  }
+
+  /** (Re)starts the polling; keeps an already loaded transfer on screen while it runs. */
+  startPolling(): void {
+    this.stopPolling();
+    if (!this.transfer()) {
+      this.state.set('loading');
+    }
+    this.pollError.set(null);
+    this.polling.set(true);
+
+    this.subscription = this.transfersService.pollUntilFinal(this.transferId).subscribe({
       next: (transfer) => {
         this.transfer.set(transfer);
         this.state.set('loaded');
       },
       error: (error: HttpErrorResponse) => {
+        this.polling.set(false);
         const problem = error.error as ProblemDetail | undefined;
-        this.errorMessage.set(messageForProblemDetail(problem));
-        this.state.set('error');
-      }
+        const message = messageForProblemDetail(problem);
+        if (this.transfer()) {
+          this.pollError.set(message);
+        } else {
+          this.errorMessage.set(message);
+          this.state.set('error');
+        }
+      },
+      complete: () => this.polling.set(false)
     });
+  }
 
-    this.destroyRef.onDestroy(() => subscription.unsubscribe());
+  private stopPolling(): void {
+    this.subscription?.unsubscribe();
+    this.subscription = null;
   }
 }

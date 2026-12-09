@@ -58,3 +58,13 @@ h1 {
   flex-wrap: wrap;
   margin-top: 16px;
 }
+
+.hb-warning {
+  color: var(--hb-warning-color, #8a5300);
+  margin: 8px 0;
+}
+
+.hb-warning a {
+  color: inherit;
+  font-weight: 500;
+}

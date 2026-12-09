@@ -45,3 +45,29 @@ export function messageForTransferFailureReason(reason: string | null | undefine
   }
   return ERROR_MESSAGES[reason] ?? `La transferencia no se pudo completar (${reason}).`;
 }
+
+/**
+ * Spanish per-field messages for backend `errors[]` entries. The backend text (Bean Validation, possibly
+ * English) is never shown raw: we map by field name and fall back to a generic message.
+ */
+const FIELD_ERROR_MESSAGES: Record<string, string> = {
+  email: 'Ingresá un email válido.',
+  fullName: 'Ingresá tu nombre completo (2 a 100 caracteres).',
+  dni: 'Ingresá un DNI válido (7 u 8 números).',
+  password: 'Debe tener entre 8 y 72 caracteres, con al menos una letra y un número.',
+  amount: 'Ingresá un monto válido, mayor a 0 y con hasta 2 decimales.',
+  description: 'La descripción no es válida (máximo 140 caracteres).',
+  sourceAccountNumber: 'Elegí una cuenta de origen válida.',
+  destinationAccountNumber: 'Ingresá un número de cuenta de destino válido (10 dígitos).'
+};
+
+export const DEFAULT_FIELD_MESSAGE = 'Revisá este campo.';
+
+export function messageForFieldError(field: string): string {
+  return FIELD_ERROR_MESSAGES[field] ?? DEFAULT_FIELD_MESSAGE;
+}
+
+/** True when the status means the request may or may not have reached the backend (network down, 503, 504). */
+export function isAmbiguousFailure(status: number): boolean {
+  return status === 0 || status === 503 || status === 504;
+}

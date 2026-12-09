@@ -26,12 +26,14 @@ describe('authGuard', () => {
     );
   }
 
+  // AC-005-02
   it('allows navigation when the user is authenticated', () => {
     session.setSession('token');
 
     expect(runGuard()).toBe(true);
   });
 
+  // AC-005-02
   it('redirects to /login when there is no session', () => {
     const result = runGuard();
 
