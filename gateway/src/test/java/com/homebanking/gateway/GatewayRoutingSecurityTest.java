@@ -254,6 +254,58 @@ class GatewayRoutingSecurityTest {
         }
     }
 
+    // AC-002-02, D-002-03
+    @Test
+    void protectedRoute_withBlankSub_returns401() throws Exception {
+        for (String sub : List.of("", " ", "   ")) {
+            assertUnauthorizedAndBackendUntouched(
+                    send("GET", "/api/accounts", null, "Authorization", bearer(TestTokens.validFor(sub))));
+        }
+    }
+
+    // AC-002-02
+    @Test
+    void protectedRoute_withGarbageTokenStrings_returns401() throws Exception {
+        for (String garbage : List.of("garbage", "a.b.c", "a.b", "....", "eyJhbGciOiJIUzI1NiJ9.e30.", "%%%.%%%.%%%",
+                "x".repeat(5000))) {
+            assertUnauthorizedAndBackendUntouched(send("GET", "/api/accounts", null, "Authorization", bearer(garbage)));
+        }
+    }
+
+    // AC-002-02
+    @Test
+    void protectedRoute_withValidJwtButNonBearerScheme_returns401() throws Exception {
+        String t = TestTokens.valid();
+        assertUnauthorizedAndBackendUntouched(send("GET", "/api/accounts", null, "Authorization", "Token " + t));
+        assertUnauthorizedAndBackendUntouched(send("GET", "/api/accounts", null, "Authorization", "Basic " + t));
+        assertUnauthorizedAndBackendUntouched(send("GET", "/api/accounts", null, "Authorization", t));
+    }
+
+    // AC-002-07, AC-002-06
+    @Test
+    void corsActualRequest_withValidToken_getsCorrelationIdAndExposedHeaders() throws Exception {
+        String id = UUID.randomUUID().toString();
+        var r = send("POST", "/api/accounts", "{}", "Origin", ORIGIN, "Authorization", bearer(TestTokens.valid()),
+                "Content-Type", "application/json", "X-Correlation-Id", id);
+
+        assertThat(r.statusCode()).isEqualTo(201);
+        assertThat(r.headers().firstValue("Access-Control-Allow-Origin")).hasValue(ORIGIN);
+        assertThat(r.headers().firstValue("Access-Control-Expose-Headers").orElse("").toLowerCase())
+                .contains("location", "x-correlation-id");
+        assertThat(r.headers().allValues("X-Correlation-Id")).containsExactly(id);
+        assertThat(r.headers().firstValue("Location")).isPresent();
+        assertThat(ACCOUNTS.requests().getFirst().header("X-Correlation-Id")).containsExactly(id);
+        assertThat(ACCOUNTS.requests().getFirst().header("X-User-Id")).containsExactly(TestTokens.USER);
+    }
+
+    // AC-002-07
+    @Test
+    void corsActualRequest_fromFrontendOrigin_withoutToken_is401WithCorsHeaders() throws Exception {
+        var r = send("GET", "/api/accounts", null, "Origin", ORIGIN);
+        assertThat(r.statusCode()).isEqualTo(401);
+        assertThat(r.headers().firstValue("Access-Control-Allow-Origin")).hasValue(ORIGIN);
+    }
+
     // AC-002-02
     @Test
     void unauthorizedResponse_doesNotLeakTokenOrSecretOrStackTrace(CapturedOutput output) throws Exception {
