@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "playwright": {
-      "command": "npx",
+      "command": "npx.cmd",
       "args": ["@playwright/mcp@latest", "--output-dir", ".playwright-mcp"]
     }
   }
