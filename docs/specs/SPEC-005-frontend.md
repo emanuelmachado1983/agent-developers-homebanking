@@ -5,7 +5,7 @@ Depends on: SPEC-001 to 004 (talks only to the gateway). Folder `frontend/`. Dev
 
 ## Stack
 Angular latest stable, standalone components, signals, new control flow (`@if`, `@for`), reactive forms,
-Angular Material, `HttpClient` with functional interceptors. Gateway URL from `environment.ts` (`http://localhost:8080`).
+Angular Material, `HttpClient` with functional interceptors. Gateway URL from `environment.ts` (`http://localhost:8088`).
 Created with the Angular CLI (routing, SCSS) inside the existing `frontend/` folder, keeping `frontend/CLAUDE.md`.
 If `ng new` refuses a non-empty folder, generate it in a temporary folder and move the files in.
 

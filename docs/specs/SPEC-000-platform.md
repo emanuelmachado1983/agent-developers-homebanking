@@ -13,7 +13,7 @@ homebanking/
 ├── services/users-service/      empty Spring Boot app (port 8081)
 ├── services/accounts-service/   empty Spring Boot app (port 8082)
 ├── services/transfers-service/  empty Spring Boot app (port 8083)
-└── gateway/                     empty Spring Cloud Gateway Server WebFlux app (port 8080)
+└── gateway/                     empty Spring Cloud Gateway Server WebFlux app (port 8088)
 ```
 - Maven wrapper (`mvnw`, `mvnw.cmd`, `.mvn/`) at the root.
 - The module folders already exist with a `CLAUDE.md` inside: create the modules in those folders and keep those files.

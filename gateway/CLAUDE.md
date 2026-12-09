@@ -1,6 +1,6 @@
 # gateway
 
-Spec: `docs/specs/SPEC-002-gateway.md`. Port 8080. Spring Cloud Gateway Server **WebFlux** (reactive: no blocking calls,
+Spec: `docs/specs/SPEC-002-gateway.md`. Port 8088. Spring Cloud Gateway Server **WebFlux** (reactive: no blocking calls,
 no servlet APIs, no `@RestControllerAdvice` from Spring MVC).
 
 ## What makes this module critical

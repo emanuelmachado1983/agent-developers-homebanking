@@ -1,6 +1,6 @@
 # SPEC-002 – gateway
 
-Depends on: SPEC-000 (and SPEC-001 to test end to end). Port 8080. Spring Cloud Gateway Server WebFlux.
+Depends on: SPEC-000 (and SPEC-001 to test end to end). Port 8088. Spring Cloud Gateway Server WebFlux.
 
 ## Routes
 | Path | Target |
