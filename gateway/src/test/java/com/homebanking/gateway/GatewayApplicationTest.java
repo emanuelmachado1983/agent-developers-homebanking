@@ -32,10 +32,10 @@ class GatewayApplicationTest {
         assertThat(response.body().replace(" ", "")).contains("\"status\":\"UP\"");
     }
 
-    // SPEC-000 §1: gateway on port 8080
+    // SPEC-002 / SPEC-000: gateway on port 8088
     @Test
-    void applicationYml_usesPort8080() throws Exception {
+    void applicationYml_usesPort8088() throws Exception {
         var yml = new YamlPropertySourceLoader().load("application", new ClassPathResource("application.yml")).getFirst();
-        assertThat(String.valueOf(yml.getProperty("server.port"))).isEqualTo("8080");
+        assertThat(String.valueOf(yml.getProperty("server.port"))).isEqualTo("8088");
     }
 }
