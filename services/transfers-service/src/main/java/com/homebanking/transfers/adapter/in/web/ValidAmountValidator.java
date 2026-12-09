@@ -11,9 +11,9 @@ class ValidAmountValidator implements ConstraintValidator<ValidAmount, String> {
             AmountParser.parse(value);
             return true;
         } catch (RequestValidationException e) {
+            // The messages are fixed texts of AmountParser/Money (no braces, no EL), so they are safe as templates.
             context.disableDefaultConstraintViolation();
-            context.buildConstraintViolationWithTemplate(e.getMessage().replace("\\", "\\\\").replace("{", "\{")
-                    .replace("}", "\}").replace("$", "\$")).addConstraintViolation();
+            context.buildConstraintViolationWithTemplate(e.getMessage()).addConstraintViolation();
             return false;
         }
     }
