@@ -40,7 +40,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @EmbeddedKafka(partitions = 3,
-        topics = {"users.events", "accounts.commands", "accounts.events", "transfers.replies", "test.replies"},
+        topics = {"users.events", "accounts.commands", "accounts.events", "transfers.replies", "other.replies"},
         brokerProperties = {"group.initial.rebalance.delay.ms=0", "offsets.topic.num.partitions=1"})
 abstract class AccountsIntegrationTestSupport {
 

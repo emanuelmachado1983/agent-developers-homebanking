@@ -86,6 +86,9 @@ class AccountsConcurrencyIntegrationTest extends AccountsIntegrationTestSupport 
     }
 
     // AC-003-13
+    // Sequential by design: all commands share one key (the account number), hence one partition and one consumer
+    // thread, so they are processed in order. This test proves the outcome (50 debited / 50 rejected); the real
+    // contention test is the mixed REST + Kafka test below.
     @Test
     void kafka_100DebitCommandsOf20WithDifferentOperationIds_onBalance1000_50Debited_50Rejected_finalZero()
             throws Exception {

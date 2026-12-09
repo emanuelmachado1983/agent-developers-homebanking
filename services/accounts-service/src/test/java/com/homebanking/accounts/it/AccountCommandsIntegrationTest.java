@@ -79,12 +79,12 @@ class AccountCommandsIntegrationTest extends AccountsIntegrationTestSupport {
     @Test
     void debit_withNullRequestedBy_skipsOwnershipCheck_andRepliesToTheReplyToTopic() throws Exception {
         Fixture f = fundedAccount("50.00");
-        KafkaTestConsumer custom = consumer("test.replies");
+        KafkaTestConsumer custom = consumer(REPLIES);
         UUID saga = UUID.randomUUID();
         UUID operation = UUID.randomUUID();
 
         sendCommand(UUID.randomUUID().toString(), "DebitAccount.v1", f.number(),
-                debitJson(operation, saga, f.number(), null, "50.00", "ARS"), "test.replies", "corr-x");
+                debitJson(operation, saga, f.number(), null, "50.00", "ARS"), REPLIES, "corr-x");
 
         ConsumerRecord<String, String> reply = awaitRecords(custom, saga.toString(), 1).getFirst();
         assertThat(KafkaTestConsumer.headers(reply).get("messageType")).isEqualTo("AccountDebited.v1");
@@ -409,6 +409,93 @@ class AccountCommandsIntegrationTest extends AccountsIntegrationTestSupport {
                 parts[1], "TRANSFER_IN"), replies, saga);
 
         assertThat(snapshot(f.number())).isEqualTo(before);
+    }
+
+    // D-003-04: a replyTo that is not in the allowlist (or is missing/blank) -> DLT, no retries, no reply, no change
+    @ParameterizedTest(name = "[{index}] replyTo=''{0}''")
+    @ValueSource(strings = {"other.replies", "accounts.events", "accounts.commands", "users.events", "", "   ",
+            "<missing>"})
+    void command_withReplyToNotAllowed_goesStraightToDlt_noReply_noChange(String replyTo) throws Exception {
+        for (boolean debit : new boolean[]{true, false}) {
+            Fixture f = fundedAccount("10.00");
+            awaitOutboxDrained();
+            BigDecimalSnapshot before = snapshot(f.number());
+            UUID saga = UUID.randomUUID();
+            KafkaTestConsumer replies = consumer(REPLIES);
+            KafkaTestConsumer other = consumer("other.replies");
+            KafkaTestConsumer dlt = consumer(COMMANDS_DLT);
+            String key = f.number();
+            String type = debit ? "DebitAccount.v1" : "CreditAccount.v1";
+            String json = debit ? debitJson(UUID.randomUUID(), saga, f.number(), f.user(), "1.00", "ARS")
+                    : creditJson(UUID.randomUUID(), saga, f.number(), "1.00", "ARS", "TRANSFER_IN");
+            boolean missing = replyTo.equals("<missing>");
+            Map<String, String> headers = KafkaTestProducer.commandEnvelope(UUID.randomUUID().toString(), type,
+                    "corr-reply", missing ? REPLIES : replyTo);
+            if (missing) {
+                headers.remove("replyTo");
+            }
+            KafkaTestProducer.send(broker, COMMANDS, key, json, headers);
+
+            ConsumerRecord<String, String> dead = dlt.awaitRecord(key, TIMEOUT);
+            DeadLetterAssertions.assertReachedDltWithoutRetries(broker, COMMANDS, key, dead);
+            awaitProcessedUpTo(replies, key);
+            assertThat(replies.withKey(saga.toString())).as("no reply").isEmpty();
+            assertThat(other.drainToEnd()).as("nothing sent to the forbidden topic")
+                    .noneMatch(r -> saga.toString().equals(r.key()));
+            assertThat(snapshot(f.number())).isEqualTo(before);
+        }
+    }
+
+    // D-003-05 / D-003-06: commands invalid for their direction -> DLT, no reply, no change
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {
+            "DEBIT_entryType_WITHDRAWAL", "DEBIT_entryType_DEPOSIT", "DEBIT_entryType_TRANSFER_IN",
+            "DEBIT_entryType_TRANSFER_REVERSAL", "CREDIT_entryType_DEPOSIT", "CREDIT_entryType_WITHDRAWAL",
+            "CREDIT_entryType_TRANSFER_OUT", "DEBIT_description_141_chars", "CREDIT_description_141_chars",
+            "DEBIT_operationId_used_by_credit", "CREDIT_operationId_used_by_debit"})
+    void command_invalidForTheDirection_goesStraightToDlt_noReply_noChange(String scenario) throws Exception {
+        Fixture f = fundedAccount("100.00");
+        KafkaTestConsumer replies = consumer(REPLIES);
+        UUID operation = UUID.randomUUID();
+        boolean debit = scenario.startsWith("DEBIT");
+        if (scenario.endsWith("used_by_credit")) {
+            UUID firstSaga = UUID.randomUUID();
+            sendCredit(f.number(), operation, firstSaga, f.number(), "5.00", "ARS", "TRANSFER_IN");
+            awaitRecords(replies, firstSaga.toString(), 1);
+        } else if (scenario.endsWith("used_by_debit")) {
+            UUID firstSaga = UUID.randomUUID();
+            sendDebit(f.number(), operation, firstSaga, f.number(), f.user(), "5.00", "ARS");
+            awaitRecords(replies, firstSaga.toString(), 1);
+        }
+        awaitOutboxDrained();
+        BigDecimalSnapshot before = snapshot(f.number());
+        UUID saga = UUID.randomUUID();
+        String json = debit ? debitJson(operation, saga, f.number(), f.user(), "1.00", "ARS")
+                : creditJson(operation, saga, f.number(), "1.00", "ARS", "TRANSFER_IN");
+        if (scenario.contains("_entryType_")) {
+            String type = scenario.substring(scenario.lastIndexOf("entryType_") + "entryType_".length());
+            json = json.replaceFirst("\"entryType\":\"[A-Z_]+\"", "\"entryType\":\"" + type + "\"");
+        }
+        if (scenario.contains("141_chars")) {
+            json = json.replaceFirst("\"description\":\"[^\"]*\"", "\"description\":\"" + "x".repeat(141) + "\"");
+        }
+
+        assertDeadLetteredWithoutReply(f.number(), json, replies, saga);
+
+        assertThat(snapshot(f.number())).isEqualTo(before);
+    }
+
+    // D-003-05: a description of exactly 140 characters is valid
+    @Test
+    void debit_descriptionOf140Chars_isApplied() throws Exception {
+        Fixture f = fundedAccount("10.00");
+        KafkaTestConsumer replies = consumer(REPLIES);
+        UUID saga = UUID.randomUUID();
+        String json = debitJson(UUID.randomUUID(), saga, f.number(), f.user(), "1.00", "ARS")
+                .replaceFirst("\"description\":\"[^\"]*\"", "\"description\":\"" + "x".repeat(140) + "\"");
+        sendCommand(UUID.randomUUID().toString(), "DebitAccount.v1", f.number(), json, REPLIES, "c");
+        assertThat(KafkaTestConsumer.headers(awaitRecords(replies, saga.toString(), 1).getFirst()).get("messageType"))
+                .isEqualTo("AccountDebited.v1");
     }
 
     // D-003-02: the maximum itself is valid

@@ -184,17 +184,15 @@ class AccountsRestIntegrationTest extends AccountsIntegrationTestSupport {
     void everyEndpoint_withoutOrWithInvalidUserId_returns401() throws Exception {
         Fixture f = fundedAccount("10.00");
         String base = "/api/accounts/" + f.number();
-        for (UUID none : new UUID[]{null}) {
-            assertThat(getJson("/api/accounts", none).getResponse().getStatus()).isEqualTo(401);
-            assertThat(getJson(base, none).getResponse().getStatus()).isEqualTo(401);
-            assertThat(getJson(base + "/entries", none).getResponse().getStatus()).isEqualTo(401);
-            assertThat(postJson("/api/accounts", none, "{\"type\":\"CAJA_AHORRO\",\"currency\":\"USD\"}")
-                    .getResponse().getStatus()).isEqualTo(401);
-            assertThat(postJson(base + "/deposits", none, "{\"amount\":\"1.00\"}").getResponse().getStatus())
-                    .isEqualTo(401);
-            assertThat(postJson(base + "/withdrawals", none, "{\"amount\":\"1.00\"}").getResponse().getStatus())
-                    .isEqualTo(401);
-        }
+        assertThat(getJson("/api/accounts", null).getResponse().getStatus()).isEqualTo(401);
+        assertThat(getJson(base, null).getResponse().getStatus()).isEqualTo(401);
+        assertThat(getJson(base + "/entries", null).getResponse().getStatus()).isEqualTo(401);
+        assertThat(postJson("/api/accounts", null, "{\"type\":\"CAJA_AHORRO\",\"currency\":\"USD\"}")
+                .getResponse().getStatus()).isEqualTo(401);
+        assertThat(postJson(base + "/deposits", null, "{\"amount\":\"1.00\"}").getResponse().getStatus())
+                .isEqualTo(401);
+        assertThat(postJson(base + "/withdrawals", null, "{\"amount\":\"1.00\"}").getResponse().getStatus())
+                .isEqualTo(401);
         MvcResult garbage = send(get("/api/accounts").header("X-User-Id", "not-a-uuid"), null);
         assertThat(garbage.getResponse().getStatus()).isEqualTo(401);
         assertThat(body(garbage).get("errorCode")).isEqualTo("UNAUTHORIZED");
@@ -337,7 +335,7 @@ class AccountsRestIntegrationTest extends AccountsIntegrationTestSupport {
     @ParameterizedTest(name = "[{index}] {0}")
     @ValueSource(strings = {
             "{\"amount\":\"0\"}", "{\"amount\":\"0.00\"}", "{\"amount\":\"-5.00\"}", "{\"amount\":\"-0.01\"}",
-            "{\"amount\":\"10.001\"}", "{\"amount\":\"0.005\"}", "{\"amount\":\"1000000.01\"}",
+            "{\"amount\":\"10.001\"}", "{\"amount\":\"1.500\"}", "{\"amount\":\"10.500\"}","{\"amount\":\"0.005\"}", "{\"amount\":\"1000000.01\"}",
             "{\"amount\":\"abc\"}", "{\"amount\":\"\"}", "{\"amount\":\" \"}", "{\"amount\":\"1,00\"}",
             "{\"amount\":100}", "{\"amount\":100.50}", "{\"amount\":0}", "{\"amount\":true}", "{\"amount\":null}",
             "{}", "{\"amount\":[\"10.00\"]}", "{\"amount\":{\"v\":\"10.00\"}}", "not json", ""})
@@ -360,7 +358,7 @@ class AccountsRestIntegrationTest extends AccountsIntegrationTestSupport {
         assertThat(outboxRows(f.number())).isEqualTo(outbox);
     }
 
-    // AC-003-07 (boundaries that are valid)
+    // AC-003-07 + D-003-07: REST accepts up to 2 decimals, padded to scale 2 without rounding ("10" -> "10.00")
     @ParameterizedTest(name = "[{index}] {0}")
     @ValueSource(strings = {"0.01", "10", "10.5", "1000000.00"})
     void validAmounts_areAccepted_andNormalisedToTwoDecimals(String amount) throws Exception {
