@@ -29,3 +29,7 @@ management:
 logging:
   pattern:
     correlation: "[%X{correlationId:-},%X{messageId:-}] "
+  level:
+    # No personal data in logs: the JDBC loggers of Hibernate 7 can carry bound values (owner ids, account numbers).
+    org.hibernate.orm.jdbc: "OFF"
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
