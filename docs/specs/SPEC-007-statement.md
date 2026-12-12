@@ -11,9 +11,9 @@ per currency for the period, and, for transfers, the other account and how the t
 ## Route and navigation
 - New private route `/movements`, lazy-loaded, in `features/movements/`.
 - New navigation item **"Movimientos"** (Material Symbol `receipt_long`), between "Cuentas" and "Transferencias", in the
-  side navigation and in the bottom navigation (see Q-2).
+  side navigation and in the bottom navigation (D-007-02).
 - Account detail (`/accounts/:number`) gets a link **"Ver todos los movimientos"** → `/movements?account=<number>`. Its
-  ledger stays as it is (see Q-3).
+  ledger stays as it is (D-007-03).
 
 ## Filters
 | Filter | Control | URL query param | Sent to the API as |
@@ -24,7 +24,7 @@ per currency for the period, and, for transfers, the other account and how the t
 
 - The filters live in the **URL**: reloading, sharing the link or going back keeps them. Changing a filter replaces the
   URL (no history entry per keystroke) and goes back to the first page.
-- Default when the URL has no period: **the last 30 days including today** (see Q-1).
+- Default when the URL has no period: **the last 30 days including today** (D-007-01).
 - "Limpiar filtros" resets to the default.
 - An `account` in the URL that the API answers with 404 `ACCOUNT_NOT_FOUND` → message "No encontramos esa cuenta"
   and the account filter goes back to "Todas las cuentas". Malformed URL params (bad date, unknown type, `from` > `to`)
@@ -100,11 +100,9 @@ Each movement shows:
 ## Out of scope
 Export (CSV/PDF), text search, printing, charts, infinite scroll, changes to the backend.
 
-## Open questions for the human
-- Q-1 **Default period.** Recommendation: last 30 days including today (what home banking apps usually show; the list is
-  never huge). Alternatives: the current month; or no period (everything).
-- Q-2 **Navigation.** Recommendation: a fourth item "Movimientos" between "Cuentas" and "Transferencias" (the bottom bar
-  still fits at 360 px with 4 items). Alternative: no new item, only reachable from the accounts screen.
-- Q-3 **Account detail ledger.** Recommendation: keep it (it comes from accounts-service, the source of truth, and is
-  always up to date) and add the "Ver todos los movimientos" link. Alternative: replace it with the movements list
-  filtered by that account (one list component less, but eventually consistent right after a deposit).
+## Decisions (approved by the human, 2026-12-12)
+- D-007-01 Default period when the URL has none: the last 30 days including today (local days).
+- D-007-02 "Movimientos" is a fourth navigation item, between "Cuentas" and "Transferencias", in the side navigation and
+  in the bottom bar (it must still fit at 360 px).
+- D-007-03 The account detail keeps its ledger (accounts-service, always up to date) and adds the
+  "Ver todos los movimientos" link to `/movements?account=<number>`.
