@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import {
   AccountResponse,
   MovementResponse,
@@ -350,5 +350,62 @@ describe('MovementsComponent', () => {
 
     const live = root().querySelector('p.hb-visually-hidden') as HTMLElement;
     expect(live.textContent).toContain('1 movimiento');
+  });
+
+  function typeDate(label: string, value: string): void {
+    const input = root().querySelector(`input[aria-label="${label}"]`) as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change'));
+  }
+
+  // AC-007-03, AC-007-11
+  it('typing only the start date applies the new period', async () => {
+    await open('/movements?from=2026-12-01&to=2026-12-10');
+
+    typeDate('Fecha desde', '05/12/2026');
+    await settle();
+
+    expect(TestBed.inject(Router).url).toContain('from=2026-12-05&to=2026-12-10');
+    expect(lastListQuery().from).toBe(new Date(2026, 11, 5).toISOString());
+    expect(movements.summary.calls.mostRecent().args[0].from).toBe(new Date(2026, 11, 5).toISOString());
+  });
+
+  // AC-007-03, AC-007-11
+  it('typing only the end date applies the new period', async () => {
+    await open('/movements?from=2026-12-01&to=2026-12-10');
+
+    typeDate('Fecha hasta', '08/12/2026');
+    await settle();
+
+    expect(TestBed.inject(Router).url).toContain('from=2026-12-01&to=2026-12-08');
+    expect(lastListQuery().to).toBe(new Date(2026, 11, 9).toISOString());
+    expect(movements.summary.calls.mostRecent().args[0].to).toBe(new Date(2026, 11, 9).toISOString());
+  });
+
+  // AC-007-03, AC-007-11
+  it('changing both dates applies the last valid period', async () => {
+    await open('/movements?from=2026-12-01&to=2026-12-10');
+
+    typeDate('Fecha desde', '02/12/2026');
+    await settle();
+    typeDate('Fecha hasta', '04/12/2026');
+    await settle();
+
+    expect(TestBed.inject(Router).url).toContain('from=2026-12-02&to=2026-12-04');
+    expect(lastListQuery().from).toBe(new Date(2026, 11, 2).toISOString());
+    expect(lastListQuery().to).toBe(new Date(2026, 11, 5).toISOString());
+  });
+
+  it('a response arriving after the component is destroyed does not navigate', async () => {
+    const late = new Subject<Page<MovementResponse>>();
+    movements.list.and.returnValue(late);
+    await open('/movements?account=0000000001');
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.callThrough();
+
+    harness.fixture.destroy();
+    late.error(problem(404, 'ACCOUNT_NOT_FOUND'));
+
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

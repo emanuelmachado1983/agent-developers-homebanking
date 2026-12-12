@@ -30,7 +30,7 @@
     <mat-form-field appearance="outline" class="hb-filter hb-filter--period">
       <mat-label>Período</mat-label>
       <mat-date-range-input [rangePicker]="picker" [formGroup]="range" [max]="maxDate">
-        <input matStartDate formControlName="start" placeholder="Desde" aria-label="Fecha desde" />
+        <input matStartDate formControlName="start" placeholder="Desde" aria-label="Fecha desde" (dateChange)="onRangeChange()" />
         <input matEndDate formControlName="end" placeholder="Hasta" aria-label="Fecha hasta" (dateChange)="onRangeChange()" />
       </mat-date-range-input>
       <mat-datepicker-toggle matIconSuffix [for]="picker" aria-label="Abrir calendario" />

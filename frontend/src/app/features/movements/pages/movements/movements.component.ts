@@ -191,7 +191,7 @@ export class MovementsComponent {
 
   onRangeChange(): void {
     const { start, end } = this.range.getRawValue();
-    if (start && end) {
+    if (start && end && start.getTime() <= end.getTime()) {
       this.updateFilters({ period: { from: formatDay(start), to: formatDay(end) } });
     }
   }
@@ -223,7 +223,10 @@ export class MovementsComponent {
   loadList(): void {
     this.listSub?.unsubscribe();
     this.listState.set('loading');
-    this.listSub = this.movementsService.list(this.query(), this.pageIndex(), this.pageSize()).subscribe({
+    this.listSub = this.movementsService
+      .list(this.query(), this.pageIndex(), this.pageSize())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (page) => {
         this.movements.set(page.content);
         this.totalElements.set(page.totalElements);
@@ -242,7 +245,10 @@ export class MovementsComponent {
   loadSummary(): void {
     this.summarySub?.unsubscribe();
     this.summaryState.set('loading');
-    this.summarySub = this.movementsService.summary(this.query()).subscribe({
+    this.summarySub = this.movementsService
+      .summary(this.query())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (summary) => {
         this.totals.set(summary.totals);
         this.summaryState.set('loaded');
