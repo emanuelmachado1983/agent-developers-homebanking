@@ -37,6 +37,12 @@ replayed. `auto-offset-reset: earliest` covers a first start. Do not replace lib
 record interceptor (the service would fail at startup). Replayed events of an earlier run of the whole stack create
 orphan rows (owners that no longer exist): harmless, nobody can see them.
 
+**Known side effect (accepted for H2):** every startup replays the invalid records still on the main topics too, so
+they go to `<topic>-dlt` again and are logged at ERROR again. DLT records pile up across restarts; it is not a
+correctness problem. **If the service moves to PostgreSQL (persistent DB), the rebuild on every startup must be
+revisited:** with a persistent read model it is no longer needed (resume from the committed offsets, rebuild only on
+demand), and keeping it would re-send invalid records to the DLT on every restart for nothing.
+
 ## Tests that matter most here
 Out-of-order arrival (outcome before/after movements), duplicates by messageId and by natural key, ownership, paging
 without overlaps with equal `recordedAt`, per-currency exact sums, rebuild after a restart, nothing published.
