@@ -68,7 +68,7 @@ Query params (all optional):
 | Param | Rules |
 |---|---|
 | `accountNumber` | must be an account of the caller (by `AccountView` **or** by an existing movement of the caller); otherwise 404 `ACCOUNT_NOT_FOUND`, identical for missing and not owned |
-| `from`, `to` | ISO dates `YYYY-MM-DD`, inclusive, whole days in `America/Argentina/Buenos_Aires` (D-006-02). `from` > `to` → 400 |
+| `from`, `to` | ISO-8601 UTC instants (`2026-12-12T03:00:00Z`), half-open range `[from, to)` (D-006-02). Either one may be sent alone. `from` ≥ `to` or not an instant → 400 |
 | `entryType` | repeatable (`?entryType=DEPOSIT&entryType=TRANSFER_IN`); unknown value → 400 |
 | `page`, `size` | as in CONVENTIONS: default `0`/`20`, `size` capped at 100; `page` < 0 or `size` < 1 → 400 |
 
@@ -115,9 +115,10 @@ others (JWT, `X-User-Id` replaced, correlation id). Gateway test for the route (
 - AC-006-02 Unified: a user with an ARS and a USD account sees the movements of both in one list, newest first.
 - AC-006-03 A user never sees another user's movements: list, summary and `accountNumber` filter (another user's account
   → 404 identical to a missing account).
-- AC-006-04 Filters `accountNumber`, `from`/`to` (inclusive whole days, Buenos Aires time, D-006-02) and repeated
-  `entryType` work alone and combined.
-- AC-006-05 Invalid query params → 400 `VALIDATION_ERROR` with `errors`: `from` > `to`, bad date, unknown `entryType`,
+- AC-006-04 Filters `accountNumber`, `from`/`to` (half-open UTC range, D-006-02: a movement exactly at `from` is
+  included, one exactly at `to` is not) and repeated `entryType` work alone and combined.
+- AC-006-05 Invalid query params → 400 `VALIDATION_ERROR` with `errors`: `from` ≥ `to`, a date without time or offset
+  (`2026-12-12`), unknown `entryType`,
   `size` 0, negative `page`. `size` 500 → capped at 100.
 - AC-006-06 Paging: 45 movements, `size=20` → pages of 20/20/5, no row repeated or missing across pages, even when several
   movements share the same `recordedAt`.
@@ -162,9 +163,9 @@ PostgreSQL, showing `REQUIRES_ATTENTION` (no event exists for it; saga timeouts 
   and movements-service both consume `accounts.events`, so each group also receives the other's retry records and logs
   the other's DLT records. This is correct thanks to idempotency (a retry of a message already processed is skipped).
   Document it in `services/movements-service/CLAUDE.md`. Per-group suffixes, if wanted, are a separate chore.
-- D-006-02 `from`/`to` are whole days in `America/Argentina/Buenos_Aires`: from 00:00 local of `from` (inclusive) to
-  00:00 local of the day after `to` (exclusive). Timestamps in the DTOs stay `Instant` in UTC. Tests include a movement
-  at 23:30 local (02:30 UTC of the next day) that must fall on the local day.
+- D-006-02 Times are always UTC, as in CONVENTIONS: `from`/`to` are ISO-8601 `Instant`s, half-open range `[from, to)`.
+  The backend knows no time zone. Turning "the customer's day" into instants is the frontend's job (browser time zone),
+  and is specified in the frontend statement spec.
 - D-006-03 `GET /api/movements/summary` is part of this spec.
 
 - D-006-04 **Rebuild on startup.** The DB is in memory, but Kafka keeps the committed offsets, so a restarted
