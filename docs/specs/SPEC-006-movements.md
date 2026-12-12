@@ -30,8 +30,10 @@ description, reference, recordedAt`.
 - `amount` > 0; `balanceAfter` ≥ 0; both with the event's currency (`ARS`/`USD`).
 
 ### `AccountView`
-`accountNumber, ownerId, type, currency, openedAt`. Used for the account filter's ownership check and for the account type
-shown next to each movement. Never used for money.
+`accountNumber, ownerId, type, currency, openedAt`, unique by **(accountNumber, ownerId)**. Used for the account filter's
+ownership check and for the account type shown next to each movement (joined by accountNumber **and** ownerId). Never
+used for money. The composite key means a replayed `AccountOpened` from an earlier run of the stack can never hide or
+take over an account of the current run (see Q-3).
 
 ### `TransferOutcome`
 `transferId, sourceAccountNumber, destinationAccountNumber, status (COMPLETED | FAILED), compensated, finishedAt`.
@@ -52,7 +54,7 @@ to each other, so:
 ## Consumers
 - Every listener uses the `libs/messaging` defaults: idempotency by `messageId` (`processed_message`), `@RetryableTopic`
   defaults, invalid messages → `<topic>-dlt`.
-- **Idempotent by natural key too:** the same `entryId`, `transferId` or `accountNumber` delivered again with a different
+- **Idempotent by natural key too:** the same `entryId`, `transferId` or (`accountNumber`, `ownerId`) delivered again with a different
   `messageId` changes nothing (no duplicate row, no error, logged at DEBUG).
 - A `TransferCompleted`/`TransferFailed` for a `transferId` that already has the other final status is a contradiction:
   log WARN, keep the first one. Not an error, not DLT.
@@ -66,7 +68,7 @@ Query params (all optional):
 | Param | Rules |
 |---|---|
 | `accountNumber` | must be an account of the caller (by `AccountView` **or** by an existing movement of the caller); otherwise 404 `ACCOUNT_NOT_FOUND`, identical for missing and not owned |
-| `from`, `to` | ISO dates `YYYY-MM-DD`, inclusive, whole days in the statement time zone (see Q-2). `from` > `to` → 400 |
+| `from`, `to` | ISO dates `YYYY-MM-DD`, inclusive, whole days in `America/Argentina/Buenos_Aires` (D-006-02). `from` > `to` → 400 |
 | `entryType` | repeatable (`?entryType=DEPOSIT&entryType=TRANSFER_IN`); unknown value → 400 |
 | `page`, `size` | as in CONVENTIONS: default `0`/`20`, `size` capped at 100; `page` < 0 or `size` < 1 → 400 |
 
@@ -113,7 +115,8 @@ others (JWT, `X-User-Id` replaced, correlation id). Gateway test for the route (
 - AC-006-02 Unified: a user with an ARS and a USD account sees the movements of both in one list, newest first.
 - AC-006-03 A user never sees another user's movements: list, summary and `accountNumber` filter (another user's account
   → 404 identical to a missing account).
-- AC-006-04 Filters `accountNumber`, `from`/`to` (inclusive whole days) and repeated `entryType` work alone and combined.
+- AC-006-04 Filters `accountNumber`, `from`/`to` (inclusive whole days, Buenos Aires time, D-006-02) and repeated
+  `entryType` work alone and combined.
 - AC-006-05 Invalid query params → 400 `VALIDATION_ERROR` with `errors`: `from` > `to`, bad date, unknown `entryType`,
   `size` 0, negative `page`. `size` 500 → capped at 100.
 - AC-006-06 Paging: 45 movements, `size=20` → pages of 20/20/5, no row repeated or missing across pages, even when several
@@ -152,19 +155,25 @@ PostgreSQL, showing `REQUIRES_ATTENTION` (no event exists for it; saga timeouts 
 - `docs/EVENTS.md`: topics table consumers ("stage 2: movements" → movements). No message changes.
 - `CLAUDE.md`: repository layout and the "running the whole stack" table (port 8084).
 
-## Open questions for the human (to become D-006-xx decisions)
-- Q-1 **Shared retry/DLT topics.** `libs/messaging` names retry topics `<topic>-retry-N` / `<topic>-dlt` per *topic*, not
-  per consumer group. With transfers-service and movements-service both on `accounts.events`, each group also receives
-  the other's retries and its DLT logs show the other's failures. Idempotency makes it correct, only noisy.
-  Recommendation: accept it in this spec and document it; per-group suffixes would be a `libs/messaging` + CONVENTIONS
-  change for a separate chore.
-- Q-2 **Statement time zone** for `from`/`to`. Recommendation: `America/Argentina/Buenos_Aires` (a day in a bank statement
-  is the customer's day; a movement at 22:00 local is "today", not tomorrow in UTC). The DTOs keep `Instant`s in UTC.
-  Alternative: UTC days, simpler but surprising for late-evening movements.
+## Decisions (approved by the human, 2026-12-12)
+- D-006-01 Retry/DLT topics stay per topic (`<topic>-retry-N`, `<topic>-dlt`), as in `libs/messaging`. transfers-service
+  and movements-service both consume `accounts.events`, so each group also receives the other's retry records and logs
+  the other's DLT records. This is correct thanks to idempotency (a retry of a message already processed is skipped).
+  Document it in `services/movements-service/CLAUDE.md`. Per-group suffixes, if wanted, are a separate chore.
+- D-006-02 `from`/`to` are whole days in `America/Argentina/Buenos_Aires`: from 00:00 local of `from` (inclusive) to
+  00:00 local of the day after `to` (exclusive). Timestamps in the DTOs stay `Instant` in UTC. Tests include a movement
+  at 23:30 local (02:30 UTC of the next day) that must fall on the local day.
+- D-006-03 `GET /api/movements/summary` is part of this spec.
+
+## Open questions for the human
 - Q-3 **Restarts.** The DB is in memory, but Kafka keeps the committed offsets: a restarted movements-service would come
   back empty and only see new events. Recommendation: on startup, the listeners of `accounts.events` and
   `transfers.events` seek to the beginning and rebuild the read model (idempotent by natural key, so replay is safe).
   It shows the main CQRS property: the read side can be thrown away and rebuilt from the log.
   Alternative: only `auto-offset-reset: earliest` (first start only).
-- Q-4 **Summary endpoint.** Keep `GET /api/movements/summary` in this spec (recommended: small, and it exercises money sums)
-  or drop it.
+  *Risk with the other services also in H2:* if the whole stack restarts while Kafka keeps its data, the replay also
+  loads movements of the previous run. They belong to userIds that no longer exist (users-service issues new UUIDs), so
+  no current user can see them: they are orphan rows, not errors. Account numbers are random 10-digit numbers, and
+  `AccountView` is keyed by (accountNumber, ownerId), so an old account can't take over a new one. `docker compose down`
+  wipes Kafka (no volume), and then everything starts empty and consistent. Without the rebuild, the real inconsistency
+  is a restart of movements-service alone: the statement comes back empty while accounts-service still has the balances.
