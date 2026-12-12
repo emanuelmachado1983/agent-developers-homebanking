@@ -2,12 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, FormGroupDirective, NgForm, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { DateAdapter, MatOptionModule, provideNativeDateAdapter } from '@angular/material/core';
+import { DateAdapter, ErrorStateMatcher, MatOptionModule, provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -190,7 +190,10 @@ export class MovementsComponent {
     this.updateFilters({ types: MOVEMENT_TYPE_ORDER.filter((t) => types.includes(t)) });
   }
 
-  /** Typed input ((dateChange) of the inputs). While the calendar is open the selection is applied on close instead. */
+  /**
+   * Typed input ((dateChange) of the inputs). While the calendar is open the selection is applied on close instead.
+   * An invalid or incomplete typed range stays in the field with its message, so the user can correct it.
+   */
   onRangeInputChange(): void {
     if (this.pickerOpen) {
       return;
@@ -198,23 +201,62 @@ export class MovementsComponent {
     this.applyRange();
   }
 
-  /** The range picker closes once start and end are picked (or dismissed: then end may be null and nothing applies). */
+  /**
+   * The range picker closes once start and end are picked, or when it is dismissed (Esc, backdrop, toggle). Only a
+   * complete, valid and different range is applied; in every other case the field shows the applied period again.
+   */
   onPickerClosed(): void {
     this.pickerOpen = false;
-    this.applyRange();
+    if (!this.applyRange()) {
+      this.syncRangeControls(this.filters());
+    }
   }
 
   onPickerOpened(): void {
     this.pickerOpen = true;
   }
 
-  /** Applies the typed/picked range only when it is complete and valid; otherwise the previous filter stays. */
-  private applyRange(): void {
+  /**
+   * Applies the range only when it is complete, valid and differs from the period in use (re-entering the default
+   * period must not turn it into an explicit filter). Returns true when it navigated.
+   */
+  private applyRange(): boolean {
     const { start, end } = this.range.getRawValue();
-    if (start && end && start.getTime() <= end.getTime() && this.range.valid) {
-      this.updateFilters({ period: { from: formatDay(start), to: formatDay(end) } });
+    if (!start || !end || start.getTime() > end.getTime() || !this.range.valid) {
+      return false;
     }
+    const period: DayPeriod = { from: formatDay(start), to: formatDay(end) };
+    const current = effectivePeriod(this.filters(), new Date());
+    if (period.from === current.from && period.to === current.to) {
+      return false;
+    }
+    this.updateFilters({ period });
+    return true;
   }
+
+  /** Which side of a typed range is missing (the other one set), once touched and with the calendar closed. */
+  private missingSide(): 'start' | 'end' | null {
+    if (this.pickerOpen) {
+      return null;
+    }
+    const { start, end } = this.range.controls;
+    if (!start.touched && !end.touched) {
+      return null;
+    }
+    if (start.value === null && end.value !== null && !start.hasError('matDatepickerParse')) {
+      return 'start';
+    }
+    if (end.value === null && start.value !== null && !end.hasError('matDatepickerParse')) {
+      return 'end';
+    }
+    return null;
+  }
+
+  /** Puts the period field in error for invalid dates (default rule) and for an incomplete typed range. */
+  readonly periodErrorMatcher: ErrorStateMatcher = {
+    isErrorState: (control: AbstractControl | null, form: FormGroupDirective | NgForm | null): boolean =>
+      !!(control && control.invalid && (control.touched || form?.submitted)) || this.missingSide() !== null
+  };
 
   /** Message for the period field, or null when there is no error. */
   rangeError(): string | null {
@@ -229,7 +271,14 @@ export class MovementsComponent {
     if (has('matStartDateInvalid') || has('matEndDateInvalid')) {
       return 'La fecha desde no puede ser posterior a la fecha hasta';
     }
-    return null;
+    switch (this.missingSide()) {
+      case 'start':
+        return 'Completá la fecha desde';
+      case 'end':
+        return 'Completá la fecha hasta';
+      default:
+        return null;
+    }
   }
 
   applyPreset(preset: PeriodPreset): void {

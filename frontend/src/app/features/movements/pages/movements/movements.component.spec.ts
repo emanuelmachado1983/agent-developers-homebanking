@@ -2,6 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { By } from '@angular/platform-browser';
+import { MatDateRangePicker } from '@angular/material/datepicker';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Subject, of, throwError } from 'rxjs';
@@ -454,14 +456,188 @@ describe('MovementsComponent', () => {
   });
 
   // AC-007-03
-  it('a cleared field applies nothing', async () => {
+  it('a cleared end date applies nothing and asks for it', async () => {
     await open('/movements?from=2026-12-01&to=2026-12-10');
     const navigate = spyOn(TestBed.inject(Router), 'navigate').and.callThrough();
+    const listCalls = movements.list.calls.count();
 
     typeDate('Fecha hasta', '');
     await settle();
 
     expect(navigate).not.toHaveBeenCalled();
+    expect(movements.list.calls.count()).toBe(listCalls);
+    expect(root().querySelector('mat-error')?.textContent).toContain('Completá la fecha hasta');
+  });
+
+  // AC-007-03
+  it('a cleared start date applies nothing and asks for it', async () => {
+    await open('/movements?from=2026-12-01&to=2026-12-10');
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.callThrough();
+
+    typeDate('Fecha desde', '');
+    await settle();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(root().querySelector('mat-error')?.textContent).toContain('Completá la fecha desde');
+  });
+
+  // AC-007-03, AC-007-08
+  it('re-typing the default period does not turn it into an explicit filter', async () => {
+    await open('/movements');
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.callThrough();
+    const listCalls = movements.list.calls.count();
+    const today = new Date();
+    const from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 29);
+
+    typeDate('Fecha desde', formatInput(from));
+    await settle();
+    typeDate('Fecha hasta', formatInput(today));
+    await settle();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(TestBed.inject(Router).url).toBe('/movements');
+    expect(movements.list.calls.count()).toBe(listCalls);
+    expect(button('Limpiar filtros')).toBeUndefined();
+  });
+
+  // ---------- Real date range picker (template bindings (opened)/(closed)/(dateChange)) ----------
+
+  function formatInput(date: Date): string {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+  }
+
+  function picker(): MatDateRangePicker<Date> {
+    return harness.routeDebugElement!.query(By.directive(MatDateRangePicker)).componentInstance as MatDateRangePicker<Date>;
+  }
+
+  async function openPickerWithToggle(): Promise<void> {
+    (root().querySelector('mat-datepicker-toggle button') as HTMLButtonElement).click();
+    await settle();
+    expect(picker().opened).toBeTrue();
+  }
+
+  async function pressEscape(): Promise<void> {
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    // Material reads the legacy keyCode (27), which the KeyboardEvent constructor cannot set.
+    Object.defineProperty(event, 'keyCode', { get: () => 27 });
+    (document.querySelector('.mat-datepicker-content') as HTMLElement).dispatchEvent(event);
+    await settle();
+  }
+
+  async function clickDay(day: number): Promise<void> {
+    const cell = Array.from(document.querySelectorAll<HTMLElement>('.mat-calendar-body-cell')).find(
+      (c) => c.querySelector('.mat-calendar-body-cell-content')?.textContent?.trim() === String(day)
+    );
+    cell!.click();
+    await settle();
+  }
+
+  function inputValue(label: string): string {
+    return (root().querySelector(`input[aria-label="${label}"]`) as HTMLInputElement).value;
+  }
+
+  // AC-007-01, AC-007-03
+  it('opening the calendar and closing it with Esc on /movements applies nothing', async () => {
+    await open('/movements');
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.callThrough();
+    const listCalls = movements.list.calls.count();
+    const summaryCalls = movements.summary.calls.count();
+    const before = [inputValue('Fecha desde'), inputValue('Fecha hasta')];
+
+    await openPickerWithToggle();
+    await pressEscape();
+
+    expect(picker().opened).toBeFalse();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(TestBed.inject(Router).url).toBe('/movements');
+    expect(movements.list.calls.count()).toBe(listCalls);
+    expect(movements.summary.calls.count()).toBe(summaryCalls);
+    expect(button('Limpiar filtros')).toBeUndefined();
+    expect([inputValue('Fecha desde'), inputValue('Fecha hasta')]).toEqual(before);
+  });
+
+  // AC-007-03
+  it('dismissing the calendar (backdrop or toggle) on /movements applies nothing', async () => {
+    await open('/movements');
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.callThrough();
+    const listCalls = movements.list.calls.count();
+
+    await openPickerWithToggle();
+    picker().close();
+    await settle();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(TestBed.inject(Router).url).toBe('/movements');
+    expect(movements.list.calls.count()).toBe(listCalls);
+  });
+
+  // AC-007-08
+  it('opening and closing the calendar keeps the first-time empty state', async () => {
+    movements.list.and.returnValue(of(page([])));
+    movements.summary.and.returnValue(of({ totals: [] }));
+    await open('/movements');
+
+    await openPickerWithToggle();
+    await pressEscape();
+
+    expect(TestBed.inject(Router).url).toBe('/movements');
+    expect(text()).toContain('Todavía no tenés movimientos');
+    expect(root().querySelector('app-empty-state')?.textContent).not.toContain('No hay movimientos con estos filtros');
+    expect(button('Limpiar filtros')).toBeUndefined();
+  });
+
+  // AC-007-09
+  it('opening and closing the calendar keeps the unknown-account notice', async () => {
+    movements.list.and.callFake((query: { accountNumber: string | null }) =>
+      query.accountNumber ? throwError(() => problem(404, 'ACCOUNT_NOT_FOUND')) : of(page([movement()]))
+    );
+    await open('/movements?account=0000000009');
+    expect(text()).toContain('No encontramos esa cuenta');
+
+    await openPickerWithToggle();
+    await pressEscape();
+
+    expect(TestBed.inject(Router).url).toBe('/movements');
+    expect(text()).toContain('No encontramos esa cuenta');
+  });
+
+  // AC-007-03
+  it('picking only a start and pressing Esc applies nothing and shows the applied period again', async () => {
+    await open('/movements?from=2026-12-01&to=2026-12-10');
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.callThrough();
+    const listCalls = movements.list.calls.count();
+
+    await openPickerWithToggle();
+    await clickDay(3);
+    expect(component().range.controls.end.value).toBeNull();
+    await pressEscape();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(movements.list.calls.count()).toBe(listCalls);
+    expect(inputValue('Fecha desde')).toBe('01/12/2026');
+    expect(inputValue('Fecha hasta')).toBe('10/12/2026');
+    expect(root().querySelector('mat-error')).toBeNull();
+  });
+
+  // AC-007-03
+  it('picking start and end in the calendar applies the period once', async () => {
+    await open('/movements?from=2026-12-01&to=2026-12-10');
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.callThrough();
+    const listCalls = movements.list.calls.count();
+    const summaryCalls = movements.summary.calls.count();
+
+    await openPickerWithToggle();
+    await clickDay(3);
+    expect(navigate).not.toHaveBeenCalled();
+    await clickDay(9);
+    await settle();
+
+    expect(picker().opened).toBeFalse();
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(TestBed.inject(Router).url).toContain('from=2026-12-03&to=2026-12-09');
+    expect(movements.list.calls.count()).toBe(listCalls + 1);
+    expect(movements.summary.calls.count()).toBe(summaryCalls + 1);
   });
 
   // AC-007-03
