@@ -59,7 +59,8 @@ to each other, so:
 - A `TransferCompleted`/`TransferFailed` for a `transferId` that already has the other final status is a contradiction:
   log WARN, keep the first one. Not an error, not DLT.
 - Invalid messages (missing required field, unknown currency or `entryType`, amount not in the strict D-15 format,
-  `amount` ≤ 0) → `InvalidMessageException` → `<topic>-dlt`, no row written.
+  `amount` ≤ 0, a `TRANSFER_*` ledger entry whose `reference` is null or not a UUID — D-006-05) →
+  `InvalidMessageException` → `<topic>-dlt`, no row written.
 - The service has the `outbox_message` table from `libs/messaging` like every service, but never writes to it.
 
 ## REST endpoints (protected, owner from `X-User-Id`; missing header → 401)
@@ -179,3 +180,9 @@ PostgreSQL, showing `REQUIRES_ATTENTION` (no event exists for it; saga timeouts 
   `AccountView` is keyed by (accountNumber, ownerId), so an old account can't take over a new one. `docker compose down`
   wipes Kafka (no volume), and then everything starts empty and consistent. Without the rebuild, the real inconsistency
   is a restart of movements-service alone: the statement comes back empty while accounts-service still has the balances.
+
+## Decisions (approved by the human, 2026-12-12, after review round 1)
+- D-006-05 A `TRANSFER_OUT` / `TRANSFER_IN` / `TRANSFER_REVERSAL` ledger entry whose `reference` is null or not a UUID
+  is an invalid message (→ `accounts.events-dlt`, nothing stored): `reference` is the transferId (accounts-service sets
+  it to the sagaId) and the join with `TransferOutcome` needs it. A contract-compliant producer never sends one.
+  Deposits and withdrawals keep `reference` null.

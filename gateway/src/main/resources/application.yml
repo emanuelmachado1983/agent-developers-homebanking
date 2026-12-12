@@ -24,6 +24,10 @@ spring:
               uri: ${TRANSFERS_URL:http://localhost:8083}
               predicates:
                 - Path=/api/transfers/**
+            - id: movements-service
+              uri: ${MOVEMENTS_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/movements/**
 
 management:
   endpoints:
