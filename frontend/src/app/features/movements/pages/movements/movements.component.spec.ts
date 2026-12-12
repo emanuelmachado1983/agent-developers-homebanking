@@ -357,6 +357,7 @@ describe('MovementsComponent', () => {
     input.value = value;
     input.dispatchEvent(new Event('input'));
     input.dispatchEvent(new Event('change'));
+    input.dispatchEvent(new Event('blur'));
   }
 
   // AC-007-03, AC-007-11
@@ -395,6 +396,101 @@ describe('MovementsComponent', () => {
     expect(TestBed.inject(Router).url).toContain('from=2026-12-02&to=2026-12-04');
     expect(lastListQuery().from).toBe(new Date(2026, 11, 2).toISOString());
     expect(lastListQuery().to).toBe(new Date(2026, 11, 5).toISOString());
+  });
+
+  // AC-007-03
+  it('a calendar selection is applied once, when the picker closes with start and end', async () => {
+    await open('/movements?from=2026-12-01&to=2026-12-10');
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.callThrough();
+    const listCalls = movements.list.calls.count();
+
+    component().onPickerOpened();
+    component().range.controls.start.setValue(new Date(2026, 11, 3));
+    component().range.controls.end.setValue(null);
+    component().onRangeInputChange();
+    await settle();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(movements.list.calls.count()).toBe(listCalls);
+
+    component().range.controls.end.setValue(new Date(2026, 11, 9));
+    component().onRangeInputChange();
+    expect(navigate).not.toHaveBeenCalled();
+    component().onPickerClosed();
+    await settle();
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(TestBed.inject(Router).url).toContain('from=2026-12-03&to=2026-12-09');
+    expect(movements.list.calls.count()).toBe(listCalls + 1);
+    expect(lastListQuery().from).toBe(new Date(2026, 11, 3).toISOString());
+    expect(lastListQuery().to).toBe(new Date(2026, 11, 10).toISOString());
+  });
+
+  // AC-007-03
+  it('closing the picker without an end date applies nothing', async () => {
+    await open('/movements?from=2026-12-01&to=2026-12-10');
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.callThrough();
+
+    component().onPickerOpened();
+    component().range.controls.start.setValue(new Date(2026, 11, 3));
+    component().range.controls.end.setValue(null);
+    component().onPickerClosed();
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  // AC-007-03
+  it('a start date after the end date applies nothing and shows the error', async () => {
+    await open('/movements?from=2026-12-01&to=2026-12-10');
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.callThrough();
+    const listCalls = movements.list.calls.count();
+
+    typeDate('Fecha desde', '11/12/2026');
+    await settle();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(movements.list.calls.count()).toBe(listCalls);
+    expect(component().range.invalid).toBeTrue();
+    expect(text()).toContain('La fecha desde no puede ser posterior a la fecha hasta');
+  });
+
+  // AC-007-03
+  it('a cleared field applies nothing', async () => {
+    await open('/movements?from=2026-12-01&to=2026-12-10');
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.callThrough();
+
+    typeDate('Fecha hasta', '');
+    await settle();
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  // AC-007-03
+  it('an invalid typed date applies nothing and shows the error', async () => {
+    await open('/movements?from=2026-12-01&to=2026-12-10');
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.callThrough();
+    const listCalls = movements.list.calls.count();
+
+    typeDate('Fecha desde', 'abc');
+    await settle();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(movements.list.calls.count()).toBe(listCalls);
+    expect(component().range.controls.start.hasError('matDatepickerParse')).toBeTrue();
+    expect(text()).toContain('Ingresá una fecha válida (dd/mm/aaaa)');
+  });
+
+  // AC-007-03
+  it('a date after today applies nothing and shows the error', async () => {
+    await open('/movements?from=2026-12-01&to=2026-12-10');
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.callThrough();
+    const listCalls = movements.list.calls.count();
+
+    typeDate('Fecha hasta', '31/12/2999');
+    await settle();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(movements.list.calls.count()).toBe(listCalls);
+    expect(text()).toContain('La fecha no puede ser posterior a hoy');
   });
 
   it('a response arriving after the component is destroyed does not navigate', async () => {

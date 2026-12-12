@@ -140,6 +140,7 @@ export class MovementsComponent {
     }
   });
 
+  private pickerOpen = false;
   private listSub?: Subscription;
   private summarySub?: Subscription;
 
@@ -189,11 +190,46 @@ export class MovementsComponent {
     this.updateFilters({ types: MOVEMENT_TYPE_ORDER.filter((t) => types.includes(t)) });
   }
 
-  onRangeChange(): void {
+  /** Typed input ((dateChange) of the inputs). While the calendar is open the selection is applied on close instead. */
+  onRangeInputChange(): void {
+    if (this.pickerOpen) {
+      return;
+    }
+    this.applyRange();
+  }
+
+  /** The range picker closes once start and end are picked (or dismissed: then end may be null and nothing applies). */
+  onPickerClosed(): void {
+    this.pickerOpen = false;
+    this.applyRange();
+  }
+
+  onPickerOpened(): void {
+    this.pickerOpen = true;
+  }
+
+  /** Applies the typed/picked range only when it is complete and valid; otherwise the previous filter stays. */
+  private applyRange(): void {
     const { start, end } = this.range.getRawValue();
-    if (start && end && start.getTime() <= end.getTime()) {
+    if (start && end && start.getTime() <= end.getTime() && this.range.valid) {
       this.updateFilters({ period: { from: formatDay(start), to: formatDay(end) } });
     }
+  }
+
+  /** Message for the period field, or null when there is no error. */
+  rangeError(): string | null {
+    const { start, end } = this.range.controls;
+    const has = (code: string) => start.hasError(code) || end.hasError(code);
+    if (has('matDatepickerParse')) {
+      return 'Ingresá una fecha válida (dd/mm/aaaa)';
+    }
+    if (has('matDatepickerMax')) {
+      return 'La fecha no puede ser posterior a hoy';
+    }
+    if (has('matStartDateInvalid') || has('matEndDateInvalid')) {
+      return 'La fecha desde no puede ser posterior a la fecha hasta';
+    }
+    return null;
   }
 
   applyPreset(preset: PeriodPreset): void {
@@ -227,19 +263,19 @@ export class MovementsComponent {
       .list(this.query(), this.pageIndex(), this.pageSize())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-      next: (page) => {
-        this.movements.set(page.content);
-        this.totalElements.set(page.totalElements);
-        this.listState.set(page.content.length === 0 ? 'empty' : 'loaded');
-      },
-      error: (error: HttpErrorResponse) => {
-        if (this.handleUnknownAccount(error)) {
-          return;
+        next: (page) => {
+          this.movements.set(page.content);
+          this.totalElements.set(page.totalElements);
+          this.listState.set(page.content.length === 0 ? 'empty' : 'loaded');
+        },
+        error: (error: HttpErrorResponse) => {
+          if (this.handleUnknownAccount(error)) {
+            return;
+          }
+          this.listError.set(messageForProblemDetail(error.error as ProblemDetail | undefined));
+          this.listState.set('error');
         }
-        this.listError.set(messageForProblemDetail(error.error as ProblemDetail | undefined));
-        this.listState.set('error');
-      }
-    });
+      });
   }
 
   loadSummary(): void {
@@ -249,18 +285,18 @@ export class MovementsComponent {
       .summary(this.query())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-      next: (summary) => {
-        this.totals.set(summary.totals);
-        this.summaryState.set('loaded');
-      },
-      error: (error: HttpErrorResponse) => {
-        if (this.handleUnknownAccount(error)) {
-          return;
+        next: (summary) => {
+          this.totals.set(summary.totals);
+          this.summaryState.set('loaded');
+        },
+        error: (error: HttpErrorResponse) => {
+          if (this.handleUnknownAccount(error)) {
+            return;
+          }
+          this.summaryError.set(messageForProblemDetail(error.error as ProblemDetail | undefined));
+          this.summaryState.set('error');
         }
-        this.summaryError.set(messageForProblemDetail(error.error as ProblemDetail | undefined));
-        this.summaryState.set('error');
-      }
-    });
+      });
   }
 
   /** 404 ACCOUNT_NOT_FOUND: tell the user and go back to "Todas las cuentas". Returns true when it handled the error. */
