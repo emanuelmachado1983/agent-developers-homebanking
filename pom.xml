@@ -24,6 +24,7 @@
         <module>services/users-service</module>
         <module>services/accounts-service</module>
         <module>services/transfers-service</module>
+        <module>services/movements-service</module>
         <module>gateway</module>
     </modules>
 

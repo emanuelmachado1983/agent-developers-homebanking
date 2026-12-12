@@ -1,0 +1,36 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: movements-service
+  datasource:
+    url: jdbc:h2:mem:movements
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${spring.application.name}
+      # A read model started after events already exist must see them (SPEC-006). D-006-04 also seeks to the
+      # beginning of the main topics on every startup (see the listeners).
+      auto-offset-reset: earliest
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  pattern:
+    correlation: "[%X{correlationId:-},%X{messageId:-}] "
+  level:
+    # No personal data in logs: the JDBC loggers of Hibernate 7 can carry bound values (owner ids, account numbers).
+    org.hibernate.orm.jdbc: "OFF"
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
