@@ -9,9 +9,12 @@
       │ HTTP (north-south only)
       ├──────────────► users-service (8081)
       ├──────────────► accounts-service (8082)
-      └──────────────► transfers-service (8083)
+      ├──────────────► transfers-service (8083)
+      └──────────────► movements-service (8084)
 
  users ──► accounts ◄──► transfers        (east-west: Kafka only)
+              │              │
+              └──► movements ◄┘           (read model: consumes events, publishes nothing)
 ```
 
 ## Communication rules
@@ -25,12 +28,13 @@
 - **Operations that involve other services** (e.g. a transfer) answer `202 Accepted` with an id and a status.
   The client follows the status with `GET` until it reaches a final state.
 
-## Services (stage 1)
+## Services
 | Service | Owns | Publishes | Consumes |
 |---|---|---|---|
 | users-service | users, credentials, JWT issuing | `users.events` | – |
 | accounts-service | accounts, **balance and ledger entries** | `accounts.events`, replies to the requester's reply topic | `users.events`, `accounts.commands` |
 | transfers-service | transfers, transfer saga state, replica of accounts | `transfers.events`, `accounts.commands` | `accounts.events`, `transfers.replies` |
+| movements-service | read model (CQRS) of every money movement: unified statement | – | `accounts.events`, `transfers.events` |
 | gateway | routing, authentication at the edge | – | – |
 
 Each service has its **own H2 database** (in-memory, `jdbc:h2:mem:<service>`). No shared tables.

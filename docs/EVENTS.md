@@ -23,10 +23,10 @@ All topics: 3 partitions, replication factor 1 (single local broker). Each consu
 | Topic | Producer | Consumers | Key | Messages |
 |---|---|---|---|---|
 | `users.events` | users | accounts | userId | `UserRegistered.v1` |
-| `accounts.events` | accounts | transfers (stage 2: movements) | accountNumber | `AccountOpened.v1`, `LedgerEntryRecorded.v1` |
+| `accounts.events` | accounts | transfers, movements | accountNumber | `AccountOpened.v1`, `LedgerEntryRecorded.v1` |
 | `accounts.commands` | transfers (later: payments, loans, ...) | accounts | accountNumber | `DebitAccount.v1`, `CreditAccount.v1` |
 | `transfers.replies` | accounts | transfers | sagaId | `AccountDebited.v1`, `AccountDebitRejected.v1`, `AccountCredited.v1`, `AccountCreditRejected.v1` |
-| `transfers.events` | transfers | (stage 2: movements) | transferId | `TransferCompleted.v1`, `TransferFailed.v1` |
+| `transfers.events` | transfers | movements | transferId | `TransferCompleted.v1`, `TransferFailed.v1` |
 
 ## Messages
 
