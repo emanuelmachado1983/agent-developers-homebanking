@@ -33,7 +33,7 @@ description, reference, recordedAt`.
 `accountNumber, ownerId, type, currency, openedAt`, unique by **(accountNumber, ownerId)**. Used for the account filter's
 ownership check and for the account type shown next to each movement (joined by accountNumber **and** ownerId). Never
 used for money. The composite key means a replayed `AccountOpened` from an earlier run of the stack can never hide or
-take over an account of the current run (see Q-3).
+take over an account of the current run (see D-006-04).
 
 ### `TransferOutcome`
 `transferId, sourceAccountNumber, destinationAccountNumber, status (COMPLETED | FAILED), compensated, finishedAt`.
@@ -107,7 +107,7 @@ others (JWT, `X-User-Id` replaced, correlation id). Gateway test for the route (
 - `services/movements-service/CLAUDE.md` with the rules of this service (read model, publishes nothing, join at query time,
   idempotency by natural key).
 - `application.yml`: port 8084, `group-id: ${spring.application.name}`, `auto-offset-reset: earliest` (a read model
-  started after events already exist must see them, see Q-3).
+  started after events already exist must see them), plus the rebuild on startup of D-006-04.
 
 ## Acceptance criteria
 - AC-006-01 `LedgerEntryRecorded.v1` → the movement appears in `GET /api/movements` of its owner with every DTO field
@@ -139,6 +139,8 @@ others (JWT, `X-User-Id` replaced, correlation id). Gateway test for the route (
 - AC-006-14 A movement whose `AccountOpened` hasn't arrived is listed with `accountType: null`; it fills in when it arrives.
 - AC-006-15 Missing `X-User-Id` → 401. Gateway routes `/api/movements/**` with `X-User-Id` from the token (gateway test).
 - AC-006-16 The service publishes no Kafka message in any test (nothing on any topic, outbox table empty).
+- AC-006-17 Rebuild (D-006-04): events published before the service starts are in the statement; after a restart with an
+  empty DB and committed offsets in Kafka, the statement is the same as before the restart (no rows missing, none duplicated).
 
 ## End-to-end check (manual, documented in the PR)
 With the whole stack (+ movements-service on 8084): two users, deposits, a completed transfer and one rejected for
@@ -165,13 +167,12 @@ PostgreSQL, showing `REQUIRES_ATTENTION` (no event exists for it; saga timeouts 
   at 23:30 local (02:30 UTC of the next day) that must fall on the local day.
 - D-006-03 `GET /api/movements/summary` is part of this spec.
 
-## Open questions for the human
-- Q-3 **Restarts.** The DB is in memory, but Kafka keeps the committed offsets: a restarted movements-service would come
-  back empty and only see new events. Recommendation: on startup, the listeners of `accounts.events` and
-  `transfers.events` seek to the beginning and rebuild the read model (idempotent by natural key, so replay is safe).
-  It shows the main CQRS property: the read side can be thrown away and rebuilt from the log.
-  Alternative: only `auto-offset-reset: earliest` (first start only).
-  *Risk with the other services also in H2:* if the whole stack restarts while Kafka keeps its data, the replay also
+- D-006-04 **Rebuild on startup.** The DB is in memory, but Kafka keeps the committed offsets, so a restarted
+  movements-service would come back empty and only see new events. On startup, the listeners of `accounts.events` and
+  `transfers.events` seek to the beginning of their assigned partitions and rebuild the read model (idempotent by natural
+  key, so the replay is safe). Only the main topics are replayed, not the retry topics or DLTs. This shows the main CQRS
+  property: the read side can be thrown away and rebuilt from the log.
+  *Other services also in H2:* if the whole stack restarts while Kafka keeps its data, the replay also
   loads movements of the previous run. They belong to userIds that no longer exist (users-service issues new UUIDs), so
   no current user can see them: they are orphan rows, not errors. Account numbers are random 10-digit numbers, and
   `AccountView` is keyed by (accountNumber, ownerId), so an old account can't take over a new one. `docker compose down`

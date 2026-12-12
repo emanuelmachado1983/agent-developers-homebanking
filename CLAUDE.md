@@ -18,7 +18,7 @@ in `.claude/agents/`. A human reviews and merges every PR.
 ## Repository layout
 ```
 libs/contracts  libs/messaging  libs/testing
-services/users-service  services/accounts-service  services/transfers-service
+services/users-service  services/accounts-service  services/transfers-service  services/movements-service
 gateway/  frontend/  docs/  docker-compose.yml
 ```
 
@@ -38,6 +38,7 @@ gateway/  frontend/  docs/  docker-compose.yml
 | users-service | 8081 | `./mvnw -pl services/users-service spring-boot:run` (needs `JWT_SECRET`) |
 | accounts-service | 8082 | `./mvnw -pl services/accounts-service spring-boot:run` |
 | transfers-service | 8083 | `./mvnw -pl services/transfers-service spring-boot:run` |
+| movements-service | 8084 | `./mvnw -pl services/movements-service spring-boot:run` (from SPEC-006 on) |
 | gateway | **8088** (8080 is taken on the dev machine) | `./mvnw -pl gateway spring-boot:run` (same `JWT_SECRET`) |
 | frontend | 4200 | `cd frontend && npm start` (`environment.ts` points to `http://localhost:8088/api`) |
 
@@ -99,7 +100,7 @@ Rules:
   override for that round only, not by editing the agent file). Write in the PR that they were authorised.
 - MINOR findings never block; list them in the PR description.
 - When every verifier APPROVES: push the branch and open the PR. At the end, give a summary of each round.
-- Before calling ui-reviewer, make sure the stack is running (Kafka, the 3 services, gateway with `JWT_SECRET`, and
+- Before calling ui-reviewer, make sure the stack is running (Kafka, the services, gateway with `JWT_SECRET`, and
   `npm start` in `frontend/`), in the background. If you can't start it, ask the human to start it.
 - One spec per branch and per PR. Don't start a spec until the specs it depends on are merged.
 - The frontend has no tester agent yet (planned: Playwright e2e). angular-dev writes unit tests; ui-reviewer checks the
