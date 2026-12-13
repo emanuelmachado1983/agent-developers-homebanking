@@ -156,8 +156,10 @@ class FixedDepositMovementsIntegrationTest extends MovementsIntegrationTestSuppo
             String number = newAccountNumber();
             UUID entry = UUID.randomUUID();
             String json = ledgerJson(entry, number, owner, entryType, "10.00", "ARS", "0.00", null, reference, t(0));
+            String messageId = msgId();
+            PRODUCED_MESSAGE_IDS.add(messageId);
             KafkaTestProducer.send(broker, ACCOUNTS_EVENTS, number, json,
-                    KafkaTestProducer.envelope(msgId(), "LedgerEntryRecorded.v1", "corr-fd-dlt"));
+                    KafkaTestProducer.envelope(messageId, "LedgerEntryRecorded.v1", "corr-fd-dlt"));
 
             ConsumerRecord<String, String> dead = dlt.awaitRecord(number, TIMEOUT);
 
