@@ -66,13 +66,13 @@ public class TransferSagaService implements TransferReplyUseCase {
     @Transactional
     public void onDebitRejected(TransferReply reply) {
         handle("AccountDebitRejected", reply,
-                (transfer, now) -> transfer.onDebitRejected(reply.operationId(), reply.reason(), now, timeoutPolicy));
+                (transfer, now) -> transfer.onDebitRejected(reply.operationId(), reply.reason(), now));
     }
 
     @Override
     @Transactional
     public void onCredited(TransferReply reply) {
-        handle("AccountCredited", reply, (transfer, now) -> transfer.onCredited(reply.operationId(), now, timeoutPolicy));
+        handle("AccountCredited", reply, (transfer, now) -> transfer.onCredited(reply.operationId(), now));
     }
 
     @Override

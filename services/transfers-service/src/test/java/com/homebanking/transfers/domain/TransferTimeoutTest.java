@@ -89,18 +89,18 @@ class TransferTimeoutTest {
     @Test
     void everyTransitionIntoAFinalState_clearsTheDeadline() {
         Transfer completed = debited(T0);
-        completed.onCredited(op(id, "credit"), T0.plusSeconds(1), POLICY);
+        completed.onCredited(op(id, "credit"), T0.plusSeconds(1));
         assertThat(completed.status()).isEqualTo(TransferStatus.COMPLETED);
         assertThat(completed.nextTimeoutAt()).isNull();
         assertThat(completed.attentionReason()).isNull();
 
         Transfer rejected = pending();
-        rejected.onDebitRejected(op(id, "debit"), "INSUFFICIENT_FUNDS", T0.plusSeconds(1), POLICY);
+        rejected.onDebitRejected(op(id, "debit"), "INSUFFICIENT_FUNDS", T0.plusSeconds(1));
         assertThat(rejected.status()).isEqualTo(TransferStatus.FAILED);
         assertThat(rejected.nextTimeoutAt()).isNull();
 
         Transfer compensated = compensating(T0);
-        compensated.onCredited(op(id, "reversal"), T0.plusSeconds(1), POLICY);
+        compensated.onCredited(op(id, "reversal"), T0.plusSeconds(1));
         assertThat(compensated.status()).isEqualTo(TransferStatus.FAILED);
         assertThat(compensated.nextTimeoutAt()).isNull();
         assertThat(compensated.attentionReason()).isNull();
@@ -166,12 +166,12 @@ class TransferTimeoutTest {
         Transfer t = switch (finalStatus) {
             case COMPLETED -> {
                 Transfer c = debited(T0);
-                c.onCredited(op(id, "credit"), T0, POLICY);
+                c.onCredited(op(id, "credit"), T0);
                 yield c;
             }
             case FAILED -> {
                 Transfer f = pending();
-                f.onDebitRejected(op(id, "debit"), "INSUFFICIENT_FUNDS", T0, POLICY);
+                f.onDebitRejected(op(id, "debit"), "INSUFFICIENT_FUNDS", T0);
                 yield f;
             }
             default -> {

@@ -88,15 +88,6 @@ public final class Transfer {
                 correlationId);
     }
 
-    /** Rebuilds a stored transfer without timeout data (waiting states get one attempt and no deadline). */
-    public static Transfer restore(UUID id, String sourceAccountNumber, String destinationAccountNumber,
-                                   UUID requestedBy, Money amount, String description, TransferStatus status,
-                                   String failureReason, String reversalFailureReason, boolean compensated,
-                                   Instant createdAt, Instant updatedAt) {
-        return restore(id, sourceAccountNumber, destinationAccountNumber, requestedBy, amount, description, status,
-                failureReason, reversalFailureReason, compensated, createdAt, updatedAt, 1, null, null, null);
-    }
-
     /** Rebuilds a stored transfer (persistence adapter). */
     public static Transfer restore(UUID id, String sourceAccountNumber, String destinationAccountNumber,
                                    UUID requestedBy, Money amount, String description, TransferStatus status,
@@ -163,26 +154,18 @@ public final class Transfer {
         return creditCommand();
     }
 
-    public TransferAction onDebitRejected(UUID operationId, String reason, Instant now) {
-        return onDebitRejected(operationId, reason, now, TimeoutPolicy.defaults());
-    }
-
     /** {@code AccountDebitRejected} of the debit step: PENDING → FAILED (nothing to compensate). */
-    public TransferAction onDebitRejected(UUID operationId, String reason, Instant now, TimeoutPolicy policy) {
+    public TransferAction onDebitRejected(UUID operationId, String reason, Instant now) {
         require(TransferStatus.PENDING, debitOperationId(id), operationId, "AccountDebitRejected");
         fail(reason, false, now);
         return failedEvent(now);
-    }
-
-    public TransferAction onCredited(UUID operationId, Instant now) {
-        return onCredited(operationId, now, TimeoutPolicy.defaults());
     }
 
     /**
      * {@code AccountCredited}: for the credit step DEBITED → COMPLETED; for the reversal step COMPENSATING → FAILED
      * with {@code compensated=true}.
      */
-    public TransferAction onCredited(UUID operationId, Instant now, TimeoutPolicy policy) {
+    public TransferAction onCredited(UUID operationId, Instant now) {
         if (status == TransferStatus.DEBITED && creditOperationId(id).equals(operationId)) {
             finish(TransferStatus.COMPLETED, now);
             return new TransferAction.PublishCompleted(id, sourceAccountNumber, destinationAccountNumber, amount, now);
