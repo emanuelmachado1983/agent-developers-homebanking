@@ -51,6 +51,9 @@ class OutboxTransferMessagePublisher implements TransferMessagePublisher {
             case TransferAction.RequireAttention attention -> {
                 // No message in the contract: the ERROR log (written by the saga) is the alert.
             }
+            case TransferAction.GaveUp gaveUp -> {
+                // Timeout gave up (SPEC-008, D-008-01): no message either; the ERROR log is the alert.
+            }
         }
     }
 }

@@ -3,12 +3,15 @@ package com.homebanking.transfers.adapter.out.persistence;
 import com.homebanking.transfers.application.port.in.TransfersPage;
 import com.homebanking.transfers.application.port.out.TransferPort;
 import com.homebanking.transfers.domain.Transfer;
+import com.homebanking.transfers.domain.TransferStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -42,6 +45,13 @@ class TransferPersistenceAdapter implements TransferPort {
     @Override
     public Optional<Transfer> findByIdForUpdate(UUID id) {
         return repository.findByIdForUpdate(id).map(TransferJpaEntity::toDomain);
+    }
+
+    @Override
+    public List<UUID> findDueIds(Instant now, int limit) {
+        List<TransferStatus> waiting = java.util.Arrays.stream(TransferStatus.values())
+                .filter(TransferStatus::isWaiting).toList();
+        return repository.findDueIds(waiting, now, PageRequest.of(0, limit));
     }
 
     @Override

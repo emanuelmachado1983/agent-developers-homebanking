@@ -32,4 +32,10 @@ public sealed interface TransferAction {
     /** The reversal was rejected: money is debited and could not be returned. Needs a human; no message is sent. */
     record RequireAttention(UUID transferId, String reversalReason) implements TransferAction {
     }
+    /**
+     * The attempts of a step ran out (SPEC-008): the transfer is now {@code REQUIRES_ATTENTION}. Nothing is sent and
+     * no event is published (D-004-07); the saga logs the ERROR alert.
+     */
+    record GaveUp(UUID transferId, TransferStatus waitingIn, AttentionReason reason) implements TransferAction {
+    }
 }
