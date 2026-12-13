@@ -375,7 +375,6 @@
     "accountLabelNoType": "{{currency}} · {{number}}",
     "termRate": "{{days}} días · TNA {{rate}}",
     "notYet": "—",
-    "noticeTitle": "Importante",
     "notice": "Un plazo fijo no se puede cancelar antes de su vencimiento. Al vencer, el capital más los intereses vuelven a la misma cuenta.",
     "status": {
       "PENDING": "Procesando…",
@@ -396,7 +395,7 @@
         "payout": "A cobrar",
         "status": "Estado"
       },
-      "viewFrom": "Ver plazo fijo creado el {{date}}",
+      "viewFrom": "Ver plazo fijo de {{amount}} en la cuenta {{account}}, creado el {{date}}",
       "pagination": "Paginación de plazos fijos"
     },
     "form": {
@@ -404,8 +403,7 @@
       "noAccounts": "Necesitás una cuenta para constituir un plazo fijo.",
       "goToAccounts": "Ir a mis cuentas",
       "steps": {
-        "data": "Datos",
-        "confirmation": "Confirmación"
+        "data": "Datos"
       },
       "account": {
         "label": "Cuenta",
@@ -431,8 +429,7 @@
         "maturity": "Vencimiento estimado",
         "retry": "No pudimos calcular la simulación.",
         "hint": "Ingresá la cuenta, el monto y el plazo para ver la simulación."
-      },
-      "incomplete": "Revisá los datos: faltan campos o son inválidos."
+      }
     },
     "confirm": {
       "heading": "Revisá los datos",
@@ -441,7 +438,6 @@
       "account": "Cuenta",
       "amount": "Monto",
       "term": "Plazo",
-      "rate": "Tasa anual",
       "interest": "Intereses",
       "payout": "Total a cobrar",
       "maturity": "Vencimiento estimado",
@@ -458,7 +454,6 @@
       "account": "Cuenta",
       "amount": "Monto",
       "term": "Plazo",
-      "rate": "Tasa anual",
       "interest": "Intereses",
       "payout": "Total a cobrar",
       "created": "Solicitado",

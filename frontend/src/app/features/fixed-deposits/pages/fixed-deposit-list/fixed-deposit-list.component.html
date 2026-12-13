@@ -66,7 +66,7 @@
             class="hb-fd-row"
             tabindex="0"
             role="link"
-            [attr.aria-label]="'fixedDeposits.list.viewFrom' | transloco: { date: (row.createdAt | dateTime: 'date') }"
+            [attr.aria-label]="'fixedDeposits.list.viewFrom' | transloco: { amount: (row.amount | money: row.currency), account: (row.accountNumber | accountNumber), date: (row.createdAt | dateTime: 'date') }"
             (click)="view(row.id)"
             (keyup.enter)="view(row.id)"
           ></tr>
@@ -78,7 +78,7 @@
               class="hb-fd-card"
               tabindex="0"
               role="link"
-              [attr.aria-label]="'fixedDeposits.list.viewFrom' | transloco: { date: (d.createdAt | dateTime: 'date') }"
+              [attr.aria-label]="'fixedDeposits.list.viewFrom' | transloco: { amount: (d.amount | money: d.currency), account: (d.accountNumber | accountNumber), date: (d.createdAt | dateTime: 'date') }"
               (click)="view(d.id)"
               (keyup.enter)="view(d.id)"
             >

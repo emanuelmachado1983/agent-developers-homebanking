@@ -157,3 +157,13 @@ h1 {
   color: var(--hb-warning-color, #8a5300);
   margin: 8px 0;
 }
+
+/* Let the selected account wrap so the full number is always readable at 360 px. */
+.hb-fd-form ::ng-deep .mat-mdc-select-value,
+.hb-fd-form ::ng-deep .mat-mdc-select-value-text,
+.hb-fd-form ::ng-deep .mat-mdc-select-min-line {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}

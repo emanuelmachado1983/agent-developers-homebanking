@@ -164,8 +164,18 @@ describe('NewFixedDepositComponent', () => {
     queryAccount = '0000000002';
     create();
     expect(component.form.controls.accountNumber.value).toBe('0000000002');
+  });
 
-    TestBed.resetTestingModule();
+  it('announces an amount above the balance politely (role=status), not as an alert', () => {
+    create();
+    fill('0000000001', '600000,00', 30);
+    const warning = root().querySelector('.hb-warning');
+    expect(warning).not.toBeNull();
+    expect(warning?.getAttribute('role')).toBe('status');
+    expect(warning?.getAttribute('aria-live')).toBe('polite');
+
+    fill('0000000001', '100,00', 30);
+    expect(root().querySelector('.hb-warning')).toBeNull();
   });
 
   it('ignores an ?account= that is not one of the user\'s accounts', () => {

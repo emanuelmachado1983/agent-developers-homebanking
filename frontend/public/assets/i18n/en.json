@@ -375,7 +375,6 @@
     "accountLabelNoType": "{{currency}} · {{number}}",
     "termRate": "{{days}} days · {{rate}} annual rate",
     "notYet": "—",
-    "noticeTitle": "Important",
     "notice": "A fixed deposit can't be cancelled before it matures. At maturity, the capital plus interest go back to the same account.",
     "status": {
       "PENDING": "Processing…",
@@ -396,7 +395,7 @@
         "payout": "Payout",
         "status": "Status"
       },
-      "viewFrom": "View fixed deposit created on {{date}}",
+      "viewFrom": "View fixed deposit of {{amount}} in account {{account}}, created on {{date}}",
       "pagination": "Fixed deposits pagination"
     },
     "form": {
@@ -404,8 +403,7 @@
       "noAccounts": "You need an account to set up a fixed deposit.",
       "goToAccounts": "Go to my accounts",
       "steps": {
-        "data": "Details",
-        "confirmation": "Confirmation"
+        "data": "Details"
       },
       "account": {
         "label": "Account",
@@ -431,8 +429,7 @@
         "maturity": "Estimated maturity",
         "retry": "We couldn't calculate the simulation.",
         "hint": "Enter the account, amount and term to see the simulation."
-      },
-      "incomplete": "Check the details: some fields are missing or invalid."
+      }
     },
     "confirm": {
       "heading": "Review the details",
@@ -441,7 +438,6 @@
       "account": "Account",
       "amount": "Amount",
       "term": "Term",
-      "rate": "Annual rate",
       "interest": "Interest",
       "payout": "Amount at maturity",
       "maturity": "Estimated maturity",
@@ -458,7 +454,6 @@
       "account": "Account",
       "amount": "Amount",
       "term": "Term",
-      "rate": "Annual rate",
       "interest": "Interest",
       "payout": "Amount at maturity",
       "created": "Requested",

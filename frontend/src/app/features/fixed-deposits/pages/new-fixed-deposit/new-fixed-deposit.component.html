@@ -90,7 +90,7 @@
             </mat-form-field>
 
             @if (amountExceedsBalance()) {
-              <p class="hb-warning" role="alert">{{ 'fixedDeposits.form.exceedsBalance' | transloco }}</p>
+              <p class="hb-warning" role="status" aria-live="polite">{{ 'fixedDeposits.form.exceedsBalance' | transloco }}</p>
             }
 
             <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
@@ -183,7 +183,7 @@
           <ng-container *ngTemplateOutlet="notice" />
 
           @if (amountExceedsBalance()) {
-            <p class="hb-warning" role="alert">{{ 'fixedDeposits.form.exceedsBalance' | transloco }}</p>
+            <p class="hb-warning" role="status" aria-live="polite">{{ 'fixedDeposits.form.exceedsBalance' | transloco }}</p>
           }
           @if (submitError(); as key) {
             <p class="hb-form-error" role="alert">{{ key | transloco }}</p>
