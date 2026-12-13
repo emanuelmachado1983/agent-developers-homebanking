@@ -130,6 +130,8 @@ Rules:
 - **Stage 1 (SPEC-000 to 005) is done and merged** (the last one is PR #12, SPEC-005 frontend).
 - **Stage 2 (SPEC-006 to 008) is done and merged**: movements-service as a CQRS read model (PR #15), the frontend
   statement screen (PR #17) and transfer saga timeouts (PR #19).
+- **SPEC-009 i18n is done and merged** (PR #21): the frontend in English and Spanish with Transloco, ES/EN selector,
+  formats per language. No hard-coded user-facing text (a reviewer MAJOR).
 - Next on `docs/ROADMAP.md`: Stage 3 (fixed deposits). Its specs don't exist yet: the coordinator drafts them and the
   human approves them before any development.
 - Pending maintenance PR (postponed by the human), candidates:
@@ -137,3 +139,6 @@ Rules:
   - SPEC-007 says "Extracción" where the app label is "Retiro";
   - SPEC-008 should state that `timeout(stepAttempts)` uses the attempt count after the increment;
   - `GlobalRetrySettingsIntegrationTest` in `libs/messaging` is timing-sensitive and failed once under load.
+  - frontend initial bundle (964 kB after SPEC-009): the budget was raised to 1 MB warning / 2 MB error as a stopgap;
+    reduce it (more lazy loading, check what goes in the initial chunk) and bring the budget back down;
+  - open MINOR findings listed in PR #21 (SPEC-009).
