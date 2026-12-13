@@ -13,3 +13,16 @@ logging:
     org.apache.kafka: WARN
     kafka: WARN
     state.change.logger: WARN
+
+# SPEC-008: the timeout job is off by default in tests (SPEC-004 tests must never see an unexpected re-send); the
+# SPEC-008 tests turn it on or call the use case themselves, with a controllable Clock.
+transfers:
+  saga:
+    max-attempts: 4
+    timeout:
+      first: 10s
+      multiplier: 2
+      max: 30s
+      scan-interval: 200ms
+      batch-size: 1000
+      scheduling-enabled: false
