@@ -68,12 +68,12 @@ to do"), never an exception.
   caused by the re-send is a duplicate reply: ignored and logged at INFO (D-004-05).
 - A reply for a step of a transfer that already gave up (`REQUIRES_ATTENTION` by timeout) is **not** applied (the state is
   final), but it is no longer harmless information: it tells what accounts-service really did. It is logged at **ERROR**
-  with `transferId`, `operationId`, the reply type and correlationId, for the manual fix (see Q-2).
+  with `transferId`, `operationId`, the reply type and correlationId, for the manual fix (D-008-02).
 
-## Docs (updated in this spec's PR, approved with it)
-`docs/EVENTS.md`, saga section: add the timeout rules (re-send with the same operationId, give up → `REQUIRES_ATTENTION`
-with no event) and remove "Out of scope in stage 1: saga timeouts". **No new topics or messages** (see Q-1).
-`services/transfers-service/CLAUDE.md`: the timeout rules of this spec.
+## Docs
+- `docs/EVENTS.md`, saga section: timeout rules added in this spec's PR (re-send with the same operationId, give up →
+  `REQUIRES_ATTENTION` with no event). **No new topics or messages** (D-008-01).
+- `services/transfers-service/CLAUDE.md`: spring-dev adds the timeout rules of this spec during the implementation.
 
 ## Acceptance criteria
 - AC-008-01 A transfer in `PENDING` with no reply: after `timeout(1)`, exactly one new `DebitAccount.v1` with the **same
@@ -107,15 +107,10 @@ doesn't produce the reply on `transfers.replies`.
 A new event or REST field for `REQUIRES_ATTENTION`; an operator endpoint or screen to resolve stuck transfers; timeouts in
 other services; changes to accounts-service; resuming a transfer after it gave up.
 
-## Open questions for the human
-- Q-1 **Event for `REQUIRES_ATTENTION`.** Today it publishes nothing (D-004-07), so movements-service shows those transfer
-  movements as `IN_PROGRESS` forever, and with timeouts that state becomes more likely during an outage.
-  Recommendation: keep it as is in this spec (no contract change); a `TransferRequiresAttention.v1` event + a movements
-  status would be a later contract change. Alternative: add the event now (EVENTS.md + `libs/contracts` + movements-service
-  + frontend chip), which turns this into a three-module spec.
-- Q-2 **Late reply after giving up.** Recommendation: log at ERROR and change nothing (`REQUIRES_ATTENTION` stays final, a
-  human fixes it). Alternative: let a late reply resume the saga (`REQUIRES_ATTENTION` would no longer be final — a bigger
-  change to SPEC-004's state machine).
-- Q-3 **Defaults.** Recommendation: 4 attempts (first + 3 re-sends), 30 s → 1 min → 2 min → 4 min, give up after ~7.5 min.
-  Alternative: shorter for the demo (e.g. 10 s first, ~2.5 min in total), so a stuck transfer is visible quickly when
-  stopping accounts-service by hand.
+## Decisions (approved by the human, 2026-12-12)
+- D-008-01 No new event for `REQUIRES_ATTENTION` in this spec (D-004-07 still holds; no contract change). movements-service
+  keeps showing those transfer movements as `IN_PROGRESS`. A `TransferRequiresAttention` event may come in a later spec.
+- D-008-02 A reply that arrives after the transfer gave up by timeout changes nothing (`REQUIRES_ATTENTION` stays final)
+  and is logged at ERROR with transferId, operationId, reply type and correlationId, for the manual fix.
+- D-008-03 Defaults: `max-attempts` 4 (first send + 3 re-sends), `first` 30 s, `multiplier` 2, `max` 5 min → waits of
+  30 s, 1 min, 2 min, 4 min; the saga gives up about 7.5 minutes after a step started.
