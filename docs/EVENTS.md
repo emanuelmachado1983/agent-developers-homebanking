@@ -83,4 +83,8 @@ Rules:
 - A reply that doesn't match the current state (duplicate or late) is ignored and logged at INFO.
 - A reply for an unknown sagaId goes to the DLT (non-retryable).
 - `FAILED` with `INSUFFICIENT_FUNDS` is a normal outcome, not an error.
-- Out of scope in stage 1: saga timeouts (a transfer waiting forever if accounts never answers). Planned for later.
+- **Timeouts (SPEC-008).** A step (`PENDING`, `DEBITED`, `COMPENSATING`) with no reply in time **re-sends the same
+  command** (same `operationId` and payload, new `messageId`, same `correlationId`), with exponential backoff. A timeout
+  never decides an outcome and never sends a compensation: accounts is idempotent by `operationId`, so a re-send either
+  applies the command once or repeats the reply. After the last attempt the transfer goes to `REQUIRES_ATTENTION`
+  (log ERROR, manual fix, no event). A reply that arrives after that changes nothing and is logged at ERROR.
