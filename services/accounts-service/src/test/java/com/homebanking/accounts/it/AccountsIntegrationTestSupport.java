@@ -40,7 +40,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @EmbeddedKafka(partitions = 3,
-        topics = {"users.events", "accounts.commands", "accounts.events", "transfers.replies", "other.replies"},
+        topics = {"users.events", "accounts.commands", "accounts.events", "transfers.replies", "other.replies",
+                "fixed-deposits.replies"},
         brokerProperties = {"group.initial.rebalance.delay.ms=0", "offsets.topic.num.partitions=1"})
 abstract class AccountsIntegrationTestSupport {
 
@@ -74,7 +75,7 @@ abstract class AccountsIntegrationTestSupport {
     void assertLedgerInvariantHolds() {
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 select a.account_number, a.balance,
-                  coalesce(sum(case when l.entry_type in ('DEPOSIT','TRANSFER_IN','TRANSFER_REVERSAL')
+                  coalesce(sum(case when l.entry_type in ('DEPOSIT','TRANSFER_IN','TRANSFER_REVERSAL','FIXED_DEPOSIT_PAYOUT')
                                     then l.amount else -l.amount end), 0) as net,
                   count(l.seq) as entries
                 from account a left join ledger_entry l on l.account_number = a.account_number

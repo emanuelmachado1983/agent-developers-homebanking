@@ -1,0 +1,76 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: fixed-deposits-service
+  datasource:
+    url: jdbc:h2:mem:fixeddeposits
+    hikari:
+      # Row locks (pessimistic write on the deposit) wait up to 10 s instead of H2 default 1 s, so concurrent replies
+      # and jobs on the same deposit queue up instead of failing. NOTE: SET LOCK_TIMEOUT is H2 syntax; another database
+      # needs its own statement (e.g. PostgreSQL: SET lock_timeout = 10s).
+      connection-init-sql: SET LOCK_TIMEOUT 10000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+
+fixed-deposits:
+  # D-010-04: how long one "day" of a deposit lasts. Only changes WHEN a deposit matures, never the interest.
+  # Must be > 0 (the service does not start otherwise). The dev profile (below) uses 1 minute.
+  day-length: 1d
+  # D-010-02: offered terms in days, TNA (annual nominal rate, percent) per currency and term, minimum per currency.
+  # Rates and minimums are strings (never floating point). The maximum is 1000000.00 for every currency.
+  terms: [30, 60, 90, 180, 365]
+  rates:
+    ARS: { 30: "29.00", 60: "30.00", 90: "31.00", 180: "32.00", 365: "33.00" }
+    USD: { 30: "0.50", 60: "0.75", 90: "1.00", 180: "1.25", 365: "1.50" }
+  minimum-amount: { ARS: "1000.00", USD: "100.00" }
+  maturity:
+    scan-interval: 5s
+    batch-size: 100
+    scheduling-enabled: true
+  # SPEC-008 rules: a step without reply is re-sent (same operationId); after max-attempts the deposit goes to
+  # REQUIRES_ATTENTION. timeout(n) = min(first * multiplier^(n-1), max). They do not depend on day-length.
+  saga:
+    max-attempts: 4
+    timeout:
+      first: 30s
+      multiplier: 2
+      max: 5m
+      scan-interval: 5s
+      batch-size: 100
+      scheduling-enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      # H-12: shows the outbox component and its details (blocked row) on /actuator/health
+      show-details: always
+
+logging:
+  pattern:
+    correlation: "[%X{correlationId:-},%X{messageId:-}] "
+  level:
+    # No personal data in logs: the JDBC loggers of Hibernate 7 can carry bound values (owner ids, account numbers).
+    org.hibernate.orm.jdbc: "OFF"
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
+
+---
+# Demo time (D-010-04): one day lasts one minute, so a 30-day deposit matures in 30 minutes.
+spring:
+  config:
+    activate:
+      on-profile: dev
+fixed-deposits:
+  day-length: 1m

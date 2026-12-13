@@ -25,6 +25,7 @@
         <module>services/accounts-service</module>
         <module>services/transfers-service</module>
         <module>services/movements-service</module>
+        <module>services/fixed-deposits-service</module>
         <module>gateway</module>
     </modules>
 

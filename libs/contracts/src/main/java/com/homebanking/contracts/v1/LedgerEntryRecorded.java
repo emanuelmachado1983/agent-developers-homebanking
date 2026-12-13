@@ -9,8 +9,9 @@ import java.util.UUID;
 
 /**
  * {@code LedgerEntryRecorded.v1} on {@code accounts.events}, key = accountNumber.
- * {@code entryType}: DEPOSIT, WITHDRAWAL, TRANSFER_OUT, TRANSFER_IN, TRANSFER_REVERSAL.
- * {@code reference}: id of the business operation (e.g. transferId), null for deposits/withdrawals.
+ * {@code entryType}: DEPOSIT, WITHDRAWAL, TRANSFER_OUT, TRANSFER_IN, TRANSFER_REVERSAL, FIXED_DEPOSIT_DEBIT,
+ * FIXED_DEPOSIT_PAYOUT (the last two added in SPEC-010).
+ * {@code reference}: id of the business operation (transferId, fixed deposit id), null for deposits/withdrawals.
  */
 public record LedgerEntryRecorded(
         UUID entryId,
