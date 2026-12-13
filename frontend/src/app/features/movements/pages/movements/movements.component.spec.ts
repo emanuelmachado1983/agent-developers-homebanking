@@ -41,6 +41,7 @@ function movement(overrides: Partial<MovementResponse> = {}): MovementResponse {
     description: null,
     recordedAt: '2026-12-12T14:03:22.104Z',
     transfer: null,
+    fixedDepositId: null,
     ...overrides
   };
 }
@@ -225,6 +226,39 @@ describe('MovementsComponent', () => {
 
     const links = Array.from(root().querySelectorAll('.hb-movements-table a.hb-transfer-link')).map((a) => a.getAttribute('href'));
     expect(links).toEqual(['/transfers/t-1', '/transfers/t-2', '/transfers/t-3', '/transfers/t-4']);
+  });
+
+  // AC-011-07
+  it('shows the fixed deposit labels and a link to the fixed deposit only on its movements', async () => {
+    movements.list.and.returnValue(
+      of(
+        page([
+          movement({ entryId: 'fd1', entryType: 'FIXED_DEPOSIT_DEBIT', direction: 'DEBIT', fixedDepositId: 'fd-1' }),
+          movement({ entryId: 'fd2', entryType: 'FIXED_DEPOSIT_PAYOUT', direction: 'CREDIT', fixedDepositId: 'fd-1' }),
+          movement({ entryId: 'd', entryType: 'DEPOSIT' })
+        ])
+      )
+    );
+    await open('/movements');
+
+    const infos = Array.from(root().querySelectorAll('.hb-movements-table .hb-movement-info')).map((e) =>
+      (e.textContent ?? '').replace(/\s+/g, ' ')
+    );
+    expect(infos[0]).toContain('Plazo fijo constituido');
+    expect(infos[0]).toContain('Ver plazo fijo');
+    expect(infos[1]).toContain('Cobro de plazo fijo');
+    expect(infos[2]).not.toContain('Ver plazo fijo');
+    const links = Array.from(root().querySelectorAll('.hb-movements-table a.hb-transfer-link')).map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/fixed-deposits/fd-1', '/fixed-deposits/fd-1']);
+  });
+
+  // AC-011-07
+  it('offers the two fixed deposit entry types in the type filter and reads them from the URL', async () => {
+    await open('/movements?type=FIXED_DEPOSIT_PAYOUT');
+
+    expect(component().typeOptions).toContain('FIXED_DEPOSIT_DEBIT');
+    expect(component().typeOptions).toContain('FIXED_DEPOSIT_PAYOUT');
+    expect(lastListQuery().entryTypes).toEqual(['FIXED_DEPOSIT_PAYOUT']);
   });
 
   // AC-007-03

@@ -88,6 +88,16 @@ describe('AccountDetailComponent', () => {
     expect(link?.getAttribute('href')).toBe(`/movements?account=${ACCOUNT.accountNumber}`);
   });
 
+  // AC-011-07
+  it('has a secondary action to constitute a fixed deposit from this account', () => {
+    setup();
+
+    const action = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).find((a) =>
+      (a.textContent ?? '').includes('Constituir plazo fijo')
+    );
+    expect(action?.getAttribute('href')).toBe(`/fixed-deposits/new?account=${ACCOUNT.accountNumber}`);
+  });
+
   // AC-005-03
   it('a deposit updates the balance shown and reloads the movements without reloading the page', async () => {
     setup();

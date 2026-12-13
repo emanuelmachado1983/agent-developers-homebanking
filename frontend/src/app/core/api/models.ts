@@ -82,7 +82,14 @@ export interface OpenAccountRequest {
   currency: Currency;
 }
 
-export type LedgerEntryType = 'DEPOSIT' | 'WITHDRAWAL' | 'TRANSFER_IN' | 'TRANSFER_OUT' | 'TRANSFER_REVERSAL';
+export type LedgerEntryType =
+  | 'DEPOSIT'
+  | 'WITHDRAWAL'
+  | 'TRANSFER_IN'
+  | 'TRANSFER_OUT'
+  | 'TRANSFER_REVERSAL'
+  | 'FIXED_DEPOSIT_DEBIT'
+  | 'FIXED_DEPOSIT_PAYOUT';
 
 export interface LedgerEntryResponse {
   id: string;
@@ -156,6 +163,8 @@ export interface MovementResponse {
   recordedAt: string;
   /** `null` for DEPOSIT / WITHDRAWAL. */
   transfer: MovementTransferInfo | null;
+  /** Id of the fixed deposit for FIXED_DEPOSIT_* entries, `null` otherwise. */
+  fixedDepositId: string | null;
 }
 
 export interface MovementCurrencyTotals {
@@ -169,4 +178,69 @@ export interface MovementCurrencyTotals {
 
 export interface MovementSummaryResponse {
   totals: MovementCurrencyTotals[];
+}
+
+// ---------- Fixed deposits (SPEC-010) ----------
+
+export type FixedDepositStatus = 'PENDING' | 'ACTIVE' | 'MATURING' | 'PAID' | 'FAILED' | 'REQUIRES_ATTENTION';
+
+/** Statuses that change on their own within seconds: the detail screen polls while it is one of these. */
+export const FIXED_DEPOSIT_IN_PROGRESS_STATES: readonly FixedDepositStatus[] = ['PENDING', 'MATURING'];
+
+export interface FixedDepositRate {
+  currency: Currency;
+  termDays: number;
+  /** TNA in percent, a string with 2 decimals (for example "29.00"). */
+  annualRate: string;
+}
+
+export interface FixedDepositLimit {
+  currency: Currency;
+  minimumAmount: string;
+  maximumAmount: string;
+}
+
+export interface FixedDepositRatesResponse {
+  terms: number[];
+  rates: FixedDepositRate[];
+  limits: FixedDepositLimit[];
+}
+
+export interface FixedDepositQuoteResponse {
+  currency: Currency;
+  amount: string;
+  termDays: number;
+  annualRate: string;
+  interest: string;
+  payoutAmount: string;
+  estimatedMaturesAt: string;
+}
+
+export interface CreateFixedDepositRequest {
+  accountNumber: string;
+  amount: string;
+  termDays: number;
+}
+
+export interface CreateFixedDepositResponse {
+  id: string;
+  status: FixedDepositStatus;
+}
+
+export interface FixedDepositResponse {
+  id: string;
+  accountNumber: string;
+  currency: Currency;
+  amount: string;
+  termDays: number;
+  annualRate: string;
+  interest: string;
+  payoutAmount: string;
+  status: FixedDepositStatus;
+  failureReason: string | null;
+  createdAt: string;
+  constitutedAt: string | null;
+  maturesAt: string | null;
+  paidAt: string | null;
+  updatedAt: string;
 }

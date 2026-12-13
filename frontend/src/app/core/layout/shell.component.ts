@@ -27,7 +27,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/accounts', labelKey: 'layout.nav.accounts', icon: 'account_balance_wallet' },
   { path: '/movements', labelKey: 'layout.nav.movements', icon: 'receipt_long' },
   { path: '/transfers', labelKey: 'layout.nav.transfers', icon: 'sync_alt' },
-  { path: '/transfers/new', labelKey: 'layout.nav.newTransfer', icon: 'add_circle' }
+  { path: '/transfers/new', labelKey: 'layout.nav.newTransfer', icon: 'add_circle' },
+  { path: '/fixed-deposits', labelKey: 'layout.nav.fixedDeposits', icon: 'savings' }
 ];
 
 /** Path of the nav item that represents `url` (query string and fragment ignored), or null. */
@@ -38,6 +39,9 @@ export function activeNavPath(url: string): string | null {
   }
   if (path === '/transfers' || path.startsWith('/transfers/')) {
     return '/transfers';
+  }
+  if (path === '/fixed-deposits' || path.startsWith('/fixed-deposits/')) {
+    return '/fixed-deposits';
   }
   if (path === '/movements' || path.startsWith('/movements/')) {
     return '/movements';

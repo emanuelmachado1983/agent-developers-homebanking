@@ -24,7 +24,11 @@ export const KNOWN_ERROR_CODES = [
   'METHOD_NOT_ALLOWED',
   'NOT_ACCEPTABLE',
   'UNSUPPORTED_MEDIA_TYPE',
-  'INTERNAL_ERROR'
+  'INTERNAL_ERROR',
+  'TERM_NOT_OFFERED',
+  'AMOUNT_BELOW_MINIMUM',
+  'PAYOUT_ABOVE_MAXIMUM',
+  'FIXED_DEPOSIT_NOT_FOUND'
 ] as const;
 
 export type KnownErrorCode = (typeof KNOWN_ERROR_CODES)[number];
@@ -64,6 +68,17 @@ export function keyForTransferFailureReason(reason: string | null | undefined): 
   return { key: 'errors.transfer.unknownReason', params: { reason } };
 }
 
+/** Maps the rejection reason stored on a failed fixed deposit (e.g. INSUFFICIENT_FUNDS) to a translation. */
+export function keyForFixedDepositFailureReason(reason: string | null | undefined): TranslationRef {
+  if (!reason) {
+    return { key: 'errors.fixedDeposit.default' };
+  }
+  if (isKnownErrorCode(reason)) {
+    return { key: `errors.${reason}` };
+  }
+  return { key: 'errors.fixedDeposit.unknownReason', params: { reason } };
+}
+
 /** Fields the backend reports in `errors[]`; each has `errors.field.<field>`. */
 const FIELD_ERROR_NAMES = [
   'email',
@@ -73,7 +88,9 @@ const FIELD_ERROR_NAMES = [
   'amount',
   'description',
   'sourceAccountNumber',
-  'destinationAccountNumber'
+  'destinationAccountNumber',
+  'accountNumber',
+  'termDays'
 ] as const;
 
 /**

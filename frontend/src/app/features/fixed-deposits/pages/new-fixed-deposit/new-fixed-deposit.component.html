@@ -1,0 +1,235 @@
+<div class="hb-page">
+  <h1>{{ 'fixedDeposits.newTitle' | transloco }}</h1>
+
+  @switch (loadState()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'fixedDeposits.form.loading' | transloco" />
+      <div class="hb-skeleton-list" aria-hidden="true">
+        @for (row of [1, 2, 3]; track row) {
+          <div class="hb-skeleton hb-skeleton--row"></div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [messageKey]="loadError() ?? 'errors.default'" (retry)="load()" />
+    }
+    @case ('noAccounts') {
+      <app-empty-state messageKey="fixedDeposits.form.noAccounts" icon="account_balance_wallet">
+        <a routerLink="/accounts" mat-flat-button color="primary">{{ 'fixedDeposits.form.goToAccounts' | transloco }}</a>
+      </app-empty-state>
+    }
+    @case ('ready') {
+      @if (step() === 'form') {
+        <h2 class="hb-step-title">{{ 'fixedDeposits.form.steps.data' | transloco }}</h2>
+
+        @if (returnReason(); as reason) {
+          <p class="hb-form-error hb-return-reason" role="alert">
+            <mat-icon aria-hidden="true">error</mat-icon>
+            <span>{{ reason | transloco }} {{ 'fixedDeposits.confirm.fixFields' | transloco }}</span>
+          </p>
+        }
+
+        <div class="hb-fd-layout">
+          <form [formGroup]="form" novalidate class="hb-fd-form" (ngSubmit)="goToConfirmation()">
+            <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
+              <mat-label>{{ 'fixedDeposits.form.account.label' | transloco }}</mat-label>
+              <mat-select formControlName="accountNumber" required #accountSelect>
+                @for (account of accounts(); track account.accountNumber) {
+                  <mat-option [value]="account.accountNumber">
+                    {{ typeKeys[account.type] | transloco }} · {{ account.currency }} · {{ account.accountNumber | accountNumber }} · {{ account.balance | money: account.currency }}
+                  </mat-option>
+                }
+                <mat-select-trigger>
+                  @if (selectedAccount(); as account) {
+                    {{ typeKeys[account.type] | transloco }} · {{ account.currency }} · <span class="hb-account-number">{{ account.accountNumber | accountNumber }}</span>
+                  }
+                </mat-select-trigger>
+              </mat-select>
+              @if (form.controls.accountNumber.invalid && form.controls.accountNumber.touched) {
+                <mat-error>
+                  @if (serverError('accountNumber'); as key) {
+                    {{ key | transloco }}
+                  } @else {
+                    {{ 'fixedDeposits.form.account.required' | transloco }}
+                  }
+                </mat-error>
+              }
+            </mat-form-field>
+
+            @if (selectedAccount(); as account) {
+              <p class="hb-available-balance">
+                {{ 'fixedDeposits.form.account.summary' | transloco }}
+                <strong class="hb-amount">{{ account.balance | money: account.currency }}</strong>
+              </p>
+            }
+
+            <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
+              <mat-label>{{ 'fixedDeposits.form.amount.label' | transloco }}</mat-label>
+              <input matInput type="text" inputmode="decimal" formControlName="amount" required autocomplete="off"
+                [placeholder]="'common.amount.placeholder' | transloco" #amountInput />
+              @if (limit(); as limit) {
+                <mat-hint>
+                  {{ 'fixedDeposits.form.amount.hint' | transloco: { min: (limit.minimumAmount | money: limit.currency), max: (limit.maximumAmount | money: limit.currency) } }}
+                </mat-hint>
+              }
+              @if (form.controls.amount.invalid && form.controls.amount.touched) {
+                <mat-error>
+                  @if (serverError('amount'); as key) {
+                    {{ key | transloco }}
+                  } @else if (form.controls.amount.errors?.['required']) {
+                    {{ 'validation.amountRequired' | transloco }}
+                  } @else if (form.controls.amount.errors?.['amountFormat']) {
+                    {{ 'validation.amountFormat' | transloco }}
+                  } @else if (form.controls.amount.errors?.['amountNotPositive']) {
+                    {{ 'validation.amountNotPositive' | transloco }}
+                  } @else if (form.controls.amount.errors?.['amountTooLarge']) {
+                    {{ 'validation.amountTooLarge' | transloco }}
+                  }
+                </mat-error>
+              }
+            </mat-form-field>
+
+            @if (amountExceedsBalance()) {
+              <p class="hb-warning" role="alert">{{ 'fixedDeposits.form.exceedsBalance' | transloco }}</p>
+            }
+
+            <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
+              <mat-label>{{ 'fixedDeposits.form.term.label' | transloco }}</mat-label>
+              <mat-select formControlName="termDays" required #termSelect>
+                @for (rate of termOptions(); track rate.termDays) {
+                  <mat-option [value]="rate.termDays">
+                    {{ 'fixedDeposits.termRate' | transloco: { days: rate.termDays, rate: (rate.annualRate | rate) } }}
+                  </mat-option>
+                }
+              </mat-select>
+              @if (termOptions().length === 0) {
+                <mat-hint>{{ 'fixedDeposits.form.term.chooseAccount' | transloco }}</mat-hint>
+              }
+              @if (form.controls.termDays.invalid && form.controls.termDays.touched) {
+                <mat-error>
+                  @if (serverError('termDays'); as key) {
+                    {{ key | transloco }}
+                  } @else {
+                    {{ 'fixedDeposits.form.term.required' | transloco }}
+                  }
+                </mat-error>
+              }
+            </mat-form-field>
+
+            <ng-container *ngTemplateOutlet="notice" />
+
+            <div class="hb-step-actions">
+              <button mat-flat-button color="primary" type="submit" [disabled]="!canContinue()">
+                {{ 'common.actions.continue' | transloco }}
+              </button>
+            </div>
+          </form>
+
+          <mat-card class="hb-quote-card" appearance="outlined" aria-live="polite" [attr.aria-busy]="quote().kind === 'loading'">
+            <mat-card-content>
+              <h3 class="hb-quote-title">{{ 'fixedDeposits.form.quote.title' | transloco }}</h3>
+              @switch (quote().kind) {
+                @case ('loading') {
+                  <div class="hb-quote-skeleton" role="status">
+                    <span class="hb-visually-hidden">{{ 'fixedDeposits.form.quote.loading' | transloco }}</span>
+                    @for (row of [1, 2, 3, 4]; track row) {
+                      <div class="hb-skeleton hb-skeleton--line" aria-hidden="true"></div>
+                    }
+                  </div>
+                }
+                @case ('ok') {
+                  @if (matchingQuote(); as q) {
+                    <ng-container *ngTemplateOutlet="quoteFigures; context: { $implicit: q }" />
+                  } @else {
+                    <p class="hb-quote-hint">{{ 'fixedDeposits.form.quote.hint' | transloco }}</p>
+                  }
+                }
+                @default {
+                  @if (quoteCardError(); as key) {
+                    <p class="hb-form-error">{{ 'fixedDeposits.form.quote.retry' | transloco }} {{ key | transloco }}</p>
+                    <button mat-stroked-button type="button" (click)="retryQuote()">{{ 'common.actions.retry' | transloco }}</button>
+                  } @else {
+                    <p class="hb-quote-hint">{{ 'fixedDeposits.form.quote.hint' | transloco }}</p>
+                  }
+                }
+              }
+            </mat-card-content>
+          </mat-card>
+        </div>
+      } @else {
+        <section class="hb-confirmation">
+          <h2 tabindex="-1" #confirmHeading>{{ 'fixedDeposits.confirm.heading' | transloco }}</h2>
+          @if (matchingQuote(); as q) {
+            <dl class="hb-confirmation-list">
+              <dt>{{ 'fixedDeposits.confirm.account' | transloco }}</dt>
+              <dd>
+                @if (selectedAccount(); as account) {
+                  {{ typeKeys[account.type] | transloco }} · {{ account.currency }} · <span class="hb-account-number">{{ account.accountNumber | accountNumber }}</span>
+                }
+              </dd>
+              <dt>{{ 'fixedDeposits.confirm.amount' | transloco }}</dt>
+              <dd class="hb-amount">{{ q.amount | money: q.currency }}</dd>
+              <dt>{{ 'fixedDeposits.confirm.term' | transloco }}</dt>
+              <dd>{{ 'fixedDeposits.termRate' | transloco: { days: q.termDays, rate: (q.annualRate | rate) } }}</dd>
+              <dt>{{ 'fixedDeposits.confirm.interest' | transloco }}</dt>
+              <dd class="hb-amount">{{ q.interest | money: q.currency }}</dd>
+              <dt>{{ 'fixedDeposits.confirm.payout' | transloco }}</dt>
+              <dd class="hb-amount">{{ q.payoutAmount | money: q.currency }}</dd>
+              <dt>{{ 'fixedDeposits.confirm.maturity' | transloco }}</dt>
+              <dd>{{ q.estimatedMaturesAt | dateTime }}</dd>
+            </dl>
+          }
+
+          <ng-container *ngTemplateOutlet="notice" />
+
+          @if (amountExceedsBalance()) {
+            <p class="hb-warning" role="alert">{{ 'fixedDeposits.form.exceedsBalance' | transloco }}</p>
+          }
+          @if (submitError(); as key) {
+            <p class="hb-form-error" role="alert">{{ key | transloco }}</p>
+          }
+          @if (ambiguousSubmit()) {
+            <p><a routerLink="/fixed-deposits">{{ 'fixedDeposits.confirm.viewMine' | transloco }}</a></p>
+          }
+
+          <div class="hb-step-actions">
+            <button mat-stroked-button type="button" [disabled]="submitting()" (click)="backToForm()">
+              {{ 'common.actions.back' | transloco }}
+            </button>
+            <button mat-flat-button color="primary" type="button" [disabled]="submitting()" (click)="confirm()">
+              @if (submitting()) {
+                <mat-spinner diameter="20" [attr.aria-label]="'common.loading' | transloco" />
+              } @else {
+                @if (matchingQuote(); as q) {
+                  {{ 'fixedDeposits.confirm.button' | transloco: { amount: (q.amount | money: q.currency) } }}
+                } @else {
+                  {{ 'fixedDeposits.confirm.buttonShort' | transloco }}
+                }
+              }
+            </button>
+          </div>
+        </section>
+      }
+    }
+  }
+</div>
+
+<ng-template #notice>
+  <p class="hb-notice" role="note">
+    <mat-icon aria-hidden="true">info</mat-icon>
+    <span>{{ 'fixedDeposits.notice' | transloco }}</span>
+  </p>
+</ng-template>
+
+<ng-template #quoteFigures let-q>
+  <dl class="hb-quote-list">
+    <dt>{{ 'fixedDeposits.form.quote.rate' | transloco }}</dt>
+    <dd>{{ q.annualRate | rate }}</dd>
+    <dt>{{ 'fixedDeposits.form.quote.interest' | transloco }}</dt>
+    <dd class="hb-amount">{{ q.interest | money: q.currency }}</dd>
+    <dt>{{ 'fixedDeposits.form.quote.payout' | transloco }}</dt>
+    <dd class="hb-amount hb-quote-payout">{{ q.payoutAmount | money: q.currency }}</dd>
+    <dt>{{ 'fixedDeposits.form.quote.maturity' | transloco }}</dt>
+    <dd>{{ q.estimatedMaturesAt | dateTime }}</dd>
+  </dl>
+</ng-template>

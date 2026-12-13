@@ -27,6 +27,10 @@
                 <mat-icon>remove</mat-icon>
                 {{ 'accounts.detail.withdraw' | transloco }}
               </button>
+              <a mat-stroked-button color="primary" routerLink="/fixed-deposits/new" [queryParams]="{ account: acc.accountNumber }">
+                <mat-icon>savings</mat-icon>
+                {{ 'accounts.detail.newFixedDeposit' | transloco }}
+              </a>
             </div>
           </mat-card-content>
         </mat-card>

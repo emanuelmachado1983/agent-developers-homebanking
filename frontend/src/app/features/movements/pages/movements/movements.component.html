@@ -255,5 +255,16 @@
         </a>
       </span>
     }
+    @if (m.fixedDepositId) {
+      <span class="hb-movement-info__transfer">
+        <a
+          class="hb-transfer-link"
+          [routerLink]="['/fixed-deposits', m.fixedDepositId]"
+          [attr.aria-label]="'movements.viewFixedDepositFrom' | transloco: { date: (m.recordedAt | dateTime) }"
+        >
+          {{ 'movements.viewFixedDeposit' | transloco }}
+        </a>
+      </span>
+    }
   </div>
 </ng-template>
