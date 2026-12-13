@@ -20,16 +20,28 @@ every finding must point to a rule in this file (or to an obvious usability prob
   tables become cards/lists on mobile.
 
 ## Money and data
-- Amounts formatted with locale `es-AR`: `$ 1.500,50` (ARS), `US$ 100,00` (USD). Always 2 decimals. Right-aligned in tables.
+Formats follow the active language (SPEC-009), never a fixed locale:
+
+| | Spanish (`es`) | English (`en`) |
+|---|---|---|
+| Amount ARS | `$ 1.500,50` | `ARS 1,500.50` |
+| Amount USD | `US$ 100,00` | `USD 100.00` |
+| Date + time | `07/12/2026 10:35` | `Dec 7, 2026, 10:35 AM` |
+| Date input | day/month/year | month/day/year |
+| Amount input decimal separator | `,` | `.` |
+
+- Always 2 decimals. Right-aligned in tables.
 - Account numbers shown grouped for readability (`0000 001 234`), copyable with one click.
-- Dates: `07/12/2026 10:35` in the user's local time.
+- Dates always in the user's local time.
 - Balance on the accounts screen is the most prominent element of each account card.
 
 ## States (every screen that loads data)
 - **Loading:** skeletons or a progress bar, never a blank screen. Buttons show a spinner and are disabled while submitting
   (no double submit — critical for money operations).
-- **Empty:** message + the action that fixes it (e.g. "Todavía no tenés transferencias" + "Nueva transferencia").
-- **Error:** readable Spanish message from the `errorCode`, never raw JSON or English technical text; retry when it makes sense.
+- **Empty:** message + the action that fixes it (e.g. "Todavía no tenés transferencias" / "You have no transfers yet" +
+  "Nueva transferencia" / "New transfer").
+- **Error:** readable message in the active language from the `errorCode` (never the backend `title`/`detail`, raw JSON or
+  technical text); retry when it makes sense.
 - **Success:** snackbar confirmation for quick actions; result screen for transfers.
 
 ## Banking-specific flows
@@ -37,15 +49,16 @@ every finding must point to a rule in this file (or to an obvious usability prob
   Nothing is sent before "Confirmar".
 - Show the available balance of the selected source account while typing the amount; warn before submitting if the amount
   is greater than the balance.
-- Withdrawals and transfers show the amount and currency in the confirm button: "Transferir $ 1.500,00".
+- Withdrawals and transfers show the amount and currency in the confirm button: "Transferir $ 1.500,00" / "Transfer ARS 1,500.00".
 - Transfer status: `PENDING` "Procesando…" with progress indicator; `COMPLETED` success screen; `FAILED` reason in plain
-  Spanish ("Saldo insuficiente") and what to do next.
-- Session expired (401) → message "Tu sesión expiró" on the login screen, not a silent redirect.
+  language ("Saldo insuficiente" / "Insufficient funds") and what to do next.
+- Session expired (401) → message "Tu sesión expiró" / "Your session expired" on the login screen, not a silent redirect.
 
 ## Forms
 - Every field has a visible label (not only a placeholder). Required fields marked.
 - Validation on blur and on submit, message under the field. Backend field errors shown on the same field.
-- Amount inputs: numeric keyboard on mobile (`inputmode="decimal"`), accept `,` as decimal separator, max 2 decimals.
+- Amount inputs: numeric keyboard on mobile (`inputmode="decimal"`), decimal separator of the active language (`,` in
+  Spanish, `.` in English), max 2 decimals.
 - Password fields with show/hide toggle.
 
 ## Accessibility (WCAG 2.1 AA)
@@ -56,5 +69,11 @@ every finding must point to a rule in this file (or to an obvious usability prob
 - Touch targets ≥ 44×44 px on mobile.
 
 ## Copy
+Two languages (SPEC-009): English (`en`) and Spanish (`es`). Initial language from the browser (`es*` → Spanish, anything
+else → English); the ES/EN selector in the app bar wins and is saved in the browser. Switching never reloads the page.
 - Spanish (Argentina), voseo, short and direct: "Ingresá el monto", "Tu transferencia se acreditó".
-- Same name for the same thing everywhere ("Caja de ahorro", "Cuenta corriente", "Transferencia").
+- English: plain and direct, second person, no jargon: "Enter the amount", "Your transfer was completed".
+- Same name for the same thing everywhere, in each language ("Caja de ahorro" / "Savings account", "Cuenta corriente" /
+  "Checking account", "Transferencia" / "Transfer").
+- **No hard-coded user-facing text** in templates or components: every text (including `aria-label`, tooltips, snackbars,
+  validation messages) comes from `frontend/public/assets/i18n/{en,es}.json`. A hard-coded text is a MAJOR finding.

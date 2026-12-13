@@ -16,6 +16,10 @@ Order: 000 first. After 000 is merged, 001 and 003 can run in parallel (git work
 movements-service: read model (CQRS) built from `accounts.events` and `transfers.events`; unified statement in the frontend.
 Saga timeouts for transfers.
 
+## Between stages 2 and 3 – languages
+SPEC-009 i18n: the frontend in English and Spanish (Transloco, ES/EN selector, formats per language). Backend errors
+are already English; the frontend translates `errorCode`.
+
 ## Stage 3 – fixed deposits
 Constitute a fixed deposit (debit account saga), scheduled maturity (credit capital + interest), early cancellation rules.
 
