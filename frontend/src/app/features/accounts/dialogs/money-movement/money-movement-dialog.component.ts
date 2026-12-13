@@ -7,10 +7,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AccountResponse, LedgerEntryResponse, ProblemDetail } from '../../../../core/api/models';
-import { messageForFieldError, messageForProblemDetail } from '../../../../core/errors/error-messages';
+import { keyForFieldError, keyForProblemDetail } from '../../../../core/errors/error-messages';
+import { LanguageService } from '../../../../core/i18n/language.service';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
-import { amountFormatValidator, amountGreaterThanZeroValidator, amountMaxValidator, normalizeAmount } from '../../../../shared/validators/amount.validator';
+import { amountFormatValidator, amountGreaterThanZeroValidator, amountMaxValidator, normalizeAmount, revalidateOnLanguageChange } from '../../../../shared/validators/amount.validator';
 import { AccountsService } from '../../services/accounts.service';
 
 export type MoneyMovementKind = 'deposit' | 'withdrawal';
@@ -32,7 +34,8 @@ const MAX_AMOUNT = 1_000_000;
     MatFormFieldModule,
     MatInputModule,
     MatProgressSpinnerModule,
-    MoneyPipe
+    MoneyPipe,
+    TranslocoPipe
   ],
   templateUrl: './money-movement-dialog.component.html',
   styleUrl: './money-movement-dialog.component.scss'
@@ -42,33 +45,43 @@ export class MoneyMovementDialogComponent {
   private readonly accountsService = inject(AccountsService);
   private readonly dialogRef = inject(MatDialogRef<MoneyMovementDialogComponent, LedgerEntryResponse | undefined>);
   readonly data = inject<MoneyMovementDialogData>(MAT_DIALOG_DATA);
+  private readonly language = inject(LanguageService);
+  private readonly transloco = inject(TranslocoService);
 
   readonly submitting = signal(false);
   readonly generalError = signal<string | null>(null);
 
   readonly isWithdrawal = this.data.kind === 'withdrawal';
-  readonly title = this.isWithdrawal ? 'Retirar dinero' : 'Depositar dinero';
-  readonly actionLabel = this.isWithdrawal ? 'Retirar' : 'Depositar';
+  readonly titleKey = this.isWithdrawal ? 'accounts.moneyDialog.withdrawalTitle' : 'accounts.moneyDialog.depositTitle';
+  private readonly actionKey = this.isWithdrawal ? 'accounts.moneyDialog.withdrawalAction' : 'accounts.moneyDialog.depositAction';
+  private readonly confirmKey = this.isWithdrawal ? 'accounts.moneyDialog.withdrawalConfirm' : 'accounts.moneyDialog.depositConfirm';
 
   readonly form = this.fb.nonNullable.group({
-    amount: ['', [Validators.required, amountFormatValidator(), amountGreaterThanZeroValidator(), amountMaxValidator(MAX_AMOUNT)]],
+    amount: ['', [Validators.required, amountFormatValidator(() => this.language.active()), amountGreaterThanZeroValidator(() => this.language.active()), amountMaxValidator(MAX_AMOUNT, () => this.language.active())]],
     description: ['', [Validators.maxLength(140)]]
   });
 
   private readonly amountValue = toSignal(this.form.controls.amount.valueChanges, { initialValue: '' });
   private readonly money = new MoneyPipe();
 
-  /** Button text with amount and currency, e.g. "Retirar $ 1.500,00" (UI-GUIDELINES). */
+  /** Button text with amount and currency, e.g. "Retirar $ 1.500,00" / "Withdraw ARS 1,500.00" (UI-GUIDELINES). */
   readonly confirmLabel = computed(() => {
-    const amount = normalizeAmount(this.amountValue());
-    return amount ? `${this.actionLabel} ${this.money.transform(amount, this.data.account.currency)}` : this.actionLabel;
+    const lang = this.language.active();
+    const amount = normalizeAmount(this.amountValue(), lang);
+    return amount
+      ? this.transloco.translate(this.confirmKey, { amount: this.money.transform(amount, this.data.account.currency) })
+      : this.transloco.translate(this.actionKey);
   });
+
+  constructor() {
+    revalidateOnLanguageChange(() => this.language.active(), this.form.controls.amount);
+  }
 
   get insufficientWarning(): boolean {
     if (!this.isWithdrawal) {
       return false;
     }
-    const normalized = normalizeAmount(this.form.controls.amount.value);
+    const normalized = normalizeAmount(this.form.controls.amount.value, this.language.active());
     if (!normalized) {
       return false;
     }
@@ -81,7 +94,7 @@ export class MoneyMovementDialogComponent {
       return;
     }
 
-    const normalizedAmount = normalizeAmount(this.form.controls.amount.value);
+    const normalizedAmount = normalizeAmount(this.form.controls.amount.value, this.language.active());
     if (!normalizedAmount) {
       return;
     }
@@ -115,7 +128,7 @@ export class MoneyMovementDialogComponent {
           for (const fieldError of problem.errors) {
             const control = this.form.get(fieldError.field);
             if (control) {
-              control.setErrors({ ...control.errors, server: messageForFieldError(fieldError.field) });
+              control.setErrors({ ...control.errors, server: keyForFieldError(fieldError.field) });
               control.markAsTouched();
               mapped = true;
             }
@@ -124,7 +137,7 @@ export class MoneyMovementDialogComponent {
             return;
           }
         }
-        this.generalError.set(messageForProblemDetail(problem));
+        this.generalError.set(keyForProblemDetail(problem));
       }
     });
   }

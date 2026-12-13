@@ -1,6 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -8,10 +7,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTableModule } from '@angular/material/table';
-import { TransfersPaginatorIntl } from '../../../../core/i18n/spanish-intl';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { TransfersPaginatorIntl } from '../../../../core/i18n/material-intl';
 import { ProblemDetail, TransferResponse } from '../../../../core/api/models';
-import { messageForProblemDetail } from '../../../../core/errors/error-messages';
+import { keyForProblemDetail } from '../../../../core/errors/error-messages';
 import { AccountNumberPipe } from '../../../../shared/pipes/account-number.pipe';
+import { DateTimePipe } from '../../../../shared/pipes/date-time.pipe';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/components/error-state/error-state.component';
@@ -24,7 +25,6 @@ type ViewState = 'loading' | 'loaded' | 'empty' | 'error';
   selector: 'app-transfer-list',
   standalone: true,
   imports: [
-    DatePipe,
     RouterLink,
     MatButtonModule,
     MatCardModule,
@@ -34,6 +34,8 @@ type ViewState = 'loading' | 'loaded' | 'empty' | 'error';
     MatTableModule,
     AccountNumberPipe,
     MoneyPipe,
+    DateTimePipe,
+    TranslocoPipe,
     EmptyStateComponent,
     ErrorStateComponent,
     TransferStatusChipComponent
@@ -48,6 +50,7 @@ export class TransferListComponent {
 
   readonly transfers = signal<TransferResponse[]>([]);
   readonly state = signal<ViewState>('loading');
+  /** Translation key of the load error. */
   readonly errorMessage = signal<string | null>(null);
   readonly pageIndex = signal(0);
   readonly pageSize = signal(20);
@@ -69,7 +72,7 @@ export class TransferListComponent {
       },
       error: (error: HttpErrorResponse) => {
         const problem = error.error as ProblemDetail | undefined;
-        this.errorMessage.set(messageForProblemDetail(problem));
+        this.errorMessage.set(keyForProblemDetail(problem));
         this.state.set('error');
       }
     });

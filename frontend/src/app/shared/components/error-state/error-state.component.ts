@@ -1,19 +1,20 @@
 import { Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { TranslocoPipe } from '@jsverse/transloco';
 
-/** Error state: readable Spanish message, retry action when it makes sense (UI-GUIDELINES: States). */
+/** Error state: readable translated message, retry action when it makes sense (UI-GUIDELINES: States). */
 @Component({
   selector: 'app-error-state',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule],
+  imports: [MatButtonModule, MatIconModule, TranslocoPipe],
   template: `
     <div class="error-state" role="alert">
       <mat-icon fontSet="material-symbols-outlined" aria-hidden="true" color="error">error</mat-icon>
-      <p class="error-state__message">{{ message() }}</p>
+      <p class="error-state__message">{{ messageKey() | transloco }}</p>
       @if (showRetry()) {
         <button mat-stroked-button color="primary" type="button" (click)="retry.emit()">
-          Reintentar
+          {{ 'common.actions.retry' | transloco }}
         </button>
       }
     </div>
@@ -41,7 +42,8 @@ import { MatIconModule } from '@angular/material/icon';
   `
 })
 export class ErrorStateComponent {
-  readonly message = input.required<string>();
+  /** Translation key of the message (see `keyForProblemDetail`). */
+  readonly messageKey = input.required<string>();
   readonly showRetry = input<boolean>(true);
   readonly retry = output<void>();
 }

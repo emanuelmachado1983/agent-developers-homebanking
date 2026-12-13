@@ -1,31 +1,31 @@
 <div class="hb-page">
   <a routerLink="/accounts" class="hb-back-link">
     <mat-icon aria-hidden="true">arrow_back</mat-icon>
-    Volver a cuentas
+    {{ 'accounts.detail.back' | transloco }}
   </a>
 
   @switch (state()) {
     @case ('loading') {
-      <mat-progress-bar mode="indeterminate" aria-label="Cargando cuenta" />
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'accounts.detail.loading' | transloco" />
     }
     @case ('error') {
-      <app-error-state [message]="errorMessage() ?? ''" (retry)="loadAccount()" />
+      <app-error-state [messageKey]="errorMessage() ?? 'errors.default'" (retry)="loadAccount()" />
     }
     @case ('loaded') {
       @if (account(); as acc) {
         <mat-card class="hb-account-summary">
           <mat-card-content>
-            <p class="hb-account-type">{{ typeLabels[acc.type] }} · {{ acc.currency }}</p>
+            <p class="hb-account-type">{{ typeKeys[acc.type] | transloco }} · {{ acc.currency }}</p>
             <app-account-number-display [value]="acc.accountNumber" />
             <p class="hb-account-balance">{{ acc.balance | money: acc.currency }}</p>
             <div class="hb-account-actions">
               <button mat-flat-button color="primary" type="button" (click)="openDeposit()">
                 <mat-icon>add</mat-icon>
-                Depositar
+                {{ 'accounts.detail.deposit' | transloco }}
               </button>
               <button mat-stroked-button color="primary" type="button" (click)="openWithdrawal()">
                 <mat-icon>remove</mat-icon>
-                Retirar
+                {{ 'accounts.detail.withdraw' | transloco }}
               </button>
             </div>
           </mat-card-content>
@@ -35,45 +35,45 @@
   }
 
   <div class="hb-entries-header">
-    <h2>Movimientos</h2>
+    <h2>{{ 'accounts.detail.entriesTitle' | transloco }}</h2>
     <a [routerLink]="['/movements']" [queryParams]="{ account: accountNumber }" class="hb-all-movements-link">
-      Ver todos los movimientos
+      {{ 'accounts.detail.allMovements' | transloco }}
       <mat-icon aria-hidden="true">arrow_forward</mat-icon>
     </a>
   </div>
 
   @switch (entriesState()) {
     @case ('loading') {
-      <mat-progress-bar mode="indeterminate" aria-label="Cargando movimientos" />
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'accounts.detail.loadingEntries' | transloco" />
     }
     @case ('error') {
-      <app-error-state [message]="entriesError() ?? ''" (retry)="loadEntries()" />
+      <app-error-state [messageKey]="entriesError() ?? 'errors.default'" (retry)="loadEntries()" />
     }
     @case ('empty') {
-      <app-empty-state message="Todavía no tenés movimientos en esta cuenta." icon="receipt_long">
-        <button mat-flat-button color="primary" type="button" (click)="openDeposit()">Depositar</button>
+      <app-empty-state messageKey="accounts.detail.entriesEmpty" icon="receipt_long">
+        <button mat-flat-button color="primary" type="button" (click)="openDeposit()">{{ 'accounts.detail.deposit' | transloco }}</button>
       </app-empty-state>
     }
     @case ('loaded') {
       <div class="hb-entries-table-wrapper">
         <table mat-table [dataSource]="entries()" class="hb-entries-table">
           <ng-container matColumnDef="recordedAt">
-            <th mat-header-cell *matHeaderCellDef>Fecha</th>
-            <td mat-cell *matCellDef="let entry">{{ entry.recordedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <th mat-header-cell *matHeaderCellDef>{{ 'accounts.detail.columns.date' | transloco }}</th>
+            <td mat-cell *matCellDef="let entry">{{ entry.recordedAt | dateTime }}</td>
           </ng-container>
 
           <ng-container matColumnDef="entryType">
-            <th mat-header-cell *matHeaderCellDef>Tipo</th>
-            <td mat-cell *matCellDef="let entry">{{ entryLabel(entry.entryType) }}</td>
+            <th mat-header-cell *matHeaderCellDef>{{ 'accounts.detail.columns.type' | transloco }}</th>
+            <td mat-cell *matCellDef="let entry">{{ entryLabelKey(entry.entryType) | transloco }}</td>
           </ng-container>
 
           <ng-container matColumnDef="description">
-            <th mat-header-cell *matHeaderCellDef>Descripción</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'accounts.detail.columns.description' | transloco }}</th>
             <td mat-cell *matCellDef="let entry">{{ entry.description || '-' }}</td>
           </ng-container>
 
           <ng-container matColumnDef="amount">
-            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">Monto</th>
+            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">{{ 'accounts.detail.columns.amount' | transloco }}</th>
             <td mat-cell *matCellDef="let entry" class="hb-amount-col">
               <span class="hb-amount" [class.hb-amount--credit]="isCredit(entry.entryType)" [class.hb-amount--debit]="!isCredit(entry.entryType)">
                 {{ isCredit(entry.entryType) ? '+' : '−' }} {{ entry.amount | money: account()?.currency }}
@@ -82,7 +82,7 @@
           </ng-container>
 
           <ng-container matColumnDef="balanceAfter">
-            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">Saldo</th>
+            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">{{ 'accounts.detail.columns.balance' | transloco }}</th>
             <td mat-cell *matCellDef="let entry" class="hb-amount-col">{{ entry.balanceAfter | money: account()?.currency }}</td>
           </ng-container>
 
@@ -95,20 +95,20 @@
             <mat-card class="hb-entry-card">
               <mat-card-content>
                 <div class="hb-entry-card__row">
-                  <span class="hb-entry-card__type">{{ entryLabel(entry.entryType) }}</span>
+                  <span class="hb-entry-card__type">{{ entryLabelKey(entry.entryType) | transloco }}</span>
                   <span class="hb-amount" [class.hb-amount--credit]="isCredit(entry.entryType)" [class.hb-amount--debit]="!isCredit(entry.entryType)">
                     {{ isCredit(entry.entryType) ? '+' : '−' }} {{ entry.amount | money: account()?.currency }}
                   </span>
                 </div>
                 <div class="hb-entry-card__row hb-entry-card__meta">
-                  <span class="hb-nowrap">{{ entry.recordedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+                  <span class="hb-nowrap">{{ entry.recordedAt | dateTime }}</span>
                 </div>
                 @if (entry.description) {
                   <p class="hb-entry-card__description">{{ entry.description }}</p>
                 }
-                <!-- "Saldo" is always the last row, label left and amount right, on every card. -->
+                <!-- The balance is always the last row, label left and amount right, on every card. -->
                 <div class="hb-entry-card__row hb-entry-card__balance">
-                  <span>Saldo</span>
+                  <span>{{ 'accounts.detail.columns.balance' | transloco }}</span>
                   <span class="hb-amount">{{ entry.balanceAfter | money: account()?.currency }}</span>
                 </div>
               </mat-card-content>
@@ -123,7 +123,7 @@
         [pageIndex]="pageIndex()"
         [pageSizeOptions]="[10, 20, 50]"
         (page)="onPageChange($event)"
-        aria-label="Paginado de movimientos"
+        [attr.aria-label]="'accounts.detail.pagination' | transloco"
       />
     }
   }

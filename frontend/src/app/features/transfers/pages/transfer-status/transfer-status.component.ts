@@ -6,8 +6,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ProblemDetail, TRANSFER_FINAL_STATES, TransferResponse } from '../../../../core/api/models';
-import { messageForProblemDetail, messageForTransferFailureReason } from '../../../../core/errors/error-messages';
+import { TranslationRef, keyForProblemDetail, keyForTransferFailureReason } from '../../../../core/errors/error-messages';
 import { AccountNumberPipe } from '../../../../shared/pipes/account-number.pipe';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { TransferStatusChipComponent } from '../../../../shared/components/transfer-status-chip/transfer-status-chip.component';
@@ -26,7 +27,8 @@ type ViewState = 'loading' | 'loaded' | 'error';
     MatProgressSpinnerModule,
     AccountNumberPipe,
     MoneyPipe,
-    TransferStatusChipComponent
+    TransferStatusChipComponent,
+    TranslocoPipe
   ],
   templateUrl: './transfer-status.component.html',
   styleUrl: './transfer-status.component.scss'
@@ -40,10 +42,11 @@ export class TransferStatusComponent implements OnInit {
 
   readonly transfer = signal<TransferResponse | null>(null);
   readonly state = signal<ViewState>('loading');
+  /** Translation key of the load error. */
   readonly errorMessage = signal<string | null>(null);
   /** True while the status is being polled (drives the spinner). */
   readonly polling = signal(false);
-  /** Non-blocking error shown when polling fails after a transfer was already loaded. */
+  /** Translation key of the non-blocking error shown when polling fails after a transfer was already loaded. */
   readonly pollError = signal<string | null>(null);
 
   readonly isFinal = computed(() => {
@@ -58,8 +61,8 @@ export class TransferStatusComponent implements OnInit {
 
   private subscription: Subscription | null = null;
 
-  get failureMessage(): string {
-    return messageForTransferFailureReason(this.transfer()?.failureReason);
+  get failure(): TranslationRef {
+    return keyForTransferFailureReason(this.transfer()?.failureReason);
   }
 
   ngOnInit(): void {
@@ -84,7 +87,7 @@ export class TransferStatusComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         this.polling.set(false);
         const problem = error.error as ProblemDetail | undefined;
-        const message = messageForProblemDetail(problem);
+        const message = keyForProblemDetail(problem);
         if (this.transfer()) {
           this.pollError.set(message);
         } else {

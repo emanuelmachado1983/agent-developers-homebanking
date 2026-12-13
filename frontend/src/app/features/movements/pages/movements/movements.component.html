@@ -1,56 +1,56 @@
 <div class="hb-page">
   <div class="hb-page-header">
-    <h1>Movimientos</h1>
+    <h1>{{ 'movements.title' | transloco }}</h1>
     <button mat-stroked-button type="button" class="hb-refresh" [disabled]="loading()" (click)="load()">
       <mat-icon aria-hidden="true">refresh</mat-icon>
-      Actualizar
+      {{ 'common.actions.refresh' | transloco }}
     </button>
   </div>
 
   @if (notice(); as message) {
     <p class="hb-notice" role="alert">
       <mat-icon aria-hidden="true">info</mat-icon>
-      {{ message }}
+      {{ message | transloco }}
     </p>
   }
 
-  <section class="hb-filters" aria-label="Filtros de movimientos">
+  <section class="hb-filters" [attr.aria-label]="'movements.filters.label' | transloco">
     <mat-form-field appearance="outline" class="hb-filter hb-filter--account">
-      <mat-label>Cuenta</mat-label>
+      <mat-label>{{ 'movements.filters.account' | transloco }}</mat-label>
       <mat-select [value]="filters().account ?? allAccounts" (selectionChange)="setAccount($event.value)">
-        <mat-option [value]="allAccounts">Todas las cuentas</mat-option>
+        <mat-option [value]="allAccounts">{{ 'movements.filters.allAccounts' | transloco }}</mat-option>
         @for (account of accounts(); track account.accountNumber) {
           <mat-option [value]="account.accountNumber">
-            {{ accountOptionLabel(account) }} · {{ account.accountNumber | accountNumber }}
+            {{ typeKeys[account.type] | transloco }} {{ account.currency }} · {{ account.accountNumber | accountNumber }}
           </mat-option>
         }
       </mat-select>
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="hb-filter hb-filter--period">
-      <mat-label>Período</mat-label>
+      <mat-label>{{ 'movements.filters.period' | transloco }}</mat-label>
       <mat-date-range-input [rangePicker]="picker" [formGroup]="range" [max]="maxDate">
-        <input matStartDate formControlName="start" placeholder="Desde" aria-label="Fecha desde" [errorStateMatcher]="periodErrorMatcher" (dateChange)="onRangeInputChange()" />
-        <input matEndDate formControlName="end" placeholder="Hasta" aria-label="Fecha hasta" [errorStateMatcher]="periodErrorMatcher" (dateChange)="onRangeInputChange()" />
+        <input matStartDate formControlName="start" [placeholder]="'movements.filters.from' | transloco" [attr.aria-label]="'movements.filters.fromAria' | transloco" [errorStateMatcher]="periodErrorMatcher" (dateChange)="onRangeInputChange()" />
+        <input matEndDate formControlName="end" [placeholder]="'movements.filters.to' | transloco" [attr.aria-label]="'movements.filters.toAria' | transloco" [errorStateMatcher]="periodErrorMatcher" (dateChange)="onRangeInputChange()" />
       </mat-date-range-input>
-      <mat-datepicker-toggle matIconSuffix [for]="picker" aria-label="Abrir calendario" />
+      <mat-datepicker-toggle matIconSuffix [for]="picker" [attr.aria-label]="'movements.filters.openCalendar' | transloco" />
       <mat-date-range-picker #picker (opened)="onPickerOpened()" (closed)="onPickerClosed()" />
       @if (rangeError(); as message) {
-        <mat-error>{{ message }}</mat-error>
+        <mat-error>{{ message | transloco }}</mat-error>
       }
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="hb-filter hb-filter--type">
-      <mat-label>Tipo de movimiento</mat-label>
+      <mat-label>{{ 'movements.filters.type' | transloco }}</mat-label>
       <mat-select multiple [value]="filters().types" (selectionChange)="setTypes($event.value)">
         @for (type of typeOptions; track type) {
-          <mat-option [value]="type">{{ entryLabels[type] }}</mat-option>
+          <mat-option [value]="type">{{ entryKeys[type] | transloco }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
   </section>
 
-  <div class="hb-presets" role="group" aria-label="Períodos rápidos">
+  <div class="hb-presets" role="group" [attr.aria-label]="'movements.filters.quickPeriods' | transloco">
     @for (preset of presets; track preset.id) {
       <button
         mat-stroked-button
@@ -60,13 +60,13 @@
         [attr.aria-pressed]="currentPreset() === preset.id"
         (click)="applyPreset(preset.id)"
       >
-        {{ preset.label }}
+        {{ preset.labelKey | transloco }}
       </button>
     }
     @if (hasFilters()) {
       <button mat-button type="button" class="hb-preset" (click)="clearFilters()">
         <mat-icon aria-hidden="true">filter_alt_off</mat-icon>
-        Limpiar filtros
+        {{ 'movements.filters.clear' | transloco }}
       </button>
     }
   </div>
@@ -74,7 +74,7 @@
   <p class="hb-visually-hidden" aria-live="polite" aria-atomic="true">{{ liveMessage() }}</p>
 
   <!-- Summary: one card per currency; fails independently of the list. -->
-  <section class="hb-summary" aria-label="Resumen del período">
+  <section class="hb-summary" [attr.aria-label]="'movements.summary.label' | transloco">
     @switch (summaryState()) {
       @case ('loading') {
         <div class="hb-summary__cards" aria-hidden="true">
@@ -82,25 +82,25 @@
         </div>
       }
       @case ('error') {
-        <app-error-state [message]="summaryError() ?? ''" (retry)="loadSummary()" />
+        <app-error-state [messageKey]="summaryError() ?? 'errors.default'" (retry)="loadSummary()" />
       }
       @case ('loaded') {
         <div class="hb-summary__cards">
           @for (total of totals(); track total.currency) {
             <mat-card class="hb-summary-card" appearance="outlined">
               <mat-card-content>
-                <h2 class="hb-summary-card__title">{{ total.currency === 'ARS' ? 'Pesos (ARS)' : 'Dólares (USD)' }}</h2>
+                <h2 class="hb-summary-card__title">{{ currencyKeys[total.currency] | transloco }}</h2>
                 <dl class="hb-summary-card__figures">
                   <div>
-                    <dt>Ingresos</dt>
+                    <dt>{{ 'movements.summary.credits' | transloco }}</dt>
                     <dd class="hb-amount">{{ total.credits | money: total.currency }}</dd>
                   </div>
                   <div>
-                    <dt>Egresos</dt>
+                    <dt>{{ 'movements.summary.debits' | transloco }}</dt>
                     <dd class="hb-amount">{{ total.debits | money: total.currency }}</dd>
                   </div>
                   <div>
-                    <dt>Neto</dt>
+                    <dt>{{ 'movements.summary.net' | transloco }}</dt>
                     <dd
                       class="hb-amount hb-summary-card__net"
                       [class.hb-amount--credit]="netSignKind(total.net) === 'positive'"
@@ -114,7 +114,7 @@
                     </dd>
                   </div>
                   <div>
-                    <dt>Movimientos</dt>
+                    <dt>{{ 'movements.summary.count' | transloco }}</dt>
                     <dd>{{ total.count }}</dd>
                   </div>
                 </dl>
@@ -136,16 +136,16 @@
       </div>
     }
     @case ('error') {
-      <app-error-state [message]="listError() ?? ''" (retry)="loadList()" />
+      <app-error-state [messageKey]="listError() ?? 'errors.default'" (retry)="loadList()" />
     }
     @case ('empty') {
       @if (hasFilters()) {
-        <app-empty-state message="No hay movimientos con estos filtros." icon="receipt_long">
-          <button mat-flat-button color="primary" type="button" (click)="clearFilters()">Limpiar filtros</button>
+        <app-empty-state messageKey="movements.empty.filtered" icon="receipt_long">
+          <button mat-flat-button color="primary" type="button" (click)="clearFilters()">{{ 'movements.filters.clear' | transloco }}</button>
         </app-empty-state>
       } @else {
-        <app-empty-state message="Todavía no tenés movimientos." icon="receipt_long">
-          <a routerLink="/accounts" mat-flat-button color="primary">Ir a mis cuentas</a>
+        <app-empty-state messageKey="movements.empty.none" icon="receipt_long">
+          <a routerLink="/accounts" mat-flat-button color="primary">{{ 'movements.empty.goToAccounts' | transloco }}</a>
         </app-empty-state>
       }
     }
@@ -153,33 +153,33 @@
       <div class="hb-movements-wrapper">
         <table mat-table [dataSource]="movements()" class="hb-movements-table">
           <ng-container matColumnDef="recordedAt">
-            <th mat-header-cell *matHeaderCellDef>Fecha</th>
-            <td mat-cell *matCellDef="let m" class="hb-nowrap">{{ m.recordedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <th mat-header-cell *matHeaderCellDef>{{ 'movements.columns.date' | transloco }}</th>
+            <td mat-cell *matCellDef="let m" class="hb-nowrap">{{ m.recordedAt | dateTime }}</td>
           </ng-container>
 
           <ng-container matColumnDef="account">
-            <th mat-header-cell *matHeaderCellDef>Cuenta</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'movements.columns.account' | transloco }}</th>
             <td mat-cell *matCellDef="let m">
               <ng-container *ngTemplateOutlet="accountInfo; context: { $implicit: m }" />
             </td>
           </ng-container>
 
           <ng-container matColumnDef="detail">
-            <th mat-header-cell *matHeaderCellDef>Movimiento</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'movements.columns.movement' | transloco }}</th>
             <td mat-cell *matCellDef="let m">
               <ng-container *ngTemplateOutlet="movementInfo; context: { $implicit: m }" />
             </td>
           </ng-container>
 
           <ng-container matColumnDef="amount">
-            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">Monto</th>
+            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">{{ 'movements.columns.amount' | transloco }}</th>
             <td mat-cell *matCellDef="let m" class="hb-amount-col">
               <ng-container *ngTemplateOutlet="signedAmount; context: { $implicit: m }" />
             </td>
           </ng-container>
 
           <ng-container matColumnDef="balanceAfter">
-            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">Saldo</th>
+            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">{{ 'movements.columns.balance' | transloco }}</th>
             <td mat-cell *matCellDef="let m" class="hb-amount-col hb-secondary hb-amount">{{ m.balanceAfter | money: m.currency }}</td>
           </ng-container>
 
@@ -192,7 +192,7 @@
             <mat-card class="hb-movement-card" appearance="outlined">
               <mat-card-content>
                 <div class="hb-movement-card__row">
-                  <span class="hb-nowrap hb-secondary">{{ m.recordedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+                  <span class="hb-nowrap hb-secondary">{{ m.recordedAt | dateTime }}</span>
                   <ng-container *ngTemplateOutlet="signedAmount; context: { $implicit: m }" />
                 </div>
                 <ng-container *ngTemplateOutlet="movementInfo; context: { $implicit: m }" />
@@ -200,7 +200,7 @@
                   <ng-container *ngTemplateOutlet="accountInfo; context: { $implicit: m }" />
                 </div>
                 <div class="hb-movement-card__row hb-secondary">
-                  <span>Saldo</span>
+                  <span>{{ 'movements.columns.balance' | transloco }}</span>
                   <span class="hb-amount">{{ m.balanceAfter | money: m.currency }}</span>
                 </div>
               </mat-card-content>
@@ -215,7 +215,7 @@
         [pageIndex]="pageIndex()"
         [pageSizeOptions]="pageSizeOptions"
         (page)="onPageChange($event)"
-        aria-label="Paginado de movimientos"
+        [attr.aria-label]="'movements.pagination' | transloco"
       />
     }
   }
@@ -223,7 +223,7 @@
 
 <ng-template #accountInfo let-m>
   @if (m.accountType) {
-    <span class="hb-account-line">{{ accountLabel(m) }}</span>
+    <span class="hb-account-line">{{ accountTypeKey(m.accountType) | transloco }} {{ m.currency }}</span>
   }
   <span class="hb-account-number hb-nowrap" [class.hb-secondary]="m.accountType">{{ m.accountNumber | accountNumber }}</span>
 </ng-template>
@@ -236,20 +236,22 @@
 
 <ng-template #movementInfo let-m>
   <div class="hb-movement-info">
-    <span class="hb-movement-info__label">{{ entryLabel(m.entryType) }}</span>
+    <span class="hb-movement-info__label">{{ entryLabelKey(m.entryType) | transloco }}</span>
     @if (m.description) {
       <span class="hb-secondary hb-movement-info__description">{{ m.description }}</span>
     }
     @if (m.transfer; as transfer) {
-      <span class="hb-movement-info__counterparty">{{ counterparty(m) }}</span>
+      @if (counterparty(m); as counterpartyRef) {
+        <span class="hb-movement-info__counterparty">{{ counterpartyRef.key | transloco: counterpartyRef.params }}</span>
+      }
       <span class="hb-movement-info__transfer">
         <app-transfer-status-chip [status]="transfer.status" />
         <a
           class="hb-transfer-link"
           [routerLink]="['/transfers', transfer.transferId]"
-          [attr.aria-label]="'Ver transferencia del ' + (m.recordedAt | date: 'dd/MM/yyyy HH:mm')"
+          [attr.aria-label]="'movements.viewTransferFrom' | transloco: { date: (m.recordedAt | dateTime) }"
         >
-          Ver transferencia
+          {{ 'movements.viewTransfer' | transloco }}
         </a>
       </span>
     }

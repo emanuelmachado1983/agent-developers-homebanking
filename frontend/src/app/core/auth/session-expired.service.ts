@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 
 /**
  * Flag set by the error interceptor when a 401 forces a logout, so the login screen can
- * show "Tu sesión expiró" instead of silently redirecting (UI-GUIDELINES: Session expired).
+ * show the "session expired" message instead of silently redirecting (UI-GUIDELINES: Session expired).
  */
 @Injectable({ providedIn: 'root' })
 export class SessionExpiredService {

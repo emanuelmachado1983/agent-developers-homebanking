@@ -1,56 +1,56 @@
-<h2 mat-dialog-title>{{ title }}</h2>
+<h2 mat-dialog-title>{{ titleKey | transloco }}</h2>
 <mat-dialog-content>
   <p class="hb-available-balance">
-    Saldo disponible: <strong>{{ data.account.balance | money: data.account.currency }}</strong>
+    {{ 'accounts.moneyDialog.availableBalance' | transloco }} <strong>{{ data.account.balance | money: data.account.currency }}</strong>
   </p>
 
   <form [formGroup]="form" novalidate class="hb-movement-form">
-    <mat-form-field appearance="outline" class="hb-field">
-      <mat-label>Monto</mat-label>
+    <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
+      <mat-label>{{ 'common.amount.label' | transloco }}</mat-label>
       <input
         matInput
         type="text"
         inputmode="decimal"
         formControlName="amount"
         required
-        placeholder="0,00"
+        [placeholder]="'common.amount.placeholder' | transloco"
       />
       @if (form.get('amount')?.invalid && form.get('amount')?.touched) {
         <mat-error>
-          @if (form.get('amount')?.errors?.['server']) {
-            {{ form.get('amount')?.errors?.['server'] }}
+          @if (form.get('amount')?.errors?.['server']; as serverKey) {
+            {{ serverKey | transloco }}
           } @else if (form.get('amount')?.errors?.['required']) {
-            Ingresá el monto.
+            {{ 'validation.amountRequired' | transloco }}
           } @else if (form.get('amount')?.errors?.['amountFormat']) {
-            Usá como máximo 2 decimales.
+            {{ 'validation.amountFormat' | transloco }}
           } @else if (form.get('amount')?.errors?.['amountNotPositive']) {
-            El monto debe ser mayor a 0.
+            {{ 'validation.amountNotPositive' | transloco }}
           } @else if (form.get('amount')?.errors?.['amountTooLarge']) {
-            El monto máximo es 1.000.000.
+            {{ 'validation.amountTooLarge' | transloco }}
           }
         </mat-error>
       }
     </mat-form-field>
 
     @if (insufficientWarning) {
-      <p class="hb-warning" role="alert">El monto supera el saldo disponible.</p>
+      <p class="hb-warning" role="alert">{{ 'accounts.moneyDialog.exceedsBalance' | transloco }}</p>
     }
 
-    <mat-form-field appearance="outline" class="hb-field">
-      <mat-label>Descripción (opcional)</mat-label>
+    <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
+      <mat-label>{{ 'common.description.optional' | transloco }}</mat-label>
       <input matInput type="text" formControlName="description" maxlength="140" />
     </mat-form-field>
 
-    @if (generalError()) {
-      <p class="hb-form-error" role="alert">{{ generalError() }}</p>
+    @if (generalError(); as errorKey) {
+      <p class="hb-form-error" role="alert">{{ errorKey | transloco }}</p>
     }
   </form>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <button mat-button type="button" [disabled]="submitting()" (click)="cancel()">Cancelar</button>
+  <button mat-button type="button" [disabled]="submitting()" (click)="cancel()">{{ 'common.actions.cancel' | transloco }}</button>
   <button mat-flat-button color="primary" type="button" [disabled]="submitting()" (click)="submit()">
     @if (submitting()) {
-      <mat-spinner diameter="20" />
+      <mat-spinner diameter="20" [attr.aria-label]="'common.loading' | transloco" />
     } @else {
       {{ confirmLabel() }}
     }

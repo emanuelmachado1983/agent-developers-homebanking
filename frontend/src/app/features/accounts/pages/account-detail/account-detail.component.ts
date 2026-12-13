@@ -8,15 +8,16 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { MatTableModule } from '@angular/material/table';
-import { DatePipe } from '@angular/common';
 import { AccountResponse, LedgerEntryResponse, Page, ProblemDetail } from '../../../../core/api/models';
-import { messageForProblemDetail } from '../../../../core/errors/error-messages';
+import { keyForProblemDetail } from '../../../../core/errors/error-messages';
 import { AccountNumberDisplayComponent } from '../../../../shared/components/account-number-display/account-number-display.component';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/components/error-state/error-state.component';
+import { DateTimePipe } from '../../../../shared/pipes/date-time.pipe';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
-import { ACCOUNT_TYPE_LABELS, entryTypeLabel } from '../../account-labels';
+import { ACCOUNT_TYPE_KEYS, entryTypeKey } from '../../account-labels';
 import { MoneyMovementDialogComponent } from '../../dialogs/money-movement/money-movement-dialog.component';
 import { AccountsService } from '../../services/accounts.service';
 
@@ -30,7 +31,6 @@ const CREDIT_ENTRY_TYPES = new Set(['DEPOSIT', 'TRANSFER_IN', 'TRANSFER_REVERSAL
   standalone: true,
   imports: [
     RouterLink,
-    DatePipe,
     MatButtonModule,
     MatCardModule,
     MatIconModule,
@@ -40,7 +40,9 @@ const CREDIT_ENTRY_TYPES = new Set(['DEPOSIT', 'TRANSFER_IN', 'TRANSFER_REVERSAL
     AccountNumberDisplayComponent,
     EmptyStateComponent,
     ErrorStateComponent,
-    MoneyPipe
+    MoneyPipe,
+    DateTimePipe,
+    TranslocoPipe
   ],
   templateUrl: './account-detail.component.html',
   styleUrl: './account-detail.component.scss'
@@ -50,11 +52,13 @@ export class AccountDetailComponent {
   private readonly accountsService = inject(AccountsService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly transloco = inject(TranslocoService);
 
   readonly accountNumber = this.route.snapshot.paramMap.get('number') ?? '';
 
   readonly account = signal<AccountResponse | null>(null);
   readonly state = signal<ViewState>('loading');
+  /** Translation key of the load error. */
   readonly errorMessage = signal<string | null>(null);
 
   readonly entries = signal<LedgerEntryResponse[]>([]);
@@ -64,7 +68,7 @@ export class AccountDetailComponent {
   readonly pageSize = signal(20);
   readonly totalElements = signal(0);
 
-  readonly typeLabels = ACCOUNT_TYPE_LABELS;
+  readonly typeKeys = ACCOUNT_TYPE_KEYS;
   readonly displayedColumns = ['recordedAt', 'entryType', 'description', 'amount', 'balanceAfter'];
 
   constructor() {
@@ -81,7 +85,7 @@ export class AccountDetailComponent {
       },
       error: (error: HttpErrorResponse) => {
         const problem = error.error as ProblemDetail | undefined;
-        this.errorMessage.set(messageForProblemDetail(problem));
+        this.errorMessage.set(keyForProblemDetail(problem));
         this.state.set('error');
       }
     });
@@ -97,7 +101,7 @@ export class AccountDetailComponent {
       },
       error: (error: HttpErrorResponse) => {
         const problem = error.error as ProblemDetail | undefined;
-        this.entriesError.set(messageForProblemDetail(problem));
+        this.entriesError.set(keyForProblemDetail(problem));
         this.entriesState.set('error');
       }
     });
@@ -109,8 +113,8 @@ export class AccountDetailComponent {
     this.loadEntries();
   }
 
-  entryLabel(entryType: string): string {
-    return entryTypeLabel(entryType);
+  entryLabelKey(entryType: string): string {
+    return entryTypeKey(entryType);
   }
 
   isCredit(entryType: string): boolean {
@@ -139,7 +143,8 @@ export class AccountDetailComponent {
         this.account.update((current) => (current ? { ...current, balance: entry.balanceAfter } : current));
         this.pageIndex.set(0);
         this.loadEntries();
-        this.snackBar.open(kind === 'deposit' ? 'Depósito realizado' : 'Retiro realizado', 'Cerrar');
+        const message = kind === 'deposit' ? 'accounts.detail.depositDone' : 'accounts.detail.withdrawalDone';
+        this.snackBar.open(this.transloco.translate(message), this.transloco.translate('common.actions.close'));
       }
     });
   }

@@ -1,71 +1,91 @@
 import { ProblemDetail } from '../api/models';
 
 /**
- * Single place that maps backend `errorCode` to a readable Spanish message.
- * Keep in sync with the errorCode table in docs/CONVENTIONS.md and the specs.
+ * Backend `errorCode`s that have a translation (`errors.<CODE>` in en.json and es.json): the ones of the specs plus the
+ * generic ones the services return. Keep in sync with the errorCode table in docs/CONVENTIONS.md.
  */
-const ERROR_MESSAGES: Record<string, string> = {
-  VALIDATION_ERROR: 'Revisá los datos ingresados.',
-  UNAUTHORIZED: 'El email o la contraseña son incorrectos.',
-  NOT_FOUND: 'No encontramos lo que buscabas.',
-  USER_NOT_FOUND: 'No encontramos el usuario.',
-  ACCOUNT_NOT_FOUND: 'No encontramos esa cuenta.',
-  DESTINATION_NOT_FOUND: 'No encontramos la cuenta de destino.',
-  TRANSFER_NOT_FOUND: 'No encontramos esa transferencia.',
-  EMAIL_ALREADY_EXISTS: 'Ya existe una cuenta registrada con ese email.',
-  DNI_ALREADY_EXISTS: 'Ya existe una cuenta registrada con ese DNI.',
-  ACCOUNT_ALREADY_EXISTS: 'Ya tenés una cuenta con ese tipo y moneda.',
-  INSUFFICIENT_FUNDS: 'Saldo insuficiente.',
-  SAME_ACCOUNT: 'La cuenta de origen y destino no pueden ser la misma.',
-  CURRENCY_MISMATCH: 'Las cuentas de origen y destino tienen monedas distintas.',
-  NOT_ACCOUNT_OWNER: 'Esa cuenta no te pertenece.',
-  SERVICE_UNAVAILABLE: 'El servicio no está disponible en este momento. Probá de nuevo en un rato.'
-};
+export const KNOWN_ERROR_CODES = [
+  'VALIDATION_ERROR',
+  'UNAUTHORIZED',
+  'NOT_FOUND',
+  'USER_NOT_FOUND',
+  'ACCOUNT_NOT_FOUND',
+  'DESTINATION_NOT_FOUND',
+  'TRANSFER_NOT_FOUND',
+  'EMAIL_ALREADY_EXISTS',
+  'DNI_ALREADY_EXISTS',
+  'ACCOUNT_ALREADY_EXISTS',
+  'INSUFFICIENT_FUNDS',
+  'SAME_ACCOUNT',
+  'CURRENCY_MISMATCH',
+  'NOT_ACCOUNT_OWNER',
+  'SERVICE_UNAVAILABLE',
+  'BAD_REQUEST',
+  'METHOD_NOT_ALLOWED',
+  'NOT_ACCEPTABLE',
+  'UNSUPPORTED_MEDIA_TYPE',
+  'INTERNAL_ERROR'
+] as const;
 
-const DEFAULT_MESSAGE = 'Ocurrió un error inesperado. Probá de nuevo.';
+export type KnownErrorCode = (typeof KNOWN_ERROR_CODES)[number];
 
-export function messageForErrorCode(errorCode: string | undefined | null): string {
-  if (!errorCode) {
-    return DEFAULT_MESSAGE;
-  }
-  return ERROR_MESSAGES[errorCode] ?? DEFAULT_MESSAGE;
+export const DEFAULT_ERROR_KEY = 'errors.default';
+
+/** A translation key with its Transloco params. */
+export interface TranslationRef {
+  key: string;
+  params?: Record<string, string | number>;
 }
 
-export function messageForProblemDetail(problem: ProblemDetail | null | undefined): string {
-  if (!problem) {
-    return DEFAULT_MESSAGE;
-  }
-  return messageForErrorCode(problem.errorCode);
-}
-
-/** Maps a failure reason stored on a transfer (e.g. INSUFFICIENT_FUNDS) to plain Spanish. */
-export function messageForTransferFailureReason(reason: string | null | undefined): string {
-  if (!reason) {
-    return 'La transferencia no se pudo completar.';
-  }
-  return ERROR_MESSAGES[reason] ?? `La transferencia no se pudo completar (${reason}).`;
+function isKnownErrorCode(code: string): code is KnownErrorCode {
+  return (KNOWN_ERROR_CODES as readonly string[]).includes(code);
 }
 
 /**
- * Spanish per-field messages for backend `errors[]` entries. The backend text (Bean Validation, possibly
- * English) is never shown raw: we map by field name and fall back to a generic message.
+ * Single place that maps the backend `errorCode` to a translation key (`errors.<CODE>`, or `errors.default`).
+ * The backend `title`/`detail` are never shown.
  */
-const FIELD_ERROR_MESSAGES: Record<string, string> = {
-  email: 'Ingresá un email válido.',
-  fullName: 'Ingresá tu nombre completo (2 a 100 caracteres).',
-  dni: 'Ingresá un DNI válido (7 u 8 números).',
-  password: 'Debe tener entre 8 y 72 caracteres, con al menos una letra y un número.',
-  amount: 'Ingresá un monto válido, mayor a 0 y con hasta 2 decimales.',
-  description: 'La descripción no es válida (máximo 140 caracteres).',
-  sourceAccountNumber: 'Elegí una cuenta de origen válida.',
-  destinationAccountNumber: 'Ingresá un número de cuenta de destino válido (10 dígitos).'
-};
-
-export const DEFAULT_FIELD_MESSAGE = 'Revisá este campo.';
-
-export function messageForFieldError(field: string): string {
-  return FIELD_ERROR_MESSAGES[field] ?? DEFAULT_FIELD_MESSAGE;
+export function keyForErrorCode(errorCode: string | undefined | null): string {
+  return errorCode && isKnownErrorCode(errorCode) ? `errors.${errorCode}` : DEFAULT_ERROR_KEY;
 }
+
+export function keyForProblemDetail(problem: ProblemDetail | null | undefined): string {
+  return keyForErrorCode(problem?.errorCode);
+}
+
+/** Maps a failure reason stored on a transfer (e.g. INSUFFICIENT_FUNDS) to a translation. */
+export function keyForTransferFailureReason(reason: string | null | undefined): TranslationRef {
+  if (!reason) {
+    return { key: 'errors.transfer.default' };
+  }
+  if (isKnownErrorCode(reason)) {
+    return { key: `errors.${reason}` };
+  }
+  return { key: 'errors.transfer.unknownReason', params: { reason } };
+}
+
+/** Fields the backend reports in `errors[]`; each has `errors.field.<field>`. */
+const FIELD_ERROR_NAMES = [
+  'email',
+  'fullName',
+  'dni',
+  'password',
+  'amount',
+  'description',
+  'sourceAccountNumber',
+  'destinationAccountNumber'
+] as const;
+
+/**
+ * Per-field key for backend `errors[]` entries. The backend text (Bean Validation, English) is never shown raw: we map
+ * by field name and fall back to a generic message.
+ */
+export function keyForFieldError(field: string): string {
+  return (FIELD_ERROR_NAMES as readonly string[]).includes(field) ? `errors.field.${field}` : 'errors.field.default';
+}
+
+/** The field names that have their own `errors.field.*` text (used by the translation tests). */
+export const FIELD_ERROR_FIELDS: readonly string[] = FIELD_ERROR_NAMES;
 
 /** True when the status means the request may or may not have reached the backend (network down, 503, 504). */
 export function isAmbiguousFailure(status: number): boolean {

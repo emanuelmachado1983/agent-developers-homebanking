@@ -1,36 +1,36 @@
-<h2 mat-dialog-title>Abrir cuenta</h2>
+<h2 mat-dialog-title>{{ 'accounts.openDialog.title' | transloco }}</h2>
 <mat-dialog-content>
   <form [formGroup]="form" novalidate class="hb-open-account-form">
     <mat-form-field appearance="outline" class="hb-field">
-      <mat-label>Tipo de cuenta</mat-label>
+      <mat-label>{{ 'accounts.openDialog.type' | transloco }}</mat-label>
       <mat-select formControlName="type">
         @for (option of typeOptions; track option[0]) {
-          <mat-option [value]="option[0]">{{ option[1] }}</mat-option>
+          <mat-option [value]="option[0]">{{ option[1] | transloco }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="hb-field">
-      <mat-label>Moneda</mat-label>
+      <mat-label>{{ 'accounts.openDialog.currency' | transloco }}</mat-label>
       <mat-select formControlName="currency">
         @for (option of currencyOptions; track option[0]) {
-          <mat-option [value]="option[0]">{{ option[1] }}</mat-option>
+          <mat-option [value]="option[0]">{{ option[1] | transloco }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
 
-    @if (generalError()) {
-      <p class="hb-form-error" role="alert">{{ generalError() }}</p>
+    @if (generalError(); as errorKey) {
+      <p class="hb-form-error" role="alert">{{ errorKey | transloco }}</p>
     }
   </form>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <button mat-button type="button" [disabled]="submitting()" (click)="cancel()">Cancelar</button>
+  <button mat-button type="button" [disabled]="submitting()" (click)="cancel()">{{ 'common.actions.cancel' | transloco }}</button>
   <button mat-flat-button color="primary" type="button" [disabled]="submitting()" (click)="submit()">
     @if (submitting()) {
-      <mat-spinner diameter="20" />
+      <mat-spinner diameter="20" [attr.aria-label]="'common.loading' | transloco" />
     } @else {
-      Abrir cuenta
+      {{ 'accounts.openDialog.submit' | transloco }}
     }
   </button>
 </mat-dialog-actions>

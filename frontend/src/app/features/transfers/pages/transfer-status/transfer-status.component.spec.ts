@@ -6,6 +6,7 @@ import { Subject, finalize } from 'rxjs';
 import { TransferResponse, TransferStatus } from '../../../../core/api/models';
 import { TransfersService } from '../../services/transfers.service';
 import { TransferStatusComponent } from './transfer-status.component';
+import { provideI18nTesting } from '../../../../../testing/i18n-testing';
 
 function transfer(status: TransferStatus, failureReason: string | null = null): TransferResponse {
   return {
@@ -52,6 +53,7 @@ describe('TransferStatusComponent', () => {
     TestBed.configureTestingModule({
       imports: [TransferStatusComponent, NoopAnimationsModule],
       providers: [
+        provideI18nTesting('es'),
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'transfer-1' }) } } },
         { provide: TransfersService, useValue: { pollUntilFinal } }

@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { AbstractControl, FormControl, FormGroup, FormGroupDirective, NgForm, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -14,22 +14,26 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   AccountResponse,
+  AccountType,
   LedgerEntryType,
   MovementCurrencyTotals,
   MovementResponse,
   ProblemDetail
 } from '../../../../core/api/models';
-import { messageForProblemDetail } from '../../../../core/errors/error-messages';
+import { TranslationRef, keyForProblemDetail } from '../../../../core/errors/error-messages';
+import { LanguageService } from '../../../../core/i18n/language.service';
+import { LocalizedDateAdapter } from '../../../../core/i18n/localized-date-adapter';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/components/error-state/error-state.component';
 import { TransferStatusChipComponent } from '../../../../shared/components/transfer-status-chip/transfer-status-chip.component';
 import { AccountNumberPipe } from '../../../../shared/pipes/account-number.pipe';
+import { DateTimePipe } from '../../../../shared/pipes/date-time.pipe';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
-import { ACCOUNT_TYPE_LABELS, ENTRY_TYPE_LABELS, entryTypeLabel } from '../../../accounts/account-labels';
+import { ACCOUNT_TYPE_KEYS, CURRENCY_KEYS, ENTRY_TYPE_KEYS, entryTypeKey } from '../../../accounts/account-labels';
 import { AccountsService } from '../../../accounts/services/accounts.service';
-import { EsArDateAdapter } from '../../es-ar-date-adapter';
 import {
   DayPeriod,
   MOVEMENT_TYPE_ORDER,
@@ -51,16 +55,15 @@ import { formatDay, parseDay, toUtcRange } from '../../utc-range';
 type ListState = 'loading' | 'loaded' | 'empty' | 'error';
 type SummaryState = 'loading' | 'loaded' | 'error';
 
-/** Value of the "Todas las cuentas" option (mat-select does not select options whose value is null). */
+/** Value of the "All accounts" option (mat-select does not select options whose value is null). */
 export const ALL_ACCOUNTS = '';
 
-const ACCOUNT_NOT_FOUND_MESSAGE = 'No encontramos esa cuenta.';
+const ACCOUNT_NOT_FOUND_KEY = 'errors.ACCOUNT_NOT_FOUND';
 
 @Component({
   selector: 'app-movements',
   standalone: true,
   imports: [
-    DatePipe,
     NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
@@ -75,11 +78,13 @@ const ACCOUNT_NOT_FOUND_MESSAGE = 'No encontramos esa cuenta.';
     MatTableModule,
     AccountNumberPipe,
     MoneyPipe,
+    DateTimePipe,
+    TranslocoPipe,
     EmptyStateComponent,
     ErrorStateComponent,
     TransferStatusChipComponent
   ],
-  providers: [provideNativeDateAdapter(), { provide: DateAdapter, useClass: EsArDateAdapter }],
+  providers: [provideNativeDateAdapter(), { provide: DateAdapter, useClass: LocalizedDateAdapter }],
   templateUrl: './movements.component.html',
   styleUrl: './movements.component.scss'
 })
@@ -89,9 +94,12 @@ export class MovementsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly language = inject(LanguageService);
+  private readonly transloco = inject(TranslocoService);
 
-  readonly typeLabels = ACCOUNT_TYPE_LABELS;
-  readonly entryLabels = ENTRY_TYPE_LABELS;
+  readonly typeKeys = ACCOUNT_TYPE_KEYS;
+  readonly entryKeys = ENTRY_TYPE_KEYS;
+  readonly currencyKeys = CURRENCY_KEYS;
   readonly typeOptions = MOVEMENT_TYPE_ORDER;
   readonly presets = PERIOD_PRESETS;
   readonly allAccounts = ALL_ACCOUNTS;
@@ -110,6 +118,7 @@ export class MovementsComponent {
 
   readonly movements = signal<MovementResponse[]>([]);
   readonly listState = signal<ListState>('loading');
+  /** Translation keys of the list and summary load errors. */
   readonly listError = signal<string | null>(null);
   readonly pageIndex = signal(0);
   readonly pageSize = signal(20);
@@ -119,7 +128,7 @@ export class MovementsComponent {
   readonly summaryState = signal<SummaryState>('loading');
   readonly summaryError = signal<string | null>(null);
 
-  /** Set when the URL pointed to an account the API does not know. */
+  /** Translation key; set when the URL pointed to an account the API does not know. */
   readonly notice = signal<string | null>(null);
 
   readonly hasFilters = computed(() => hasActiveFilters(this.filters()));
@@ -128,15 +137,19 @@ export class MovementsComponent {
 
   /** Text read by screen readers when the list changes (aria-live="polite"). */
   readonly liveMessage = computed(() => {
+    // Read the language so the text is recomputed when it changes.
+    this.language.active();
     switch (this.listState()) {
       case 'loading':
-        return 'Cargando movimientos…';
+        return this.transloco.translate('movements.live.loading');
       case 'loaded':
-        return this.totalElements() === 1 ? '1 movimiento' : `${this.totalElements()} movimientos`;
+        return this.transloco.translate(this.totalElements() === 1 ? 'movements.live.one' : 'movements.live.many', {
+          count: this.totalElements()
+        });
       case 'empty':
-        return 'No hay movimientos con estos filtros.';
+        return this.transloco.translate('movements.live.empty');
       case 'error':
-        return 'No se pudieron cargar los movimientos.';
+        return this.transloco.translate('movements.live.error');
     }
   });
 
@@ -258,24 +271,24 @@ export class MovementsComponent {
       !!(control && control.invalid && (control.touched || form?.submitted)) || this.missingSide() !== null
   };
 
-  /** Message for the period field, or null when there is no error. */
+  /** Translation key of the message for the period field, or null when there is no error. */
   rangeError(): string | null {
     const { start, end } = this.range.controls;
     const has = (code: string) => start.hasError(code) || end.hasError(code);
     if (has('matDatepickerParse')) {
-      return 'Ingresá una fecha válida (dd/mm/aaaa)';
+      return 'movements.filters.errors.invalidDate';
     }
     if (has('matDatepickerMax')) {
-      return 'La fecha no puede ser posterior a hoy';
+      return 'movements.filters.errors.afterToday';
     }
     if (has('matStartDateInvalid') || has('matEndDateInvalid')) {
-      return 'La fecha desde no puede ser posterior a la fecha hasta';
+      return 'movements.filters.errors.fromAfterTo';
     }
     switch (this.missingSide()) {
       case 'start':
-        return 'Completá la fecha desde';
+        return 'movements.filters.errors.missingFrom';
       case 'end':
-        return 'Completá la fecha hasta';
+        return 'movements.filters.errors.missingTo';
       default:
         return null;
     }
@@ -321,7 +334,7 @@ export class MovementsComponent {
           if (this.handleUnknownAccount(error)) {
             return;
           }
-          this.listError.set(messageForProblemDetail(error.error as ProblemDetail | undefined));
+          this.listError.set(keyForProblemDetail(error.error as ProblemDetail | undefined));
           this.listState.set('error');
         }
       });
@@ -342,19 +355,19 @@ export class MovementsComponent {
           if (this.handleUnknownAccount(error)) {
             return;
           }
-          this.summaryError.set(messageForProblemDetail(error.error as ProblemDetail | undefined));
+          this.summaryError.set(keyForProblemDetail(error.error as ProblemDetail | undefined));
           this.summaryState.set('error');
         }
       });
   }
 
-  /** 404 ACCOUNT_NOT_FOUND: tell the user and go back to "Todas las cuentas". Returns true when it handled the error. */
+  /** 404 ACCOUNT_NOT_FOUND: tell the user and go back to "All accounts". Returns true when it handled the error. */
   private handleUnknownAccount(error: HttpErrorResponse): boolean {
     const problem = error.error as ProblemDetail | undefined;
     if (error.status !== 404 || problem?.errorCode !== 'ACCOUNT_NOT_FOUND' || this.filters().account === null) {
       return false;
     }
-    this.notice.set(ACCOUNT_NOT_FOUND_MESSAGE);
+    this.notice.set(ACCOUNT_NOT_FOUND_KEY);
     this.writeUrl({ ...this.filters(), account: null });
     return true;
   }
@@ -371,7 +384,7 @@ export class MovementsComponent {
     return movement.direction === 'CREDIT';
   }
 
-  counterparty(movement: MovementResponse): string | null {
+  counterparty(movement: MovementResponse): TranslationRef | null {
     return counterpartyText(movement);
   }
 
@@ -383,17 +396,12 @@ export class MovementsComponent {
     return withoutSign(net);
   }
 
-  accountOptionLabel(account: AccountResponse): string {
-    return `${this.typeLabels[account.type]} ${account.currency}`;
+  accountTypeKey(type: AccountType): string {
+    return this.typeKeys[type];
   }
 
-  /** "Caja de ahorro ARS", or null while the read model does not know the account type. */
-  accountLabel(movement: MovementResponse): string | null {
-    return movement.accountType ? `${this.typeLabels[movement.accountType]} ${movement.currency}` : null;
-  }
-
-  entryLabel(type: string): string {
-    return entryTypeLabel(type);
+  entryLabelKey(type: string): string {
+    return entryTypeKey(type);
   }
 
   trackTotals(_: number, item: MovementCurrencyTotals): string {

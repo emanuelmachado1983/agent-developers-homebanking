@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { LoginComponent } from './login.component';
+import { provideI18nTesting } from '../../../../../testing/i18n-testing';
 
 describe('LoginComponent', () => {
   let fixture: ComponentFixture<LoginComponent>;
@@ -18,7 +19,7 @@ describe('LoginComponent', () => {
     fetchCurrentUser = jasmine.createSpy('fetchCurrentUser').and.returnValue(of({}));
     TestBed.configureTestingModule({
       imports: [LoginComponent, NoopAnimationsModule],
-      providers: [provideRouter([]), { provide: AuthService, useValue: { login, fetchCurrentUser } }]
+      providers: [provideI18nTesting('es'), provideRouter([]), { provide: AuthService, useValue: { login, fetchCurrentUser } }]
     });
     navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     fixture = TestBed.createComponent(LoginComponent);

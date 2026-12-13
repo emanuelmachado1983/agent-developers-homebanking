@@ -1,56 +1,57 @@
 <div class="hb-page hb-auth-page">
+  <app-language-switcher class="hb-auth-lang" />
   <mat-card class="hb-auth-card">
     <mat-card-header>
-      <h1 class="hb-auth-title">Creá tu cuenta</h1>
+      <h1 class="hb-auth-title">{{ 'auth.register.title' | transloco }}</h1>
     </mat-card-header>
     <mat-card-content>
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
-          <mat-label>Email</mat-label>
+          <mat-label>{{ 'auth.fields.email' | transloco }}</mat-label>
           <input matInput type="email" formControlName="email" required autocomplete="email" />
           @if (form.get('email')?.invalid && form.get('email')?.touched) {
             <mat-error>
-              @if (form.get('email')?.errors?.['server']) {
-                {{ form.get('email')?.errors?.['server'] }}
+              @if (form.get('email')?.errors?.['server']; as serverKey) {
+                {{ serverKey | transloco }}
               } @else if (form.get('email')?.errors?.['required']) {
-                Ingresá tu email.
+                {{ 'validation.emailRequired' | transloco }}
               } @else {
-                Ingresá un email válido.
+                {{ 'validation.email' | transloco }}
               }
             </mat-error>
           }
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
-          <mat-label>Nombre completo</mat-label>
+          <mat-label>{{ 'auth.fields.fullName' | transloco }}</mat-label>
           <input matInput type="text" formControlName="fullName" required autocomplete="name" />
           @if (form.get('fullName')?.invalid && form.get('fullName')?.touched) {
             <mat-error>
-              @if (form.get('fullName')?.errors?.['server']) {
-                {{ form.get('fullName')?.errors?.['server'] }}
+              @if (form.get('fullName')?.errors?.['server']; as serverKey) {
+                {{ serverKey | transloco }}
               } @else {
-                Ingresá tu nombre completo (2 a 100 caracteres).
+                {{ 'validation.fullName' | transloco }}
               }
             </mat-error>
           }
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
-          <mat-label>DNI</mat-label>
+          <mat-label>{{ 'auth.fields.dni' | transloco }}</mat-label>
           <input matInput type="text" inputmode="numeric" formControlName="dni" required />
           @if (form.get('dni')?.invalid && form.get('dni')?.touched) {
             <mat-error>
-              @if (form.get('dni')?.errors?.['server']) {
-                {{ form.get('dni')?.errors?.['server'] }}
+              @if (form.get('dni')?.errors?.['server']; as serverKey) {
+                {{ serverKey | transloco }}
               } @else {
-                Ingresá un DNI válido (7 u 8 números).
+                {{ 'validation.dni' | transloco }}
               }
             </mat-error>
           }
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
-          <mat-label>Contraseña</mat-label>
+          <mat-label>{{ 'auth.fields.password' | transloco }}</mat-label>
           <input
             matInput
             [type]="hidePassword() ? 'password' : 'text'"
@@ -62,37 +63,37 @@
             mat-icon-button
             matSuffix
             type="button"
-            [attr.aria-label]="hidePassword() ? 'Mostrar contraseña' : 'Ocultar contraseña'"
+            [attr.aria-label]="(hidePassword() ? 'auth.showPassword' : 'auth.hidePassword') | transloco"
             (click)="togglePasswordVisibility()"
           >
             <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
           </button>
           @if (form.get('password')?.invalid && form.get('password')?.touched) {
             <mat-error>
-              @if (form.get('password')?.errors?.['server']) {
-                {{ form.get('password')?.errors?.['server'] }}
+              @if (form.get('password')?.errors?.['server']; as serverKey) {
+                {{ serverKey | transloco }}
               } @else {
-                Debe tener entre 8 y 72 caracteres, con al menos una letra y un número.
+                {{ 'validation.password' | transloco }}
               }
             </mat-error>
           }
         </mat-form-field>
 
-        @if (generalError()) {
-          <p class="hb-form-error" role="alert">{{ generalError() }}</p>
+        @if (generalError(); as errorKey) {
+          <p class="hb-form-error" role="alert">{{ errorKey | transloco }}</p>
         }
 
         <button mat-flat-button color="primary" type="submit" class="hb-submit" [disabled]="submitting()">
           @if (submitting()) {
-            <mat-spinner diameter="20" />
+            <mat-spinner diameter="20" [attr.aria-label]="'common.loading' | transloco" />
           } @else {
-            Registrarme
+            {{ 'auth.register.submit' | transloco }}
           }
         </button>
       </form>
 
       <p class="hb-auth-switch">
-        ¿Ya tenés cuenta? <a routerLink="/login">Iniciá sesión</a>
+        {{ 'auth.register.haveAccount' | transloco }} <a routerLink="/login">{{ 'auth.register.loginLink' | transloco }}</a>
       </p>
     </mat-card-content>
   </mat-card>

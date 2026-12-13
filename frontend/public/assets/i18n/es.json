@@ -1,0 +1,354 @@
+{
+  "common": {
+    "actions": {
+      "retry": "Reintentar",
+      "cancel": "Cancelar",
+      "close": "Cerrar",
+      "continue": "Continuar",
+      "back": "Volver",
+      "refresh": "Actualizar"
+    },
+    "loading": "Cargando…",
+    "language": {
+      "label": "Idioma",
+      "es": "Español",
+      "en": "English"
+    },
+    "amount": {
+      "label": "Monto",
+      "placeholder": "0,00"
+    },
+    "description": {
+      "optional": "Descripción (opcional)"
+    }
+  },
+  "layout": {
+    "nav": {
+      "label": "Navegación principal",
+      "accounts": "Cuentas",
+      "movements": "Movimientos",
+      "transfers": "Transferencias",
+      "newTransfer": "Nueva transferencia"
+    },
+    "logout": "Cerrar sesión"
+  },
+  "auth": {
+    "fields": {
+      "email": "Email",
+      "password": "Contraseña",
+      "fullName": "Nombre completo",
+      "dni": "DNI"
+    },
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "login": {
+      "title": "Iniciá sesión",
+      "submit": "Ingresar",
+      "registered": "¡Listo! Ya podés iniciar sesión.",
+      "noAccount": "¿No tenés cuenta?",
+      "registerLink": "Registrate"
+    },
+    "register": {
+      "title": "Creá tu cuenta",
+      "submit": "Registrarme",
+      "haveAccount": "¿Ya tenés cuenta?",
+      "loginLink": "Iniciá sesión"
+    },
+    "session": {
+      "expired": "Tu sesión expiró. Volvé a iniciar sesión."
+    }
+  },
+  "validation": {
+    "email": "Ingresá un email válido.",
+    "emailRequired": "Ingresá tu email.",
+    "passwordRequired": "Ingresá tu contraseña.",
+    "fullName": "Ingresá tu nombre completo (2 a 100 caracteres).",
+    "dni": "Ingresá un DNI válido (7 u 8 números).",
+    "password": "Debe tener entre 8 y 72 caracteres, con al menos una letra y un número.",
+    "amountRequired": "Ingresá el monto.",
+    "amountFormat": "Usá la coma como separador decimal y hasta 2 decimales (por ejemplo, 1500,50).",
+    "amountNotPositive": "El monto debe ser mayor a 0.",
+    "amountTooLarge": "El monto máximo es 1.000.000."
+  },
+  "accounts": {
+    "type": {
+      "CAJA_AHORRO": "Caja de ahorro",
+      "CUENTA_CORRIENTE": "Cuenta corriente"
+    },
+    "entryType": {
+      "DEPOSIT": "Depósito",
+      "WITHDRAWAL": "Retiro",
+      "TRANSFER_IN": "Transferencia recibida",
+      "TRANSFER_OUT": "Transferencia enviada",
+      "TRANSFER_REVERSAL": "Devolución de transferencia",
+      "default": "Movimiento"
+    },
+    "currency": {
+      "ARS": "Pesos (ARS)",
+      "USD": "Dólares (USD)"
+    },
+    "list": {
+      "title": "Tus cuentas",
+      "open": "Abrir cuenta",
+      "loading": "Cargando cuentas",
+      "empty": "Todavía no tenés cuentas.",
+      "viewDetail": "Ver detalle"
+    },
+    "openDialog": {
+      "title": "Abrir cuenta",
+      "type": "Tipo de cuenta",
+      "currency": "Moneda",
+      "submit": "Abrir cuenta",
+      "opened": "Cuenta abierta"
+    },
+    "moneyDialog": {
+      "depositTitle": "Depositar dinero",
+      "withdrawalTitle": "Retirar dinero",
+      "depositAction": "Depositar",
+      "withdrawalAction": "Retirar",
+      "depositConfirm": "Depositar {{amount}}",
+      "withdrawalConfirm": "Retirar {{amount}}",
+      "availableBalance": "Saldo disponible:",
+      "exceedsBalance": "El monto supera el saldo disponible."
+    },
+    "detail": {
+      "back": "Volver a cuentas",
+      "loading": "Cargando cuenta",
+      "deposit": "Depositar",
+      "withdraw": "Retirar",
+      "entriesTitle": "Movimientos",
+      "allMovements": "Ver todos los movimientos",
+      "loadingEntries": "Cargando movimientos",
+      "entriesEmpty": "Todavía no tenés movimientos en esta cuenta.",
+      "columns": {
+        "date": "Fecha",
+        "type": "Tipo",
+        "description": "Descripción",
+        "amount": "Monto",
+        "balance": "Saldo"
+      },
+      "pagination": "Paginado de movimientos",
+      "depositDone": "Depósito realizado",
+      "withdrawalDone": "Retiro realizado"
+    }
+  },
+  "transfers": {
+    "new": {
+      "title": "Nueva transferencia",
+      "steps": {
+        "data": "Datos",
+        "confirmation": "Confirmación"
+      },
+      "ambiguousSubmit": "No pudimos confirmar si la transferencia se envió. Revisá tu lista de transferencias antes de reintentar.",
+      "incomplete": "Revisá los datos de la transferencia: hay campos incompletos o inválidos.",
+      "sent": "Transferencia enviada",
+      "viewMyTransfers": "Ver mis transferencias",
+      "fixFields": "Corregí los campos marcados.",
+      "fixFieldsPrevious": "Corregí los campos marcados en el paso anterior."
+    },
+    "form": {
+      "source": {
+        "label": "Cuenta de origen",
+        "required": "Elegí la cuenta de origen.",
+        "summary": "{{type}} en {{currency}} · Saldo disponible:"
+      },
+      "destination": {
+        "label": "Cuenta de destino",
+        "sameAccount": "La cuenta destino no puede ser la misma que la de origen.",
+        "invalid": "Ingresá un número de cuenta válido (10 dígitos)."
+      },
+      "amount": {
+        "label": "Monto"
+      },
+      "exceedsBalance": "El monto supera el saldo disponible de la cuenta de origen."
+    },
+    "confirm": {
+      "heading": "Revisá los datos",
+      "button": "Transferir {{amount}}",
+      "buttonShort": "Transferir"
+    },
+    "detail": {
+      "source": "Origen",
+      "destination": "Destino",
+      "amount": "Monto",
+      "description": "Descripción"
+    },
+    "status": {
+      "title": "Estado de la transferencia",
+      "loading": "Buscando tu transferencia…",
+      "viewTransfers": "Ver transferencias",
+      "pollFailed": "No pudimos actualizar el estado.",
+      "stillProcessing": "Tu transferencia sigue procesándose. Podés revisar su estado más tarde en",
+      "stillProcessingLink": "Transferencias",
+      "completedMessage": "Tu transferencia se acreditó.",
+      "insufficientHint": "Revisá tu saldo o reducí el monto.",
+      "failedNextStep": "Podés intentarlo de nuevo o comunicarte con soporte si el problema persiste.",
+      "requiresAttention": "Tu transferencia quedó en revisión. Nuestro equipo la va a resolver a la brevedad.",
+      "viewAll": "Ver todas las transferencias"
+    },
+    "list": {
+      "title": "Transferencias",
+      "loading": "Cargando transferencias",
+      "empty": "Todavía no tenés transferencias.",
+      "columns": {
+        "date": "Fecha",
+        "status": "Estado"
+      },
+      "viewFrom": "Ver transferencia del {{date}}",
+      "pagination": "Paginado de transferencias"
+    }
+  },
+  "movements": {
+    "title": "Movimientos",
+    "filters": {
+      "label": "Filtros de movimientos",
+      "account": "Cuenta",
+      "allAccounts": "Todas las cuentas",
+      "period": "Período",
+      "from": "Desde",
+      "to": "Hasta",
+      "fromAria": "Fecha desde",
+      "toAria": "Fecha hasta",
+      "openCalendar": "Abrir calendario",
+      "type": "Tipo de movimiento",
+      "quickPeriods": "Períodos rápidos",
+      "clear": "Limpiar filtros",
+      "presets": {
+        "last7Days": "Últimos 7 días",
+        "last30Days": "Últimos 30 días",
+        "thisMonth": "Este mes",
+        "previousMonth": "Mes anterior"
+      },
+      "errors": {
+        "invalidDate": "Ingresá una fecha válida (dd/mm/aaaa)",
+        "afterToday": "La fecha no puede ser posterior a hoy",
+        "fromAfterTo": "La fecha desde no puede ser posterior a la fecha hasta",
+        "missingFrom": "Completá la fecha desde",
+        "missingTo": "Completá la fecha hasta"
+      }
+    },
+    "summary": {
+      "label": "Resumen del período",
+      "credits": "Ingresos",
+      "debits": "Egresos",
+      "net": "Neto",
+      "count": "Movimientos"
+    },
+    "empty": {
+      "filtered": "No hay movimientos con estos filtros.",
+      "none": "Todavía no tenés movimientos.",
+      "goToAccounts": "Ir a mis cuentas"
+    },
+    "columns": {
+      "date": "Fecha",
+      "account": "Cuenta",
+      "movement": "Movimiento",
+      "amount": "Monto",
+      "balance": "Saldo"
+    },
+    "pagination": "Paginado de movimientos",
+    "counterparty": {
+      "processing": "Procesando…",
+      "to": "A {{account}}",
+      "from": "De {{account}}",
+      "reversal": "Devolución de la transferencia a {{account}}",
+      "other": "{{account}}"
+    },
+    "live": {
+      "loading": "Cargando movimientos…",
+      "one": "1 movimiento",
+      "many": "{{count}} movimientos",
+      "empty": "No hay movimientos con estos filtros.",
+      "error": "No se pudieron cargar los movimientos."
+    },
+    "viewTransfer": "Ver transferencia",
+    "viewTransferFrom": "Ver transferencia del {{date}}"
+  },
+  "shared": {
+    "accountNumber": {
+      "copy": "Copiar número de cuenta",
+      "copyAria": "Copiar número de cuenta {{account}}",
+      "copied": "Número de cuenta copiado"
+    },
+    "statusChip": {
+      "IN_PROGRESS": "Procesando…",
+      "PENDING": "Procesando…",
+      "DEBITED": "Procesando…",
+      "COMPENSATING": "Procesando…",
+      "COMPLETED": "Completada",
+      "FAILED": "Fallida",
+      "REQUIRES_ATTENTION": "En revisión"
+    }
+  },
+  "material": {
+    "paginator": {
+      "itemsPerPage": "Movimientos por página:",
+      "itemsPerPageTransfers": "Transferencias por página:",
+      "nextPage": "Página siguiente",
+      "previousPage": "Página anterior",
+      "firstPage": "Primera página",
+      "lastPage": "Última página",
+      "range": "{{start}} – {{end}} de {{length}}",
+      "rangeEmpty": "0 de {{length}}"
+    },
+    "stepper": {
+      "optional": "Opcional",
+      "completed": "Completado",
+      "editable": "Editable"
+    },
+    "datepicker": {
+      "calendar": "Calendario",
+      "openCalendar": "Abrir calendario",
+      "closeCalendar": "Cerrar calendario",
+      "prevMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente",
+      "prevYear": "Año anterior",
+      "nextYear": "Año siguiente",
+      "prevMultiYear": "24 años anteriores",
+      "nextMultiYear": "24 años siguientes",
+      "switchToMonthView": "Elegir mes y año",
+      "switchToMultiYearView": "Elegir año",
+      "startDate": "Fecha desde",
+      "endDate": "Fecha hasta",
+      "comparisonDate": "Fecha de comparación"
+    }
+  },
+  "errors": {
+    "default": "Ocurrió un error inesperado. Probá de nuevo.",
+    "VALIDATION_ERROR": "Revisá los datos ingresados.",
+    "UNAUTHORIZED": "El email o la contraseña son incorrectos.",
+    "NOT_FOUND": "No encontramos lo que buscabas.",
+    "USER_NOT_FOUND": "No encontramos el usuario.",
+    "ACCOUNT_NOT_FOUND": "No encontramos esa cuenta.",
+    "DESTINATION_NOT_FOUND": "No encontramos la cuenta de destino.",
+    "TRANSFER_NOT_FOUND": "No encontramos esa transferencia.",
+    "EMAIL_ALREADY_EXISTS": "Ya existe una cuenta registrada con ese email.",
+    "DNI_ALREADY_EXISTS": "Ya existe una cuenta registrada con ese DNI.",
+    "ACCOUNT_ALREADY_EXISTS": "Ya tenés una cuenta con ese tipo y moneda.",
+    "INSUFFICIENT_FUNDS": "Saldo insuficiente.",
+    "SAME_ACCOUNT": "La cuenta de origen y destino no pueden ser la misma.",
+    "CURRENCY_MISMATCH": "Las cuentas de origen y destino tienen monedas distintas.",
+    "NOT_ACCOUNT_OWNER": "Esa cuenta no te pertenece.",
+    "SERVICE_UNAVAILABLE": "El servicio no está disponible en este momento. Probá de nuevo en un rato.",
+    "BAD_REQUEST": "No pudimos entender la solicitud. Revisá los datos y probá de nuevo.",
+    "METHOD_NOT_ALLOWED": "Esa acción no está permitida.",
+    "NOT_ACCEPTABLE": "No pudimos darte la respuesta en el formato esperado. Probá de nuevo.",
+    "UNSUPPORTED_MEDIA_TYPE": "No pudimos procesar los datos enviados. Probá de nuevo.",
+    "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Probá de nuevo en un rato.",
+    "field": {
+      "default": "Revisá este campo.",
+      "email": "Ingresá un email válido.",
+      "fullName": "Ingresá tu nombre completo (2 a 100 caracteres).",
+      "dni": "Ingresá un DNI válido (7 u 8 números).",
+      "password": "Debe tener entre 8 y 72 caracteres, con al menos una letra y un número.",
+      "amount": "Ingresá un monto válido, mayor a 0 y con hasta 2 decimales.",
+      "description": "La descripción no es válida (máximo 140 caracteres).",
+      "sourceAccountNumber": "Elegí una cuenta de origen válida.",
+      "destinationAccountNumber": "Ingresá un número de cuenta de destino válido (10 dígitos)."
+    },
+    "transfer": {
+      "default": "La transferencia no se pudo completar.",
+      "unknownReason": "La transferencia no se pudo completar ({{reason}})."
+    }
+  }
+}

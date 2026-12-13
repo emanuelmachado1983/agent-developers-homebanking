@@ -8,9 +8,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { SessionExpiredService } from '../../../../core/auth/session-expired.service';
-import { messageForProblemDetail } from '../../../../core/errors/error-messages';
+import { keyForProblemDetail } from '../../../../core/errors/error-messages';
+import { LanguageSwitcherComponent } from '../../../../core/i18n/language-switcher.component';
 import { ProblemDetail } from '../../../../core/api/models';
 
 @Component({
@@ -24,7 +26,9 @@ import { ProblemDetail } from '../../../../core/api/models';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    LanguageSwitcherComponent,
+    TranslocoPipe
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
@@ -37,6 +41,7 @@ export class LoginComponent implements OnInit {
   private readonly sessionExpiredService = inject(SessionExpiredService);
 
   readonly submitting = signal(false);
+  /** Translation key of the error shown above the button. */
   readonly generalError = signal<string | null>(null);
   readonly hidePassword = signal(true);
   readonly justRegistered = signal(false);
@@ -84,7 +89,7 @@ export class LoginComponent implements OnInit {
         this.submitting.set(false);
         const problem = error.error as ProblemDetail | undefined;
         this.justRegistered.set(false);
-        this.generalError.set(messageForProblemDetail(problem));
+        this.generalError.set(keyForProblemDetail(problem));
       }
     });
   }

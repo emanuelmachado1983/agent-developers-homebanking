@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 import { ProblemDetail } from '../../../../core/api/models';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { RegisterComponent } from './register.component';
+import { provideI18nTesting } from '../../../../../testing/i18n-testing';
 
 function problemResponse(status: number, errorCode: string, errors?: ProblemDetail['errors']): HttpErrorResponse {
   const error: ProblemDetail = { type: 'about:blank', title: 'x', status, detail: 'x', errorCode, errors };
@@ -40,7 +41,7 @@ describe('RegisterComponent', () => {
     register = jasmine.createSpy('register').and.returnValue(of({}));
     TestBed.configureTestingModule({
       imports: [RegisterComponent, NoopAnimationsModule],
-      providers: [provideRouter([]), { provide: AuthService, useValue: { register } }]
+      providers: [provideI18nTesting('es'), provideRouter([]), { provide: AuthService, useValue: { register } }]
     });
     navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     fixture = TestBed.createComponent(RegisterComponent);

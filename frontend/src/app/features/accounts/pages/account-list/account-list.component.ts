@@ -7,13 +7,14 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AccountResponse, ProblemDetail } from '../../../../core/api/models';
-import { messageForProblemDetail } from '../../../../core/errors/error-messages';
+import { keyForProblemDetail } from '../../../../core/errors/error-messages';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/components/error-state/error-state.component';
 import { AccountNumberDisplayComponent } from '../../../../shared/components/account-number-display/account-number-display.component';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
-import { ACCOUNT_TYPE_LABELS } from '../../account-labels';
+import { ACCOUNT_TYPE_KEYS } from '../../account-labels';
 import { AccountsService } from '../../services/accounts.service';
 import { OpenAccountDialogComponent } from '../../dialogs/open-account/open-account-dialog.component';
 
@@ -30,7 +31,8 @@ type ViewState = 'loading' | 'loaded' | 'empty' | 'error';
     EmptyStateComponent,
     ErrorStateComponent,
     AccountNumberDisplayComponent,
-    MoneyPipe
+    MoneyPipe,
+    TranslocoPipe
   ],
   templateUrl: './account-list.component.html',
   styleUrl: './account-list.component.scss'
@@ -39,13 +41,15 @@ export class AccountListComponent {
   private readonly accountsService = inject(AccountsService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
 
   readonly accounts = signal<AccountResponse[]>([]);
   readonly state = signal<ViewState>('loading');
+  /** Translation key of the load error. */
   readonly errorMessage = signal<string | null>(null);
 
-  readonly typeLabels = ACCOUNT_TYPE_LABELS;
+  readonly typeKeys = ACCOUNT_TYPE_KEYS;
 
   constructor() {
     this.load();
@@ -60,7 +64,7 @@ export class AccountListComponent {
       },
       error: (error: HttpErrorResponse) => {
         const problem = error.error as ProblemDetail | undefined;
-        this.errorMessage.set(messageForProblemDetail(problem));
+        this.errorMessage.set(keyForProblemDetail(problem));
         this.state.set('error');
       }
     });
@@ -72,7 +76,7 @@ export class AccountListComponent {
       if (account) {
         this.accounts.update((current) => [...current, account]);
         this.state.set('loaded');
-        this.snackBar.open('Cuenta abierta', 'Cerrar');
+        this.snackBar.open(this.transloco.translate('accounts.openDialog.opened'), this.transloco.translate('common.actions.close'));
       }
     });
   }

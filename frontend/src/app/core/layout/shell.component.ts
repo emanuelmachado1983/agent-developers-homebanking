@@ -7,24 +7,27 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { SessionService } from '../auth/session.service';
+import { LanguageSwitcherComponent } from '../i18n/language-switcher.component';
 
 /** Screens up to this width get a bottom navigation bar instead of the side navigation. */
 export const MOBILE_NAV_QUERY = '(max-width: 768px)';
 
 export interface NavItem {
   readonly path: string;
-  readonly label: string;
+  /** Translation key of the label. */
+  readonly labelKey: string;
   readonly icon: string;
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { path: '/accounts', label: 'Cuentas', icon: 'account_balance_wallet' },
-  { path: '/movements', label: 'Movimientos', icon: 'receipt_long' },
-  { path: '/transfers', label: 'Transferencias', icon: 'sync_alt' },
-  { path: '/transfers/new', label: 'Nueva transferencia', icon: 'add_circle' }
+  { path: '/accounts', labelKey: 'layout.nav.accounts', icon: 'account_balance_wallet' },
+  { path: '/movements', labelKey: 'layout.nav.movements', icon: 'receipt_long' },
+  { path: '/transfers', labelKey: 'layout.nav.transfers', icon: 'sync_alt' },
+  { path: '/transfers/new', labelKey: 'layout.nav.newTransfer', icon: 'add_circle' }
 ];
 
 /** Path of the nav item that represents `url` (query string and fragment ignored), or null. */
@@ -59,7 +62,9 @@ export function activeNavPath(url: string): string | null {
     MatSidenavModule,
     MatListModule,
     MatIconModule,
-    MatButtonModule
+    MatButtonModule,
+    LanguageSwitcherComponent,
+    TranslocoPipe
   ],
   template: `
     <mat-toolbar color="primary" class="hb-toolbar">
@@ -69,7 +74,8 @@ export function activeNavPath(url: string): string | null {
       @if (session.currentUser(); as user) {
         <span class="hb-toolbar__user">{{ user.fullName }}</span>
       }
-      <button mat-icon-button aria-label="Cerrar sesión" (click)="logout()">
+      <app-language-switcher class="hb-toolbar__lang" />
+      <button mat-icon-button [attr.aria-label]="'layout.logout' | transloco" (click)="logout()">
         <mat-icon>logout</mat-icon>
       </button>
     </mat-toolbar>
@@ -77,13 +83,13 @@ export function activeNavPath(url: string): string | null {
     <mat-sidenav-container class="hb-container">
       @if (!isMobile()) {
         <mat-sidenav mode="side" opened class="hb-sidenav">
-          <nav aria-label="Navegación principal">
+          <nav [attr.aria-label]="'layout.nav.label' | transloco">
             <mat-nav-list>
               @for (item of navItems; track item.path) {
                 <a mat-list-item [routerLink]="item.path" [class.hb-nav-active]="activePath() === item.path"
                   [activated]="activePath() === item.path">
                   <mat-icon matListItemIcon aria-hidden="true">{{ item.icon }}</mat-icon>
-                  <span matListItemTitle>{{ item.label }}</span>
+                  <span matListItemTitle>{{ item.labelKey | transloco }}</span>
                 </a>
               }
             </mat-nav-list>
@@ -98,14 +104,14 @@ export function activeNavPath(url: string): string | null {
     </mat-sidenav-container>
 
     @if (isMobile()) {
-      <nav class="hb-bottom-nav" aria-label="Navegación principal">
+      <nav class="hb-bottom-nav" [attr.aria-label]="'layout.nav.label' | transloco">
         @for (item of navItems; track item.path) {
           <a class="hb-bottom-nav__item" [routerLink]="item.path" [class.hb-bottom-nav__item--active]="activePath() === item.path"
             [attr.aria-current]="activePath() === item.path ? 'page' : null">
             <span class="hb-bottom-nav__indicator">
               <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
             </span>
-            <span class="hb-bottom-nav__label">{{ item.label }}</span>
+            <span class="hb-bottom-nav__label">{{ item.labelKey | transloco }}</span>
           </a>
         }
       </nav>
@@ -133,6 +139,13 @@ export function activeNavPath(url: string): string | null {
       --mat-icon-button-icon-color: var(--mat-sys-on-primary, #ffffff);
       --mat-icon-button-state-layer-color: var(--mat-sys-on-primary, #ffffff);
       --mat-icon-button-ripple-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .hb-toolbar__lang {
+      margin-right: 8px;
+      flex: none;
+      --hb-lang-active-bg: var(--mat-sys-on-primary, #ffffff);
+      --hb-lang-active-fg: var(--mat-sys-primary, #1f4e8c);
     }
 
     .hb-toolbar__logo {
@@ -270,7 +283,7 @@ export class ShellComponent {
     { initialValue: this.router.url }
   );
 
-  /** Nav item marked as current page: the status screen /transfers/:id belongs to "Transferencias". */
+  /** Nav item marked as current page: the status screen /transfers/:id belongs to the transfers item. */
   readonly activePath = computed(() => activeNavPath(this.currentUrl()));
 
   logout(): void {

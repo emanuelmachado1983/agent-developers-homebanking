@@ -1,0 +1,354 @@
+{
+  "common": {
+    "actions": {
+      "retry": "Try again",
+      "cancel": "Cancel",
+      "close": "Close",
+      "continue": "Continue",
+      "back": "Back",
+      "refresh": "Refresh"
+    },
+    "loading": "Loading…",
+    "language": {
+      "label": "Language",
+      "es": "Español",
+      "en": "English"
+    },
+    "amount": {
+      "label": "Amount",
+      "placeholder": "0.00"
+    },
+    "description": {
+      "optional": "Description (optional)"
+    }
+  },
+  "layout": {
+    "nav": {
+      "label": "Main navigation",
+      "accounts": "Accounts",
+      "movements": "Movements",
+      "transfers": "Transfers",
+      "newTransfer": "New transfer"
+    },
+    "logout": "Log out"
+  },
+  "auth": {
+    "fields": {
+      "email": "Email",
+      "password": "Password",
+      "fullName": "Full name",
+      "dni": "National ID (DNI)"
+    },
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "login": {
+      "title": "Log in",
+      "submit": "Log in",
+      "registered": "All set! You can log in now.",
+      "noAccount": "Don't have an account?",
+      "registerLink": "Sign up"
+    },
+    "register": {
+      "title": "Create your account",
+      "submit": "Sign up",
+      "haveAccount": "Already have an account?",
+      "loginLink": "Log in"
+    },
+    "session": {
+      "expired": "Your session expired. Log in again."
+    }
+  },
+  "validation": {
+    "email": "Enter a valid email.",
+    "emailRequired": "Enter your email.",
+    "passwordRequired": "Enter your password.",
+    "fullName": "Enter your full name (2 to 100 characters).",
+    "dni": "Enter a valid DNI (7 or 8 digits).",
+    "password": "It must be 8 to 72 characters long, with at least one letter and one number.",
+    "amountRequired": "Enter the amount.",
+    "amountFormat": "Use a dot as the decimal separator and up to 2 decimals (for example, 1500.50).",
+    "amountNotPositive": "The amount must be greater than 0.",
+    "amountTooLarge": "The maximum amount is 1,000,000."
+  },
+  "accounts": {
+    "type": {
+      "CAJA_AHORRO": "Savings account",
+      "CUENTA_CORRIENTE": "Checking account"
+    },
+    "entryType": {
+      "DEPOSIT": "Deposit",
+      "WITHDRAWAL": "Withdrawal",
+      "TRANSFER_IN": "Transfer received",
+      "TRANSFER_OUT": "Transfer sent",
+      "TRANSFER_REVERSAL": "Transfer refund",
+      "default": "Movement"
+    },
+    "currency": {
+      "ARS": "Argentine pesos (ARS)",
+      "USD": "US dollars (USD)"
+    },
+    "list": {
+      "title": "Your accounts",
+      "open": "Open account",
+      "loading": "Loading accounts",
+      "empty": "You don't have any accounts yet.",
+      "viewDetail": "View details"
+    },
+    "openDialog": {
+      "title": "Open account",
+      "type": "Account type",
+      "currency": "Currency",
+      "submit": "Open account",
+      "opened": "Account opened"
+    },
+    "moneyDialog": {
+      "depositTitle": "Deposit money",
+      "withdrawalTitle": "Withdraw money",
+      "depositAction": "Deposit",
+      "withdrawalAction": "Withdraw",
+      "depositConfirm": "Deposit {{amount}}",
+      "withdrawalConfirm": "Withdraw {{amount}}",
+      "availableBalance": "Available balance:",
+      "exceedsBalance": "The amount is more than your available balance."
+    },
+    "detail": {
+      "back": "Back to accounts",
+      "loading": "Loading account",
+      "deposit": "Deposit",
+      "withdraw": "Withdraw",
+      "entriesTitle": "Movements",
+      "allMovements": "View all movements",
+      "loadingEntries": "Loading movements",
+      "entriesEmpty": "You don't have any movements in this account yet.",
+      "columns": {
+        "date": "Date",
+        "type": "Type",
+        "description": "Description",
+        "amount": "Amount",
+        "balance": "Balance"
+      },
+      "pagination": "Movements pagination",
+      "depositDone": "Deposit completed",
+      "withdrawalDone": "Withdrawal completed"
+    }
+  },
+  "transfers": {
+    "new": {
+      "title": "New transfer",
+      "steps": {
+        "data": "Details",
+        "confirmation": "Confirmation"
+      },
+      "ambiguousSubmit": "We couldn't confirm whether the transfer was sent. Check your transfers list before trying again.",
+      "incomplete": "Check the transfer details: some fields are missing or invalid.",
+      "sent": "Transfer sent",
+      "viewMyTransfers": "View my transfers",
+      "fixFields": "Fix the marked fields.",
+      "fixFieldsPrevious": "Fix the marked fields in the previous step."
+    },
+    "form": {
+      "source": {
+        "label": "Source account",
+        "required": "Choose the source account.",
+        "summary": "{{type}} in {{currency}} · Available balance:"
+      },
+      "destination": {
+        "label": "Destination account",
+        "sameAccount": "The destination account can't be the same as the source account.",
+        "invalid": "Enter a valid account number (10 digits)."
+      },
+      "amount": {
+        "label": "Amount"
+      },
+      "exceedsBalance": "The amount is more than the available balance of the source account."
+    },
+    "confirm": {
+      "heading": "Review the details",
+      "button": "Transfer {{amount}}",
+      "buttonShort": "Transfer"
+    },
+    "detail": {
+      "source": "From",
+      "destination": "To",
+      "amount": "Amount",
+      "description": "Description"
+    },
+    "status": {
+      "title": "Transfer status",
+      "loading": "Looking for your transfer…",
+      "viewTransfers": "View transfers",
+      "pollFailed": "We couldn't update the status.",
+      "stillProcessing": "Your transfer is still being processed. You can check its status later in",
+      "stillProcessingLink": "Transfers",
+      "completedMessage": "Your transfer was completed.",
+      "insufficientHint": "Check your balance or lower the amount.",
+      "failedNextStep": "You can try again or contact support if the problem continues.",
+      "requiresAttention": "Your transfer is under review. Our team will resolve it shortly.",
+      "viewAll": "View all transfers"
+    },
+    "list": {
+      "title": "Transfers",
+      "loading": "Loading transfers",
+      "empty": "You don't have any transfers yet.",
+      "columns": {
+        "date": "Date",
+        "status": "Status"
+      },
+      "viewFrom": "View transfer from {{date}}",
+      "pagination": "Transfers pagination"
+    }
+  },
+  "movements": {
+    "title": "Movements",
+    "filters": {
+      "label": "Movement filters",
+      "account": "Account",
+      "allAccounts": "All accounts",
+      "period": "Period",
+      "from": "From",
+      "to": "To",
+      "fromAria": "Start date",
+      "toAria": "End date",
+      "openCalendar": "Open calendar",
+      "type": "Movement type",
+      "quickPeriods": "Quick periods",
+      "clear": "Clear filters",
+      "presets": {
+        "last7Days": "Last 7 days",
+        "last30Days": "Last 30 days",
+        "thisMonth": "This month",
+        "previousMonth": "Last month"
+      },
+      "errors": {
+        "invalidDate": "Enter a valid date (mm/dd/yyyy)",
+        "afterToday": "The date can't be after today",
+        "fromAfterTo": "The start date can't be after the end date",
+        "missingFrom": "Enter the start date",
+        "missingTo": "Enter the end date"
+      }
+    },
+    "summary": {
+      "label": "Period summary",
+      "credits": "Money in",
+      "debits": "Money out",
+      "net": "Net",
+      "count": "Movements"
+    },
+    "empty": {
+      "filtered": "No movements match these filters.",
+      "none": "You don't have any movements yet.",
+      "goToAccounts": "Go to my accounts"
+    },
+    "columns": {
+      "date": "Date",
+      "account": "Account",
+      "movement": "Movement",
+      "amount": "Amount",
+      "balance": "Balance"
+    },
+    "pagination": "Movements pagination",
+    "counterparty": {
+      "processing": "Processing…",
+      "to": "To {{account}}",
+      "from": "From {{account}}",
+      "reversal": "Refund of the transfer to {{account}}",
+      "other": "{{account}}"
+    },
+    "live": {
+      "loading": "Loading movements…",
+      "one": "1 movement",
+      "many": "{{count}} movements",
+      "empty": "No movements match these filters.",
+      "error": "We couldn't load the movements."
+    },
+    "viewTransfer": "View transfer",
+    "viewTransferFrom": "View transfer from {{date}}"
+  },
+  "shared": {
+    "accountNumber": {
+      "copy": "Copy account number",
+      "copyAria": "Copy account number {{account}}",
+      "copied": "Account number copied"
+    },
+    "statusChip": {
+      "IN_PROGRESS": "Processing…",
+      "PENDING": "Processing…",
+      "DEBITED": "Processing…",
+      "COMPENSATING": "Processing…",
+      "COMPLETED": "Completed",
+      "FAILED": "Failed",
+      "REQUIRES_ATTENTION": "Under review"
+    }
+  },
+  "material": {
+    "paginator": {
+      "itemsPerPage": "Movements per page:",
+      "itemsPerPageTransfers": "Transfers per page:",
+      "nextPage": "Next page",
+      "previousPage": "Previous page",
+      "firstPage": "First page",
+      "lastPage": "Last page",
+      "range": "{{start}} – {{end}} of {{length}}",
+      "rangeEmpty": "0 of {{length}}"
+    },
+    "stepper": {
+      "optional": "Optional",
+      "completed": "Completed",
+      "editable": "Editable"
+    },
+    "datepicker": {
+      "calendar": "Calendar",
+      "openCalendar": "Open calendar",
+      "closeCalendar": "Close calendar",
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month",
+      "prevYear": "Previous year",
+      "nextYear": "Next year",
+      "prevMultiYear": "Previous 24 years",
+      "nextMultiYear": "Next 24 years",
+      "switchToMonthView": "Choose month and year",
+      "switchToMultiYearView": "Choose year",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "comparisonDate": "Comparison date"
+    }
+  },
+  "errors": {
+    "default": "Something went wrong. Try again.",
+    "VALIDATION_ERROR": "Check the details you entered.",
+    "UNAUTHORIZED": "The email or password is incorrect.",
+    "NOT_FOUND": "We couldn't find what you were looking for.",
+    "USER_NOT_FOUND": "We couldn't find the user.",
+    "ACCOUNT_NOT_FOUND": "We couldn't find that account.",
+    "DESTINATION_NOT_FOUND": "We couldn't find the destination account.",
+    "TRANSFER_NOT_FOUND": "We couldn't find that transfer.",
+    "EMAIL_ALREADY_EXISTS": "An account with that email already exists.",
+    "DNI_ALREADY_EXISTS": "An account with that DNI already exists.",
+    "ACCOUNT_ALREADY_EXISTS": "You already have an account of that type and currency.",
+    "INSUFFICIENT_FUNDS": "Insufficient funds.",
+    "SAME_ACCOUNT": "The source and destination accounts can't be the same.",
+    "CURRENCY_MISMATCH": "The source and destination accounts have different currencies.",
+    "NOT_ACCOUNT_OWNER": "That account is not yours.",
+    "SERVICE_UNAVAILABLE": "The service is not available right now. Try again in a little while.",
+    "BAD_REQUEST": "We couldn't understand the request. Check the details and try again.",
+    "METHOD_NOT_ALLOWED": "That action isn't allowed.",
+    "NOT_ACCEPTABLE": "We couldn't give you the response in the expected format. Try again.",
+    "UNSUPPORTED_MEDIA_TYPE": "We couldn't process the data you sent. Try again.",
+    "INTERNAL_ERROR": "Something went wrong on our side. Try again in a little while.",
+    "field": {
+      "default": "Check this field.",
+      "email": "Enter a valid email.",
+      "fullName": "Enter your full name (2 to 100 characters).",
+      "dni": "Enter a valid DNI (7 or 8 digits).",
+      "password": "It must be 8 to 72 characters long, with at least one letter and one number.",
+      "amount": "Enter a valid amount, greater than 0 and with up to 2 decimals.",
+      "description": "The description is not valid (maximum 140 characters).",
+      "sourceAccountNumber": "Choose a valid source account.",
+      "destinationAccountNumber": "Enter a valid destination account number (10 digits)."
+    },
+    "transfer": {
+      "default": "The transfer couldn't be completed.",
+      "unknownReason": "The transfer couldn't be completed ({{reason}})."
+    }
+  }
+}
