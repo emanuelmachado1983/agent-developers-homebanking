@@ -17,16 +17,19 @@ Payload: JSON (the record). Metadata goes in **Kafka headers**:
 
 Amounts are strings with 2 decimals (`"100.00"`). Currencies: `ARS` / `USD`.
 
-## Topics (stage 1)
+## Topics
 All topics: 3 partitions, replication factor 1 (single local broker). Each consumed topic also has `-retry-N` and `-dlt`.
 
 | Topic | Producer | Consumers | Key | Messages |
 |---|---|---|---|---|
 | `users.events` | users | accounts | userId | `UserRegistered.v1` |
-| `accounts.events` | accounts | transfers, movements | accountNumber | `AccountOpened.v1`, `LedgerEntryRecorded.v1` |
-| `accounts.commands` | transfers (later: payments, loans, ...) | accounts | accountNumber | `DebitAccount.v1`, `CreditAccount.v1` |
+| `accounts.events` | accounts | transfers, movements, fixed-deposits | accountNumber | `AccountOpened.v1`, `LedgerEntryRecorded.v1` |
+| `accounts.commands` | transfers, fixed-deposits (later: payments, loans, ...) | accounts | accountNumber | `DebitAccount.v1`, `CreditAccount.v1` |
 | `transfers.replies` | accounts | transfers | sagaId | `AccountDebited.v1`, `AccountDebitRejected.v1`, `AccountCredited.v1`, `AccountCreditRejected.v1` |
 | `transfers.events` | transfers | movements | transferId | `TransferCompleted.v1`, `TransferFailed.v1` |
+| `fixed-deposits.replies` | accounts | fixed-deposits | sagaId | `AccountDebited.v1`, `AccountDebitRejected.v1`, `AccountCredited.v1`, `AccountCreditRejected.v1` |
+
+accounts-service only sends replies to a known reply topic (allowlist: `transfers.replies`, `fixed-deposits.replies`).
 
 ## Messages
 
@@ -38,8 +41,12 @@ All topics: 3 partitions, replication factor 1 (single local broker). Each consu
 
 ### `LedgerEntryRecorded.v1`
 `{ entryId, accountNumber, ownerId, entryType, amount, currency, balanceAfter, description, reference, recordedAt }`
-`entryType`: `DEPOSIT`, `WITHDRAWAL`, `TRANSFER_OUT`, `TRANSFER_IN`, `TRANSFER_REVERSAL`.
-`reference`: id of the business operation (e.g. transferId), null for deposits/withdrawals.
+`entryType`: `DEPOSIT`, `WITHDRAWAL`, `TRANSFER_OUT`, `TRANSFER_IN`, `TRANSFER_REVERSAL`, `FIXED_DEPOSIT_DEBIT`,
+`FIXED_DEPOSIT_PAYOUT` (the last two added in SPEC-010, D-010-06). Credits: `DEPOSIT`, `TRANSFER_IN`,
+`TRANSFER_REVERSAL`, `FIXED_DEPOSIT_PAYOUT`; debits: `WITHDRAWAL`, `TRANSFER_OUT`, `FIXED_DEPOSIT_DEBIT`.
+`reference`: id of the business operation (transferId, fixed deposit id), null for deposits/withdrawals.
+Commands may carry: `DebitAccount` → `TRANSFER_OUT`, `FIXED_DEPOSIT_DEBIT`; `CreditAccount` → `TRANSFER_IN`,
+`TRANSFER_REVERSAL`, `FIXED_DEPOSIT_PAYOUT`.
 
 ### `DebitAccount.v1` (command → accounts)
 `{ operationId, sagaId, accountNumber, requestedBy, amount, currency, entryType, description }`
@@ -88,3 +95,24 @@ Rules:
   never decides an outcome and never sends a compensation: accounts is idempotent by `operationId`, so a re-send either
   applies the command once or repeats the reply. After the last attempt the transfer goes to `REQUIRES_ATTENTION`
   (log ERROR, manual fix, no event). A reply that arrives after that changes nothing and is logged at ERROR.
+
+## Fixed deposit sagas (orchestrated by fixed-deposits-service, SPEC-010)
+```
+POST /api/fixed-deposits
+   │ (sync validation against the accounts replica: ownership; term offered; minimum; payout ≤ 1000000.00)
+   ▼
+PENDING ──send DebitAccount(account, FIXED_DEPOSIT_DEBIT)──►
+   ├─ AccountDebitRejected ──────────────────────────────► FAILED (reason)
+   ├─ timeouts exhausted ────────────────────────────────► REQUIRES_ATTENTION (DEBIT_TIMEOUT)
+   └─ AccountDebited ─► ACTIVE (maturesAt = now + termDays × day-length)
+          │ maturity job: maturesAt ≤ now
+          ▼
+       MATURING ──send CreditAccount(same account, capital + interest, FIXED_DEPOSIT_PAYOUT)──►
+          ├─ AccountCredited ────────────────────────────► PAID
+          ├─ AccountCreditRejected ──────────────────────► REQUIRES_ATTENTION (PAYOUT_REJECTED)
+          └─ timeouts exhausted ─────────────────────────► REQUIRES_ATTENTION (PAYOUT_TIMEOUT)
+```
+Rules: the same as the transfer saga (state + outbox in one transaction; deterministic operationIds `debit` / `payout`
+from the deposit id; duplicate or late replies ignored; unknown sagaId → `fixed-deposits.replies-dlt`; timeouts re-send
+the same command and never decide an outcome). Replies go to `fixed-deposits.replies`. No event is published by
+fixed-deposits-service: the statement shows a deposit through its two ledger entries.

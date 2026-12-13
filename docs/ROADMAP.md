@@ -21,7 +21,10 @@ SPEC-009 i18n: the frontend in English and Spanish (Transloco, ES/EN selector, f
 are already English; the frontend translates `errorCode`.
 
 ## Stage 3 – fixed deposits
-Constitute a fixed deposit (debit account saga), scheduled maturity (credit capital + interest), early cancellation rules.
+SPEC-010 fixed-deposits-service (backend): non-cancellable fixed deposits; constitution saga (debit the account),
+scheduled maturity (credit capital + interest to the same account), configurable day length for demos, rates per
+currency and term. SPEC-011 frontend: rates, quote, constitution flow, detail and list, in en/es.
+Later: pre-cancellable fixed deposits (early cancellation rules).
 
 ## Stage 4 – payments, loans, credit cards
 Reuse the "debit account and then do X" saga pattern. Loans: disbursement + installments. Cards: statement and payment.

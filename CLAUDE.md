@@ -19,6 +19,7 @@ in `.claude/agents/`. A human reviews and merges every PR.
 ```
 libs/contracts  libs/messaging  libs/testing
 services/users-service  services/accounts-service  services/transfers-service  services/movements-service
+services/fixed-deposits-service
 gateway/  frontend/  docs/  docker-compose.yml
 ```
 
@@ -39,6 +40,7 @@ gateway/  frontend/  docs/  docker-compose.yml
 | accounts-service | 8082 | `./mvnw -pl services/accounts-service spring-boot:run` |
 | transfers-service | 8083 | `./mvnw -pl services/transfers-service spring-boot:run` |
 | movements-service | 8084 | `./mvnw -pl services/movements-service spring-boot:run` (from SPEC-006 on) |
+| fixed-deposits-service | 8085 | `./mvnw -pl services/fixed-deposits-service spring-boot:run` (from SPEC-010 on; add `-Dspring-boot.run.profiles=dev` for 1 day = 1 minute) |
 | gateway | **8088** (8080 is taken on the dev machine) | `./mvnw -pl gateway spring-boot:run` (same `JWT_SECRET`) |
 | frontend | 4200 | `cd frontend && npm start` (`environment.ts` points to `http://localhost:8088/api`) |
 
@@ -132,8 +134,8 @@ Rules:
   statement screen (PR #17) and transfer saga timeouts (PR #19).
 - **SPEC-009 i18n is done and merged** (PR #21): the frontend in English and Spanish with Transloco, ES/EN selector,
   formats per language. No hard-coded user-facing text (a reviewer MAJOR).
-- Next on `docs/ROADMAP.md`: Stage 3 (fixed deposits). Its specs don't exist yet: the coordinator drafts them and the
-  human approves them before any development.
+- **Stage 3 (fixed deposits)**: SPEC-010 (backend) and SPEC-011 (frontend) drafted and approved by the human on
+  2026-12-13. SPEC-010 in progress on `feature/spec-010-fixed-deposits`; SPEC-011 starts after it is merged.
 - Pending maintenance PR (postponed by the human), candidates:
   - open MINOR findings listed in PRs #12, #15, #17 and #19;
   - SPEC-007 says "Extracción" where the app label is "Retiro";
