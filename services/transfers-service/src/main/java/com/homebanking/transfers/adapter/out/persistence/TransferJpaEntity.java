@@ -1,5 +1,6 @@
 package com.homebanking.transfers.adapter.out.persistence;
 
+import com.homebanking.transfers.domain.AttentionReason;
 import com.homebanking.transfers.domain.Currency;
 import com.homebanking.transfers.domain.Money;
 import com.homebanking.transfers.domain.Transfer;
@@ -20,7 +21,8 @@ import java.util.UUID;
 @Entity
 @Table(name = "transfer", indexes = {
         @Index(name = "idx_transfer_source", columnList = "source_account_number"),
-        @Index(name = "idx_transfer_destination", columnList = "destination_account_number")})
+        @Index(name = "idx_transfer_destination", columnList = "destination_account_number"),
+        @Index(name = "idx_transfer_status_next_timeout", columnList = "status, next_timeout_at")})
 class TransferJpaEntity {
 
     static final int FAILURE_REASON_MAX = 255;
@@ -66,6 +68,19 @@ class TransferJpaEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Column(name = "step_attempts", nullable = false)
+    private int stepAttempts;
+
+    @Column(name = "next_timeout_at")
+    private Instant nextTimeoutAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "attention_reason", length = 30)
+    private AttentionReason attentionReason;
+
+    @Column(name = "correlation_id", length = 64)
+    private String correlationId;
+
     protected TransferJpaEntity() {
     }
 
@@ -79,6 +94,7 @@ class TransferJpaEntity {
         entity.currency = transfer.amount().currency().name();
         entity.description = transfer.description();
         entity.createdAt = transfer.createdAt();
+        entity.correlationId = transfer.correlationId();
         entity.apply(transfer);
         return entity;
     }
@@ -91,6 +107,9 @@ class TransferJpaEntity {
         this.reversalFailureReason = bounded(transfer.reversalFailureReason());
         this.compensated = transfer.compensated();
         this.updatedAt = transfer.updatedAt();
+        this.stepAttempts = transfer.stepAttempts();
+        this.nextTimeoutAt = transfer.nextTimeoutAt();
+        this.attentionReason = transfer.attentionReason();
     }
 
     private static String bounded(String reason) {
@@ -101,6 +120,7 @@ class TransferJpaEntity {
     Transfer toDomain() {
         return Transfer.restore(id, sourceAccountNumber, destinationAccountNumber, requestedBy,
                 Money.of(amount, Currency.valueOf(currency)), description, status, failureReason,
-                reversalFailureReason, compensated, createdAt, updatedAt);
+                reversalFailureReason, compensated, createdAt, updatedAt, stepAttempts, nextTimeoutAt,
+                attentionReason, correlationId);
     }
 }

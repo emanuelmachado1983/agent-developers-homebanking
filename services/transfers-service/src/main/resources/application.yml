@@ -21,6 +21,19 @@ spring:
       group-id: ${spring.application.name}
       auto-offset-reset: earliest
 
+# SPEC-008 saga timeouts: a step without reply is re-sent (same operationId); after max-attempts the transfer goes to
+# REQUIRES_ATTENTION. timeout(n) = min(first * multiplier^(n-1), max).
+transfers:
+  saga:
+    max-attempts: 4
+    timeout:
+      first: 30s
+      multiplier: 2
+      max: 5m
+      scan-interval: 5s
+      batch-size: 100
+      scheduling-enabled: true
+
 management:
   endpoints:
     web:

@@ -7,9 +7,12 @@ import com.homebanking.transfers.application.port.in.UnknownTransferException;
 import com.homebanking.transfers.application.port.out.ProcessedMessagePort;
 import com.homebanking.transfers.application.port.out.TransferMessagePublisher;
 import com.homebanking.transfers.application.port.out.TransferPort;
+import com.homebanking.transfers.domain.AttentionReason;
 import com.homebanking.transfers.domain.InvalidTransitionException;
 import com.homebanking.transfers.domain.Transfer;
 import com.homebanking.transfers.domain.TransferAction;
+import com.homebanking.transfers.domain.TimeoutPolicy;
+import com.homebanking.transfers.domain.TransferStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -41,19 +44,22 @@ public class TransferSagaService implements TransferReplyUseCase {
     private final TransferPort transferPort;
     private final TransferMessagePublisher publisher;
     private final Clock clock;
+    private final TimeoutPolicy timeoutPolicy;
 
     public TransferSagaService(ProcessedMessagePort processedMessagePort, TransferPort transferPort,
-                               TransferMessagePublisher publisher, Clock clock) {
+                               TransferMessagePublisher publisher, Clock clock,
+                               TimeoutPolicy timeoutPolicy) {
         this.processedMessagePort = processedMessagePort;
         this.transferPort = transferPort;
         this.publisher = publisher;
         this.clock = clock;
+        this.timeoutPolicy = timeoutPolicy;
     }
 
     @Override
     @Transactional
     public void onDebited(TransferReply reply) {
-        handle("AccountDebited", reply, (transfer, now) -> transfer.onDebited(reply.operationId(), now));
+        handle("AccountDebited", reply, (transfer, now) -> transfer.onDebited(reply.operationId(), now, timeoutPolicy));
     }
 
     @Override
@@ -73,7 +79,7 @@ public class TransferSagaService implements TransferReplyUseCase {
     @Transactional
     public void onCreditRejected(TransferReply reply) {
         handle("AccountCreditRejected", reply,
-                (transfer, now) -> transfer.onCreditRejected(reply.operationId(), reply.reason(), now));
+                (transfer, now) -> transfer.onCreditRejected(reply.operationId(), reply.reason(), now, timeoutPolicy));
     }
 
     /** Logged only once the REQUIRES_ATTENTION state is durable (a rolled-back transaction must not alert). */
@@ -104,6 +110,15 @@ public class TransferSagaService implements TransferReplyUseCase {
         try {
             action = transition.apply(transfer, clock.instant());
         } catch (InvalidTransitionException e) {
+            if (transfer.status() == TransferStatus.REQUIRES_ATTENTION && transfer.attentionReason() != null
+                    && transfer.attentionReason() != AttentionReason.REVERSAL_REJECTED) {
+                // D-008-02: the saga gave up by timeout; this reply tells what accounts-service really did.
+                log.error("{} arrived after the transfer gave up by timeout, NOT applied (manual fix needed): "
+                                + "transferId={} operationId={} attentionReason={} correlationId={}",
+                        replyType, transfer.id(), reply.operationId(), transfer.attentionReason(),
+                        MDC.get(CorrelationContext.CORRELATION_ID));
+                return;
+            }
             log.info("{} ignored (duplicate, late or out of order): transferId={} status={} operationId={}",
                     replyType, transfer.id(), transfer.status(), reply.operationId());
             return;

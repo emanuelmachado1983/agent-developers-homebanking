@@ -1,5 +1,6 @@
 package com.homebanking.transfers.application.service;
 
+import com.homebanking.messaging.correlation.CorrelationContext;
 import com.homebanking.transfers.application.port.in.StartTransferCommand;
 import com.homebanking.transfers.application.port.in.StartTransferUseCase;
 import com.homebanking.transfers.application.port.out.AccountReplicaPort;
@@ -11,6 +12,7 @@ import com.homebanking.transfers.domain.CurrencyMismatchException;
 import com.homebanking.transfers.domain.DestinationNotFoundException;
 import com.homebanking.transfers.domain.Money;
 import com.homebanking.transfers.domain.SameAccountException;
+import com.homebanking.transfers.domain.TimeoutPolicy;
 import com.homebanking.transfers.domain.Transfer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,13 +36,16 @@ public class StartTransferService implements StartTransferUseCase {
     private final TransferPort transferPort;
     private final TransferMessagePublisher publisher;
     private final Clock clock;
+    private final TimeoutPolicy timeoutPolicy;
 
     public StartTransferService(AccountReplicaPort replicaPort, TransferPort transferPort,
-                                TransferMessagePublisher publisher, Clock clock) {
+                                TransferMessagePublisher publisher, Clock clock,
+                                TimeoutPolicy timeoutPolicy) {
         this.replicaPort = replicaPort;
         this.transferPort = transferPort;
         this.publisher = publisher;
         this.clock = clock;
+        this.timeoutPolicy = timeoutPolicy;
     }
 
     @Override
@@ -60,7 +65,8 @@ public class StartTransferService implements StartTransferUseCase {
         Money amount = Money.requested(command.amount(), source.currency());
 
         Transfer transfer = Transfer.start(UUID.randomUUID(), source.accountNumber(), destination.accountNumber(),
-                command.requestedBy(), amount, command.description(), clock.instant());
+                command.requestedBy(), amount, command.description(), clock.instant(),
+                timeoutPolicy, CorrelationContext.correlationId());
         Transfer saved = transferPort.save(transfer);
         publisher.publish(saved.debitCommand());
         log.info("Transfer started: transferId={}", saved.id());
