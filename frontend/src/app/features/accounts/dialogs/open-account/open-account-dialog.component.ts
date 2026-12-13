@@ -6,9 +6,10 @@ import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { AccountResponse, ProblemDetail } from '../../../../core/api/models';
-import { messageForProblemDetail } from '../../../../core/errors/error-messages';
-import { ACCOUNT_TYPE_LABELS, CURRENCY_LABELS } from '../../account-labels';
+import { keyForProblemDetail } from '../../../../core/errors/error-messages';
+import { ACCOUNT_TYPE_KEYS, CURRENCY_KEYS } from '../../account-labels';
 import { AccountsService } from '../../services/accounts.service';
 
 @Component({
@@ -20,7 +21,8 @@ import { AccountsService } from '../../services/accounts.service';
     MatDialogModule,
     MatFormFieldModule,
     MatProgressSpinnerModule,
-    MatSelectModule
+    MatSelectModule,
+    TranslocoPipe
   ],
   templateUrl: './open-account-dialog.component.html',
   styleUrl: './open-account-dialog.component.scss'
@@ -31,10 +33,11 @@ export class OpenAccountDialogComponent {
   private readonly dialogRef = inject(MatDialogRef<OpenAccountDialogComponent, AccountResponse | undefined>);
 
   readonly submitting = signal(false);
+  /** Translation key of the error shown in the dialog. */
   readonly generalError = signal<string | null>(null);
 
-  readonly typeOptions = Object.entries(ACCOUNT_TYPE_LABELS) as [keyof typeof ACCOUNT_TYPE_LABELS, string][];
-  readonly currencyOptions = Object.entries(CURRENCY_LABELS) as [keyof typeof CURRENCY_LABELS, string][];
+  readonly typeOptions = Object.entries(ACCOUNT_TYPE_KEYS) as [keyof typeof ACCOUNT_TYPE_KEYS, string][];
+  readonly currencyOptions = Object.entries(CURRENCY_KEYS) as [keyof typeof CURRENCY_KEYS, string][];
 
   readonly form = this.fb.nonNullable.group({
     type: ['CAJA_AHORRO' as const, Validators.required],
@@ -60,7 +63,7 @@ export class OpenAccountDialogComponent {
         this.submitting.set(false);
         this.dialogRef.disableClose = false;
         const problem = error.error as ProblemDetail | undefined;
-        this.generalError.set(messageForProblemDetail(problem));
+        this.generalError.set(keyForProblemDetail(problem));
       }
     });
   }

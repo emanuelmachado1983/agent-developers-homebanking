@@ -4,8 +4,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Router, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
+import { TranslocoService } from '@jsverse/transloco';
 import { AuthService } from '../auth/auth.service';
 import { MOBILE_NAV_QUERY, NAV_ITEMS, ShellComponent, activeNavPath } from './shell.component';
+import { provideI18nTesting } from '../../../testing/i18n-testing';
 
 @Component({ standalone: true, template: '' })
 class BlankComponent {}
@@ -44,6 +46,7 @@ describe('ShellComponent navigation', () => {
     TestBed.configureTestingModule({
       imports: [ShellComponent, NoopAnimationsModule],
       providers: [
+        provideI18nTesting('es'),
         provideRouter([
           { path: 'accounts', component: BlankComponent },
           { path: 'transfers', component: BlankComponent },
@@ -71,7 +74,7 @@ describe('ShellComponent navigation', () => {
 
     expect(el().querySelector('mat-sidenav')).toBeNull();
     const links = Array.from(el().querySelectorAll<HTMLAnchorElement>('nav.hb-bottom-nav[aria-label="Navegación principal"] a'));
-    expect(links.map((a) => a.querySelector('.hb-bottom-nav__label')?.textContent?.trim())).toEqual(NAV_ITEMS.map((i) => i.label));
+    expect(links.map((a) => a.querySelector('.hb-bottom-nav__label')?.textContent?.trim())).toEqual(NAV_ITEMS.map((i) => TestBed.inject(TranslocoService).translate(i.labelKey)));
     expect(links.map((a) => a.getAttribute('href'))).toEqual(NAV_ITEMS.map((i) => i.path));
   });
 
@@ -101,6 +104,22 @@ describe('ShellComponent navigation', () => {
     const current = el().querySelectorAll('mat-sidenav a[aria-current="page"]');
     expect(current.length).toBe(1);
     expect(current[0].textContent).toContain('Cuentas');
+  });
+
+  // AC-009-02, AC-009-03
+  it('has the ES/EN selector in the app bar and switching changes the navigation texts without reloading', async () => {
+    const toolbar = el().querySelector('mat-toolbar') as HTMLElement;
+    const buttons = Array.from(toolbar.querySelectorAll<HTMLButtonElement>('app-language-switcher button'));
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual(['ES', 'EN']);
+    expect(el().querySelector('nav')?.getAttribute('aria-label')).toBe('Navegación principal');
+
+    buttons[1].click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(document.documentElement.lang).toBe('en');
+    expect(el().querySelector('nav')?.getAttribute('aria-label')).toBe('Main navigation');
+    expect(toolbar.querySelector('button[aria-label="Log out"]')).not.toBeNull();
   });
 
   // AC-005-02

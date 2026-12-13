@@ -11,7 +11,7 @@ const PUBLIC_AUTH_PATHS = ['/auth/login', '/auth/register'];
 /**
  * Any 401 response from our API (`environment.apiUrl`; a 401 from another origin is not ours) (except from the login/register endpoints themselves, where a 401 is a
  * normal "wrong credentials" business outcome, not a session expiration) clears the session
- * and redirects to /login, showing "Tu sesión expiró" there.
+ * and redirects to /login, showing the "session expired" message (auth.session.expired) there.
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const session = inject(SessionService);

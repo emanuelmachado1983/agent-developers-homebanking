@@ -11,6 +11,8 @@ import { AccountResponse, CreateTransferResponse, ProblemDetail } from '../../..
 import { AccountsService } from '../../../accounts/services/accounts.service';
 import { TransfersService } from '../../services/transfers.service';
 import { NewTransferComponent, isFocusableNow } from './new-transfer.component';
+import { LanguageService } from '../../../../core/i18n/language.service';
+import { provideI18nTesting } from '../../../../../testing/i18n-testing';
 
 const SOURCE: AccountResponse = {
   accountNumber: '0000000001',
@@ -63,6 +65,7 @@ describe('NewTransferComponent', () => {
     TestBed.configureTestingModule({
       imports: [NewTransferComponent, NoopAnimationsModule],
       providers: [
+        provideI18nTesting('es'),
         provideRouter([]),
         { provide: AccountsService, useValue: { list: () => of([SOURCE]) } },
         { provide: TransfersService, useValue: { create } },
@@ -109,6 +112,95 @@ describe('NewTransferComponent', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('$ 1.500,50');
     expect(text).toContain('Transferir $ 1.500,50');
+  });
+
+  describe('language', () => {
+    // AC-009-07
+    it('in English accepts 1500.50, rejects 1500,50 and sends "1500.50"', () => {
+      TestBed.inject(LanguageService).set('en');
+      fixture.detectChanges(); // let the language change settle before the user types
+      fillForm('1500,50');
+      expect(component.form.controls.amount.errors).toEqual({ amountFormat: true });
+      expect(component.normalizedAmount()).toBeNull();
+
+      fillForm('1500.50');
+      expect(component.form.controls.amount.valid).toBeTrue();
+      expect(component.confirmLabel()).toBe('Transfer ARS\u00A01,500.50');
+
+      component.confirm();
+      expect(create).toHaveBeenCalledOnceWith(jasmine.objectContaining({ amount: '1500.50' }));
+    });
+
+    // AC-009-07
+    it('in Spanish accepts 1500,50 and rejects 1500.50', () => {
+      fillForm('1500.50');
+      expect(component.form.controls.amount.errors).toEqual({ amountFormat: true });
+
+      fillForm('1500,50');
+      expect(component.form.controls.amount.valid).toBeTrue();
+      expect(component.confirmLabel()).toBe('Transferir $\u00A01.500,50');
+    });
+
+    // AC-009-03
+    it('changing the language keeps the typed values, revalidates the amount and updates texts and amounts', async () => {
+      fillForm('1500,50');
+      expect(component.form.controls.amount.valid).toBeTrue();
+
+      TestBed.inject(LanguageService).set('en');
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      // What was typed is kept; the valid amount gets the English decimal separator.
+      expect(component.form.controls.amount.value).toBe('1500.50');
+      expect(component.form.controls.destinationAccountNumber.value).toBe('0000000002');
+      expect(component.form.controls.amount.valid).toBeTrue();
+      const root = fixture.nativeElement as HTMLElement;
+      expect(root.querySelector('h1')?.textContent).toContain('New transfer');
+      expect(root.textContent).toContain('ARS\u00A02,000.00');
+      expect(root.textContent).not.toContain('$\u00A02.000,00');
+      expect(root.querySelector('input[formControlName="amount"]')?.getAttribute('placeholder')).toBe('0.00');
+    });
+
+    // AC-009-03
+    it('EN 100.5 on the confirmation step becomes 100,5 in Spanish and keeps amount and button text', async () => {
+      TestBed.inject(LanguageService).set('en');
+      fillForm('100.5');
+      expect(component.confirmLabel()).toBe('Transfer ARS 100.50');
+
+      TestBed.inject(LanguageService).set('es');
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(component.form.controls.amount.value).toBe('100,5');
+      expect(component.form.controls.amount.valid).toBeTrue();
+      expect(component.normalizedAmount()).toBe('100.50');
+      expect(component.confirmLabel()).toBe('Transferir $ 100,50');
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Transferir $ 100,50');
+    });
+
+    // AC-009-03
+    it('ES 100,5 becomes 100.5 in English', async () => {
+      fillForm('100,5');
+
+      TestBed.inject(LanguageService).set('en');
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(component.form.controls.amount.value).toBe('100.5');
+      expect(component.form.controls.amount.valid).toBeTrue();
+      expect(component.confirmLabel()).toBe('Transfer ARS 100.50');
+    });
+
+    // AC-009-03
+    it('an amount that was already invalid is left untouched when the language changes', async () => {
+      fillForm('1.500,50');
+
+      TestBed.inject(LanguageService).set('en');
+      await fixture.whenStable();
+
+      expect(component.form.controls.amount.value).toBe('1.500,50');
+      expect(component.form.controls.amount.errors).toEqual({ amountFormat: true });
+    });
   });
 
   // AC-005-07
@@ -175,7 +267,8 @@ describe('NewTransferComponent', () => {
     fixture.detectChanges();
 
     expect(component.submitting()).toBeFalse();
-    expect(component.generalError()).toContain('No pudimos confirmar si la transferencia se envió');
+    expect(component.generalError()?.key).toBe('transfers.new.ambiguousSubmit');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('No pudimos confirmar si la transferencia se envió');
     const link = (fixture.nativeElement as HTMLElement).querySelector('a[href="/transfers"]');
     expect(link).not.toBeNull();
   });
@@ -212,7 +305,9 @@ describe('NewTransferComponent', () => {
     component.confirm();
 
     expect(create).not.toHaveBeenCalled();
-    expect(component.generalError()).toContain('Revisá los datos');
+    expect(component.generalError()?.key).toBe('transfers.new.incomplete');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Revisá los datos');
   });
 
   describe('server and client rejections', () => {
@@ -269,9 +364,9 @@ describe('NewTransferComponent', () => {
       fixture.detectChanges();
       tick();
 
-      expect(destinationControl().errors?.['server']).toBe('No encontramos la cuenta de destino.');
+      expect(destinationControl().errors?.['server']).toBe('errors.DESTINATION_NOT_FOUND');
       expect(destinationControl().touched).toBeTrue();
-      expect(component.generalError()).toBe('No encontramos la cuenta de destino.');
+      expect(component.generalError()).toEqual({ key: 'errors.DESTINATION_NOT_FOUND' });
       expect(stepper().selectedIndex).toBe(0);
       expect(component.submitting()).toBeFalse();
     }));
@@ -286,12 +381,12 @@ describe('NewTransferComponent', () => {
       fixture.detectChanges();
       tick();
 
-      expect(destinationControl().errors?.['server']).toContain('no pueden ser la misma');
+      expect(destinationControl().errors?.['server']).toBe('errors.SAME_ACCOUNT');
       expect(stepper().selectedIndex).toBe(0);
     }));
 
     // AC-005-05
-    it('a backend error on the amount is shown in Spanish and focuses the amount field', fakeAsync(() => {
+    it('a backend error on the amount is shown with our own message and focuses the amount field', fakeAsync(() => {
       const body = { type: 'about:blank', title: 'x', status: 400, detail: 'x', errorCode: 'VALIDATION_ERROR', errors: [{ field: 'amount', message: 'must be greater than 0' }] } as ProblemDetail;
       create.and.returnValue(throwError(() => new HttpErrorResponse({ status: 400, error: body })));
       fillForm();
@@ -303,8 +398,8 @@ describe('NewTransferComponent', () => {
       tick(1000);
       fixture.detectChanges();
 
-      expect(component.form.controls.amount.errors?.['server']).not.toContain('must be');
-      expect(component.form.controls.amount.errors?.['server']).toContain('monto');
+      // The backend text is never shown: only our key for the field (translated in the template).
+      expect(component.form.controls.amount.errors?.['server']).toBe('errors.field.amount');
       const input = fixture.debugElement.query(By.css('input[formControlName="amount"]')).nativeElement as HTMLInputElement;
       expect(document.activeElement).toBe(input);
     }));
@@ -352,7 +447,7 @@ describe('NewTransferComponent', () => {
 
       const input = fixture.debugElement.query(By.css('input[formControlName="destinationAccountNumber"]')).nativeElement as HTMLInputElement;
       expect(document.activeElement).toBe(input);
-      expect(component.returnReason()).toBe('No encontramos la cuenta de destino.');
+      expect(component.returnReason()).toEqual({ key: 'errors.DESTINATION_NOT_FOUND' });
       const alert = (fixture.nativeElement as HTMLElement).querySelector('.hb-transfer-form [role="alert"]');
       expect(alert?.textContent).toContain('No encontramos la cuenta de destino.');
       const fieldError = (fixture.nativeElement as HTMLElement).querySelector('mat-error');

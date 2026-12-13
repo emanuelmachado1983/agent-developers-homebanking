@@ -9,6 +9,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { AccountResponse } from '../../../../core/api/models';
 import { AccountsService } from '../../services/accounts.service';
 import { AccountListComponent } from './account-list.component';
+import { provideI18nTesting } from '../../../../../testing/i18n-testing';
 
 const SAVINGS: AccountResponse = {
   accountNumber: '0000000001',
@@ -29,6 +30,7 @@ describe('AccountListComponent + OpenAccountDialog', () => {
     TestBed.configureTestingModule({
       imports: [AccountListComponent, NoopAnimationsModule],
       providers: [
+        provideI18nTesting('es'),
         provideRouter([]),
         { provide: AccountsService, useValue: accounts },
         { provide: MatSnackBar, useValue: { open: jasmine.createSpy('open') } }

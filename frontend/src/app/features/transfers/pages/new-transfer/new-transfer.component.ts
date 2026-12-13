@@ -15,12 +15,14 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AccountResponse, ProblemDetail } from '../../../../core/api/models';
-import { isAmbiguousFailure, messageForFieldError, messageForProblemDetail } from '../../../../core/errors/error-messages';
+import { isAmbiguousFailure, keyForFieldError, keyForProblemDetail } from '../../../../core/errors/error-messages';
+import { LanguageService } from '../../../../core/i18n/language.service';
 import { AccountNumberPipe } from '../../../../shared/pipes/account-number.pipe';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
-import { amountFormatValidator, amountGreaterThanZeroValidator, amountMaxValidator, normalizeAmount } from '../../../../shared/validators/amount.validator';
-import { ACCOUNT_TYPE_LABELS } from '../../../accounts/account-labels';
+import { amountFormatValidator, amountGreaterThanZeroValidator, amountMaxValidator, normalizeAmount, revalidateOnLanguageChange } from '../../../../shared/validators/amount.validator';
+import { ACCOUNT_TYPE_KEYS } from '../../../accounts/account-labels';
 import { AccountsService } from '../../../accounts/services/accounts.service';
 import { TransfersService } from '../../services/transfers.service';
 
@@ -32,9 +34,14 @@ const MAX_FOCUS_FRAMES = 60;
 type StepOneTarget = 'amount' | 'description' | 'destination' | 'source';
 type FocusTarget = StepOneTarget | 'confirm';
 
-/** Message shown when the POST outcome is unknown (network error, 503, 504): the transfer may exist. */
-export const AMBIGUOUS_SUBMIT_MESSAGE =
-  'No pudimos confirmar si la transferencia se envió. Revisá tu lista de transferencias antes de reintentar.';
+/** Translation key of the message shown when the POST outcome is unknown (network error, 503, 504): the transfer may exist. */
+export const AMBIGUOUS_SUBMIT_KEY = 'transfers.new.ambiguousSubmit';
+
+/** A translation key plus an optional extra sentence (key) appended to it. */
+export interface MessageRef {
+  key: string;
+  hint?: string;
+}
 
 /** True when the element is rendered and not hidden by the stepper (inactive steps use visibility: hidden). */
 export function isFocusableNow(element: HTMLElement): boolean {
@@ -76,7 +83,8 @@ function differentFromSourceValidator(): ValidatorFn {
     MatSelectModule,
     MatStepperModule,
     AccountNumberPipe,
-    MoneyPipe
+    MoneyPipe,
+    TranslocoPipe
   ],
   templateUrl: './new-transfer.component.html',
   styleUrl: './new-transfer.component.scss'
@@ -88,24 +96,27 @@ export class NewTransferComponent {
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
   private readonly injector = inject(Injector);
+  private readonly language = inject(LanguageService);
+  private readonly transloco = inject(TranslocoService);
   private readonly money = new MoneyPipe();
 
   readonly accounts = signal<AccountResponse[]>([]);
   readonly loadingAccounts = signal(true);
+  /** Translation key of the accounts load error. */
   readonly loadError = signal<string | null>(null);
   readonly submitting = signal(false);
   /** Set once the POST was accepted: the button stays disabled until navigation, never re-enabled (no double submit). */
   private submitted = false;
   /** True when the outcome of the POST is unknown, so the user is pointed to the transfers list. */
   readonly ambiguousSubmit = signal(false);
-  readonly generalError = signal<string | null>(null);
+  readonly generalError = signal<MessageRef | null>(null);
   readonly isCompact = toSignal(
     inject(BreakpointObserver).observe('(max-width: 480px)').pipe(map((state) => state.matches)),
     { initialValue: false }
   );
 
   /** Why the user was sent back to step 1 (shown in a role="alert" region inside step 1). */
-  readonly returnReason = signal<string | null>(null);
+  readonly returnReason = signal<MessageRef | null>(null);
 
   private readonly stepper = viewChild<MatStepper>('stepper');
   private readonly destinationInput = viewChild<ElementRef<HTMLInputElement>>('destinationInput');
@@ -114,18 +125,18 @@ export class NewTransferComponent {
   private readonly sourceSelect = viewChild<MatSelect>('sourceSelect');
   private readonly confirmHeading = viewChild<ElementRef<HTMLElement>>('confirmHeading');
   private pendingFocus: FocusTarget | null = null;
-  private pendingReturnReason: string | null = null;
+  private pendingReturnReason: MessageRef | null = null;
   private fallbackTimer: ReturnType<typeof setTimeout> | null = null;
   private focusFrame: number | null = null;
 
   readonly form = this.fb.nonNullable.group({
     sourceAccountNumber: ['', Validators.required],
     destinationAccountNumber: ['', [Validators.required, Validators.pattern(/^\d{10}$/), differentFromSourceValidator()]],
-    amount: ['', [Validators.required, amountFormatValidator(), amountGreaterThanZeroValidator(), amountMaxValidator(MAX_AMOUNT)]],
+    amount: ['', [Validators.required, amountFormatValidator(() => this.language.active()), amountGreaterThanZeroValidator(() => this.language.active()), amountMaxValidator(MAX_AMOUNT, () => this.language.active())]],
     description: ['', [Validators.maxLength(140)]]
   });
 
-  readonly typeLabels = ACCOUNT_TYPE_LABELS;
+  readonly typeKeys = ACCOUNT_TYPE_KEYS;
 
   // Reactive-form values are not signals: bridge them so computed() values stay in sync.
   readonly formValue = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
@@ -135,12 +146,16 @@ export class NewTransferComponent {
     return this.accounts().find((account) => account.accountNumber === sourceNumber);
   });
 
-  readonly normalizedAmount = computed(() => normalizeAmount(this.formValue().amount ?? ''));
+  readonly normalizedAmount = computed(() => normalizeAmount(this.formValue().amount ?? '', this.language.active()));
 
   readonly confirmLabel = computed(() => {
     const amount = this.normalizedAmount();
     const source = this.selectedSource();
-    return amount && source ? `Transferir ${this.money.transform(amount, source.currency)}` : 'Transferir';
+    // Reads the language so the label is recomputed when it changes.
+    this.language.active();
+    return amount && source
+      ? this.transloco.translate('transfers.confirm.button', { amount: this.money.transform(amount, source.currency) })
+      : this.transloco.translate('transfers.confirm.buttonShort');
   });
 
   readonly amountExceedsBalance = computed(() => {
@@ -153,6 +168,7 @@ export class NewTransferComponent {
   });
 
   constructor() {
+    revalidateOnLanguageChange(() => this.language.active(), this.form.controls.amount);
     // A change in the source account re-evaluates the "same account" rule on the destination.
     this.form.controls.sourceAccountNumber.valueChanges.subscribe(() => {
       this.form.controls.destinationAccountNumber.updateValueAndValidity({ emitEvent: false });
@@ -172,7 +188,7 @@ export class NewTransferComponent {
       },
       error: (error: HttpErrorResponse) => {
         const problem = error.error as ProblemDetail | undefined;
-        this.loadError.set(messageForProblemDetail(problem));
+        this.loadError.set(keyForProblemDetail(problem));
         this.loadingAccounts.set(false);
       }
     });
@@ -287,7 +303,7 @@ export class NewTransferComponent {
     const amount = this.normalizedAmount();
     if (!this.isStepOneValid() || !amount) {
       this.form.markAllAsTouched();
-      this.generalError.set('Revisá los datos de la transferencia: hay campos incompletos o inválidos.');
+      this.generalError.set({ key: 'transfers.new.incomplete' });
       return;
     }
 
@@ -308,19 +324,22 @@ export class NewTransferComponent {
         if (body) {
           // Stay disabled: the status screen is a lazy chunk and a second POST would move money twice.
           this.submitted = true;
-          this.snackBar.open('Transferencia enviada', 'Cerrar', { duration: 4000, politeness: 'polite' });
+          this.snackBar.open(this.transloco.translate('transfers.new.sent'), this.transloco.translate('common.actions.close'), {
+            duration: 4000,
+            politeness: 'polite'
+          });
           this.router.navigate(['/transfers', body.id]);
         } else {
           this.submitting.set(false);
           this.ambiguousSubmit.set(true);
-          this.generalError.set(AMBIGUOUS_SUBMIT_MESSAGE);
+          this.generalError.set({ key: AMBIGUOUS_SUBMIT_KEY });
         }
       },
       error: (error: HttpErrorResponse) => {
         this.submitting.set(false);
         if (isAmbiguousFailure(error.status)) {
           this.ambiguousSubmit.set(true);
-          this.generalError.set(AMBIGUOUS_SUBMIT_MESSAGE);
+          this.generalError.set({ key: AMBIGUOUS_SUBMIT_KEY });
           return;
         }
         const problem = error.error as ProblemDetail | undefined;
@@ -336,21 +355,22 @@ export class NewTransferComponent {
       for (const fieldError of problem.errors) {
         const control = this.form.get(fieldError.field);
         if (control) {
-          // Backend text may be English Bean Validation: show our own Spanish message per field.
-          control.setErrors({ ...control.errors, server: messageForFieldError(fieldError.field) });
+          // Backend text is English Bean Validation: show our own translated message per field (a key).
+          control.setErrors({ ...control.errors, server: keyForFieldError(fieldError.field) });
           control.markAsTouched();
           goBackTo ??= FIELD_TARGETS[fieldError.field] ?? 'source';
         }
       }
       if (goBackTo) {
-        this.generalError.set(messageForProblemDetail(problem) + ' Corregí los campos marcados en el paso anterior.');
-        this.returnToStepOne(goBackTo, messageForProblemDetail(problem) + ' Corregí los campos marcados.');
+        const key = keyForProblemDetail(problem);
+        this.generalError.set({ key, hint: 'transfers.new.fixFieldsPrevious' });
+        this.returnToStepOne(goBackTo, { key, hint: 'transfers.new.fixFields' });
         return;
       }
     }
 
     const code = problem?.errorCode;
-    const message = messageForProblemDetail(problem);
+    const message = keyForProblemDetail(problem);
 
     if (code === 'ACCOUNT_NOT_FOUND') {
       this.flagControl('sourceAccountNumber', message, 'source');
@@ -362,7 +382,7 @@ export class NewTransferComponent {
       return;
     }
 
-    this.generalError.set(message);
+    this.generalError.set({ key: message });
   }
 
   /** Marks the field with the server message and goes back to step 1 so the user can fix it. */
@@ -370,15 +390,15 @@ export class NewTransferComponent {
     const control = this.form.controls[name];
     control.setErrors({ ...control.errors, server: message });
     control.markAsTouched();
-    this.generalError.set(message);
-    this.returnToStepOne(target, message);
+    this.generalError.set({ key: message });
+    this.returnToStepOne(target, { key: message });
   }
 
   /**
    * Goes back to step 1 and, once its content is visible (after the stepper animation), shows why in a
    * role="alert" region and moves keyboard focus to the field that has to be fixed.
    */
-  private returnToStepOne(target: StepOneTarget, reason: string): void {
+  private returnToStepOne(target: StepOneTarget, reason: MessageRef): void {
     this.pendingReturnReason = reason;
     this.scheduleFocus(target);
     this.stepper()?.previous();

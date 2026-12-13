@@ -1,15 +1,16 @@
 import { Component, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Empty state: message + the action that fixes it (UI-GUIDELINES: States). */
 @Component({
   selector: 'app-empty-state',
   standalone: true,
-  imports: [MatIconModule],
+  imports: [MatIconModule, TranslocoPipe],
   template: `
     <div class="empty-state">
       <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{ icon() }}</mat-icon>
-      <p class="empty-state__message">{{ message() }}</p>
+      <p class="empty-state__message">{{ messageKey() | transloco }}</p>
       <ng-content></ng-content>
     </div>
   `,
@@ -37,6 +38,7 @@ import { MatIconModule } from '@angular/material/icon';
   `
 })
 export class EmptyStateComponent {
-  readonly message = input.required<string>();
+  /** Translation key of the message. */
+  readonly messageKey = input.required<string>();
   readonly icon = input<string>('inbox');
 }

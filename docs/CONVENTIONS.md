@@ -16,6 +16,9 @@ RFC 7807 `ProblemDetail` (`application/problem+json`) from one `@RestControllerA
 ```
 - 400 validation errors add `"errors": [{"field": "amount", "message": "must be greater than 0"}]`.
 - Never include stack traces, SQL, class names or other users' data.
+- `title` and `detail` are **always in English** and are for developers and logs. The user never sees them: the frontend
+  translates the `errorCode` (and field names in `errors[]`) into the active language (SPEC-009). Never change an
+  `errorCode` without updating the frontend translations.
 
 | Status | When |
 |---|---|

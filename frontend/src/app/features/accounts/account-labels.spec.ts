@@ -1,15 +1,14 @@
-import { entryTypeLabel } from './account-labels';
+import { ENTRY_TYPE_KEYS, UNKNOWN_ENTRY_TYPE_KEY, entryTypeKey } from './account-labels';
 
-describe('entryTypeLabel', () => {
-  it('maps every backend entry type to Spanish', () => {
-    expect(entryTypeLabel('DEPOSIT')).toBe('Depósito');
-    expect(entryTypeLabel('WITHDRAWAL')).toBe('Retiro');
-    expect(entryTypeLabel('TRANSFER_IN')).toBe('Transferencia recibida');
-    expect(entryTypeLabel('TRANSFER_OUT')).toBe('Transferencia enviada');
-    expect(entryTypeLabel('TRANSFER_REVERSAL')).toBe('Devolución de transferencia');
+describe('entryTypeKey', () => {
+  it('maps every backend entry type to its key', () => {
+    for (const [type, key] of Object.entries(ENTRY_TYPE_KEYS)) {
+      expect(entryTypeKey(type)).toBe(key);
+      expect(key).toBe(`accounts.entryType.${type}`);
+    }
   });
 
   it('never leaks an unknown raw value', () => {
-    expect(entryTypeLabel('SOMETHING_NEW')).toBe('Movimiento');
+    expect(entryTypeKey('SOMETHING_NEW')).toBe(UNKNOWN_ENTRY_TYPE_KEY);
   });
 });

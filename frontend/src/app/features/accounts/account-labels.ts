@@ -1,24 +1,27 @@
 import { AccountType, Currency, LedgerEntryType } from '../../core/api/models';
 
-/** Same name for the same thing everywhere (UI-GUIDELINES: Copy). */
-export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
-  CAJA_AHORRO: 'Caja de ahorro',
-  CUENTA_CORRIENTE: 'Cuenta corriente'
+/** Translation keys; same name for the same thing everywhere (UI-GUIDELINES: Copy). */
+export const ACCOUNT_TYPE_KEYS: Record<AccountType, string> = {
+  CAJA_AHORRO: 'accounts.type.CAJA_AHORRO',
+  CUENTA_CORRIENTE: 'accounts.type.CUENTA_CORRIENTE'
 };
 
-export const ENTRY_TYPE_LABELS: Record<LedgerEntryType, string> = {
-  DEPOSIT: 'Depósito',
-  WITHDRAWAL: 'Retiro',
-  TRANSFER_IN: 'Transferencia recibida',
-  TRANSFER_OUT: 'Transferencia enviada',
-  TRANSFER_REVERSAL: 'Devolución de transferencia'
+export const ENTRY_TYPE_KEYS: Record<LedgerEntryType, string> = {
+  DEPOSIT: 'accounts.entryType.DEPOSIT',
+  WITHDRAWAL: 'accounts.entryType.WITHDRAWAL',
+  TRANSFER_IN: 'accounts.entryType.TRANSFER_IN',
+  TRANSFER_OUT: 'accounts.entryType.TRANSFER_OUT',
+  TRANSFER_REVERSAL: 'accounts.entryType.TRANSFER_REVERSAL'
 };
 
-export function entryTypeLabel(type: string): string {
-  return (ENTRY_TYPE_LABELS as Record<string, string>)[type] ?? 'Movimiento';
+export const UNKNOWN_ENTRY_TYPE_KEY = 'accounts.entryType.default';
+
+/** Key of the label of an entry type; an unknown backend value never leaks (generic label). */
+export function entryTypeKey(type: string): string {
+  return (ENTRY_TYPE_KEYS as Record<string, string>)[type] ?? UNKNOWN_ENTRY_TYPE_KEY;
 }
 
-export const CURRENCY_LABELS: Record<Currency, string> = {
-  ARS: 'Pesos (ARS)',
-  USD: 'Dólares (USD)'
+export const CURRENCY_KEYS: Record<Currency, string> = {
+  ARS: 'accounts.currency.ARS',
+  USD: 'accounts.currency.USD'
 };

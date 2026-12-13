@@ -1,27 +1,28 @@
 <div class="hb-page hb-auth-page">
+  <app-language-switcher class="hb-auth-lang" />
   <mat-card class="hb-auth-card">
     <mat-card-header>
-      <h1 class="hb-auth-title">Iniciá sesión</h1>
+      <h1 class="hb-auth-title">{{ 'auth.login.title' | transloco }}</h1>
     </mat-card-header>
     <mat-card-content>
       @if (sessionExpired()) {
-        <p class="hb-session-expired" role="alert">Tu sesión expiró. Volvé a iniciar sesión.</p>
+        <p class="hb-session-expired" role="alert">{{ 'auth.session.expired' | transloco }}</p>
       }
       @if (justRegistered()) {
-        <p class="hb-registered-ok" role="status">¡Listo! Ya podés iniciar sesión.</p>
+        <p class="hb-registered-ok" role="status">{{ 'auth.login.registered' | transloco }}</p>
       }
 
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
-          <mat-label>Email</mat-label>
+          <mat-label>{{ 'auth.fields.email' | transloco }}</mat-label>
           <input matInput type="email" formControlName="email" required autocomplete="email" />
           @if (form.get('email')?.invalid && form.get('email')?.touched) {
-            <mat-error>Ingresá un email válido.</mat-error>
+            <mat-error>{{ 'validation.email' | transloco }}</mat-error>
           }
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
-          <mat-label>Contraseña</mat-label>
+          <mat-label>{{ 'auth.fields.password' | transloco }}</mat-label>
           <input
             matInput
             [type]="hidePassword() ? 'password' : 'text'"
@@ -33,31 +34,31 @@
             mat-icon-button
             matSuffix
             type="button"
-            [attr.aria-label]="hidePassword() ? 'Mostrar contraseña' : 'Ocultar contraseña'"
+            [attr.aria-label]="(hidePassword() ? 'auth.showPassword' : 'auth.hidePassword') | transloco"
             (click)="togglePasswordVisibility()"
           >
             <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
           </button>
           @if (form.get('password')?.invalid && form.get('password')?.touched) {
-            <mat-error>Ingresá tu contraseña.</mat-error>
+            <mat-error>{{ 'validation.passwordRequired' | transloco }}</mat-error>
           }
         </mat-form-field>
 
-        @if (generalError()) {
-          <p class="hb-form-error" role="alert">{{ generalError() }}</p>
+        @if (generalError(); as errorKey) {
+          <p class="hb-form-error" role="alert">{{ errorKey | transloco }}</p>
         }
 
         <button mat-flat-button color="primary" type="submit" class="hb-submit" [disabled]="submitting()">
           @if (submitting()) {
-            <mat-spinner diameter="20" />
+            <mat-spinner diameter="20" [attr.aria-label]="'common.loading' | transloco" />
           } @else {
-            Ingresar
+            {{ 'auth.login.submit' | transloco }}
           }
         </button>
       </form>
 
       <p class="hb-auth-switch">
-        ¿No tenés cuenta? <a routerLink="/register">Registrate</a>
+        {{ 'auth.login.noAccount' | transloco }} <a routerLink="/register">{{ 'auth.login.registerLink' | transloco }}</a>
       </p>
     </mat-card-content>
   </mat-card>

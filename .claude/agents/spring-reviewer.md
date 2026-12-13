@@ -33,6 +33,10 @@ the production code and the tests of the modules the spec touches.
 7. **Tests**: really cover the acceptance criteria, idempotency, DLT, saga transitions and concurrency where relevant.
    Missing concurrency or idempotency tests on a spec that moves money → MAJOR.
 8. **Quality**: naming, DTOs instead of entities, validation, no dead code. Frontend: typed models, no `any`, errors handled, no token in logs.
+9. **Frontend texts (i18n, SPEC-009)**: a hard-coded user-facing text in a template or component (instead of a
+   Transloco key) → MAJOR. Search with Grep (Spanish characters, quoted words in templates, `aria-label="`, `matTooltip="`,
+   `date: '`, `'es-AR'`) rather than reading the whole frontend. Every `errorCode` maps to a key present in both
+   `en.json` and `es.json`; backend `title`/`detail` stay English and are never shown.
 
 ## Severity
 - **BLOCKER**: security hole, money inconsistency, data leak, secret in the repo, broken service isolation.

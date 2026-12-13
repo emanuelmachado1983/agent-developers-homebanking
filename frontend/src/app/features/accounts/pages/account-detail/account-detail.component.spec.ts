@@ -9,6 +9,7 @@ import { of, throwError } from 'rxjs';
 import { AccountResponse, LedgerEntryResponse, Page } from '../../../../core/api/models';
 import { AccountsService } from '../../services/accounts.service';
 import { AccountDetailComponent } from './account-detail.component';
+import { provideI18nTesting } from '../../../../../testing/i18n-testing';
 
 const ACCOUNT: AccountResponse = {
   accountNumber: '0000000001',
@@ -35,6 +36,7 @@ describe('AccountDetailComponent', () => {
     TestBed.configureTestingModule({
       imports: [AccountDetailComponent, NoopAnimationsModule],
       providers: [
+        provideI18nTesting('es'),
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ number: ACCOUNT.accountNumber }) } } },
         { provide: AccountsService, useValue: accounts },

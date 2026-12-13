@@ -8,9 +8,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ProblemDetail } from '../../../../core/api/models';
-import { messageForFieldError, messageForProblemDetail } from '../../../../core/errors/error-messages';
+import { keyForFieldError, keyForProblemDetail } from '../../../../core/errors/error-messages';
+import { LanguageSwitcherComponent } from '../../../../core/i18n/language-switcher.component';
 
 @Component({
   selector: 'app-register',
@@ -23,7 +25,9 @@ import { messageForFieldError, messageForProblemDetail } from '../../../../core/
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    LanguageSwitcherComponent,
+    TranslocoPipe
   ],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss'
@@ -34,6 +38,7 @@ export class RegisterComponent {
   private readonly router = inject(Router);
 
   readonly submitting = signal(false);
+  /** Translation key of the error shown above the button. */
   readonly generalError = signal<string | null>(null);
   readonly hidePassword = signal(true);
 
@@ -79,8 +84,8 @@ export class RegisterComponent {
       for (const fieldError of problem.errors) {
         const control = this.form.get(fieldError.field);
         if (control) {
-          // Backend text may be English Bean Validation: show our own Spanish message per field.
-          control.setErrors({ ...control.errors, server: messageForFieldError(fieldError.field) });
+          // Backend text is English Bean Validation: show our own translated message per field (a key).
+          control.setErrors({ ...control.errors, server: keyForFieldError(fieldError.field) });
           control.markAsTouched();
           mapped = true;
         }
@@ -88,26 +93,26 @@ export class RegisterComponent {
       if (mapped) {
         return;
       }
-      this.generalError.set(messageForProblemDetail(problem));
+      this.generalError.set(keyForProblemDetail(problem));
       return;
     }
 
     if (problem?.errorCode === 'EMAIL_ALREADY_EXISTS') {
-      this.setServerError('email', messageForProblemDetail(problem));
+      this.setServerError('email', keyForProblemDetail(problem));
       return;
     }
 
     if (problem?.errorCode === 'DNI_ALREADY_EXISTS') {
-      this.setServerError('dni', messageForProblemDetail(problem));
+      this.setServerError('dni', keyForProblemDetail(problem));
       return;
     }
 
-    this.generalError.set(messageForProblemDetail(problem));
+    this.generalError.set(keyForProblemDetail(problem));
   }
 
-  private setServerError(field: 'email' | 'dni', message: string): void {
+  private setServerError(field: 'email' | 'dni', messageKey: string): void {
     const control = this.form.controls[field];
-    control.setErrors({ server: message });
+    control.setErrors({ server: messageKey });
     control.markAsTouched();
   }
 }

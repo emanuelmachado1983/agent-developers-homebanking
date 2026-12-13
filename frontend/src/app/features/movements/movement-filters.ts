@@ -29,11 +29,12 @@ export const DEFAULT_FILTERS: MovementFilters = { account: null, period: null, t
 
 export type PeriodPreset = 'last7' | 'last30' | 'thisMonth' | 'previousMonth';
 
-export const PERIOD_PRESETS: readonly { id: PeriodPreset; label: string }[] = [
-  { id: 'last7', label: 'Últimos 7 días' },
-  { id: 'last30', label: 'Últimos 30 días' },
-  { id: 'thisMonth', label: 'Este mes' },
-  { id: 'previousMonth', label: 'Mes anterior' }
+/** `labelKey` is a translation key. */
+export const PERIOD_PRESETS: readonly { id: PeriodPreset; labelKey: string }[] = [
+  { id: 'last7', labelKey: 'movements.filters.presets.last7Days' },
+  { id: 'last30', labelKey: 'movements.filters.presets.last30Days' },
+  { id: 'thisMonth', labelKey: 'movements.filters.presets.thisMonth' },
+  { id: 'previousMonth', labelKey: 'movements.filters.presets.previousMonth' }
 ];
 
 /** Minimal read-only view of the router's query params (Angular's ParamMap fits). */

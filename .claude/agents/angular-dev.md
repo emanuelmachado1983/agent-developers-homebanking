@@ -18,7 +18,7 @@ Implement the frontend spec, or fix every BLOCKER and MAJOR in a report from ui-
 - Typed models for every API request/response, matching the backend specs exactly. No `any`.
 - Money: amounts are strings in the API. Never convert them to `number` to do arithmetic; only format them for display.
 - Token: memory + `sessionStorage`. Never log it. Any 401 → clear the session and go to `/login`.
-- Show `ProblemDetail` errors in a readable way; field errors next to the field. UI texts in Spanish.
+- Show `ProblemDetail` errors in a readable way; field errors next to the field. UI texts in English and Spanish through Transloco keys (SPEC-009), never hard-coded.
 - Unit tests for services, interceptors, guards and the transfer status polling. Don't add npm dependencies beyond
   Angular, Angular Material and what the Angular CLI installs without asking.
 - If the backend API doesn't do what the spec needs, stop and report it; don't work around it.

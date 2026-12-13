@@ -17,6 +17,7 @@ import { AccountsService } from '../../../accounts/services/accounts.service';
 import { MovementsService } from '../../services/movements.service';
 import { formatDay } from '../../utc-range';
 import { MovementsComponent } from './movements.component';
+import { provideI18nTesting } from '../../../../../testing/i18n-testing';
 
 const ACCOUNT: AccountResponse = {
   accountNumber: '0000000001',
@@ -106,6 +107,7 @@ describe('MovementsComponent', () => {
     TestBed.configureTestingModule({
       imports: [NoopAnimationsModule],
       providers: [
+        provideI18nTesting('es'),
         provideRouter([{ path: 'movements', component: MovementsComponent }]),
         { provide: MovementsService, useValue: movements },
         { provide: AccountsService, useValue: accounts }
@@ -330,7 +332,7 @@ describe('MovementsComponent', () => {
 
     expect(root().querySelector('.hb-summary app-error-state')).toBeNull();
     expect(root().querySelectorAll('.hb-summary-card').length).toBe(2);
-    expect(text()).toContain('Ocurrió un error inesperado');
+    expect(text()).toContain('Algo salió mal de nuestro lado');
     expect(root().querySelector('.hb-movements-table')).toBeNull();
   });
 

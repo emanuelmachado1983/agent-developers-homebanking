@@ -1,10 +1,11 @@
 import { Component, computed, input } from '@angular/core';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { MovementTransferStatus, TransferStatus } from '../../../core/api/models';
 
 interface StatusPresentation {
-  label: string;
+  labelKey: string;
   cssClass: string;
   icon: string;
 }
@@ -13,24 +14,24 @@ interface StatusPresentation {
 export type ChipStatus = TransferStatus | MovementTransferStatus;
 
 const PRESENTATIONS: Record<ChipStatus, StatusPresentation> = {
-  IN_PROGRESS: { label: 'Procesando…', cssClass: 'status-chip--pending', icon: 'hourglass_top' },
-  PENDING: { label: 'Procesando…', cssClass: 'status-chip--pending', icon: 'hourglass_top' },
-  DEBITED: { label: 'Procesando…', cssClass: 'status-chip--pending', icon: 'hourglass_top' },
-  COMPENSATING: { label: 'Procesando…', cssClass: 'status-chip--pending', icon: 'hourglass_top' },
-  COMPLETED: { label: 'Completada', cssClass: 'status-chip--success', icon: 'check_circle' },
-  FAILED: { label: 'Fallida', cssClass: 'status-chip--error', icon: 'error' },
-  REQUIRES_ATTENTION: { label: 'En revisión', cssClass: 'status-chip--error', icon: 'error' }
+  IN_PROGRESS: { labelKey: 'shared.statusChip.IN_PROGRESS', cssClass: 'status-chip--pending', icon: 'hourglass_top' },
+  PENDING: { labelKey: 'shared.statusChip.PENDING', cssClass: 'status-chip--pending', icon: 'hourglass_top' },
+  DEBITED: { labelKey: 'shared.statusChip.DEBITED', cssClass: 'status-chip--pending', icon: 'hourglass_top' },
+  COMPENSATING: { labelKey: 'shared.statusChip.COMPENSATING', cssClass: 'status-chip--pending', icon: 'hourglass_top' },
+  COMPLETED: { labelKey: 'shared.statusChip.COMPLETED', cssClass: 'status-chip--success', icon: 'check_circle' },
+  FAILED: { labelKey: 'shared.statusChip.FAILED', cssClass: 'status-chip--error', icon: 'error' },
+  REQUIRES_ATTENTION: { labelKey: 'shared.statusChip.REQUIRES_ATTENTION', cssClass: 'status-chip--error', icon: 'error' }
 };
 
 /** Visual status indicator for a transfer. Color is never the only signal: icon + text too. */
 @Component({
   selector: 'app-transfer-status-chip',
   standalone: true,
-  imports: [MatChipsModule, MatIconModule],
+  imports: [MatChipsModule, MatIconModule, TranslocoPipe],
   template: `
     <span class="status-chip" [class]="presentation().cssClass" role="status">
       <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{ presentation().icon }}</mat-icon>
-      {{ presentation().label }}
+      {{ presentation().labelKey | transloco }}
     </span>
   `,
   styles: `

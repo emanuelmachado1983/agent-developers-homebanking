@@ -1,22 +1,22 @@
 <div class="hb-page">
   <div class="hb-page-header">
-    <h1>Tus cuentas</h1>
+    <h1>{{ 'accounts.list.title' | transloco }}</h1>
     <button mat-flat-button color="primary" type="button" (click)="openAccount()">
       <mat-icon>add</mat-icon>
-      Abrir cuenta
+      {{ 'accounts.list.open' | transloco }}
     </button>
   </div>
 
   @switch (state()) {
     @case ('loading') {
-      <mat-progress-bar mode="indeterminate" aria-label="Cargando cuentas" />
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'accounts.list.loading' | transloco" />
     }
     @case ('error') {
-      <app-error-state [message]="errorMessage() ?? ''" (retry)="load()" />
+      <app-error-state [messageKey]="errorMessage() ?? 'errors.default'" (retry)="load()" />
     }
     @case ('empty') {
-      <app-empty-state message="Todavía no tenés cuentas." icon="account_balance_wallet">
-        <button mat-flat-button color="primary" type="button" (click)="openAccount()">Abrir cuenta</button>
+      <app-empty-state messageKey="accounts.list.empty" icon="account_balance_wallet">
+        <button mat-flat-button color="primary" type="button" (click)="openAccount()">{{ 'accounts.list.open' | transloco }}</button>
       </app-empty-state>
     }
     @case ('loaded') {
@@ -24,7 +24,7 @@
         @for (account of accounts(); track account.accountNumber) {
           <mat-card class="hb-account-card">
             <mat-card-content>
-              <p class="hb-account-type">{{ typeLabels[account.type] }} · {{ account.currency }}</p>
+              <p class="hb-account-type">{{ typeKeys[account.type] | transloco }} · {{ account.currency }}</p>
               <p class="hb-account-number">
                 <app-account-number-display [value]="account.accountNumber" />
               </p>
@@ -36,7 +36,7 @@
                 class="hb-account-detail-btn"
                 (click)="viewAccount(account.accountNumber)"
               >
-                Ver detalle
+                {{ 'accounts.list.viewDetail' | transloco }}
               </button>
             </mat-card-content>
           </mat-card>
