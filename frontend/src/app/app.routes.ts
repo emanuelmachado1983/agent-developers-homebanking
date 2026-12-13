@@ -40,6 +40,10 @@ export const routes: Routes = [
         path: 'transfers',
         loadComponent: () => import('./features/transfers/pages/transfer-list/transfer-list.component').then((m) => m.TransferListComponent)
       },
+      {
+        path: 'fixed-deposits',
+        loadChildren: () => import('./features/fixed-deposits/fixed-deposits.routes').then((m) => m.FIXED_DEPOSITS_ROUTES)
+      },
       { path: '', pathMatch: 'full', redirectTo: 'accounts' }
     ]
   },

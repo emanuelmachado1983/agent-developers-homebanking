@@ -28,7 +28,8 @@
       "accounts": "Cuentas",
       "movements": "Movimientos",
       "transfers": "Transferencias",
-      "newTransfer": "Nueva transferencia"
+      "newTransfer": "Nueva transferencia",
+      "fixedDeposits": "Plazos fijos"
     },
     "logout": "Cerrar sesión"
   },
@@ -81,6 +82,8 @@
       "TRANSFER_IN": "Transferencia recibida",
       "TRANSFER_OUT": "Transferencia enviada",
       "TRANSFER_REVERSAL": "Devolución de transferencia",
+      "FIXED_DEPOSIT_DEBIT": "Plazo fijo constituido",
+      "FIXED_DEPOSIT_PAYOUT": "Cobro de plazo fijo",
       "default": "Movimiento"
     },
     "currency": {
@@ -129,7 +132,8 @@
       },
       "pagination": "Paginado de movimientos",
       "depositDone": "Depósito realizado",
-      "withdrawalDone": "Retiro realizado"
+      "withdrawalDone": "Retiro realizado",
+      "newFixedDeposit": "Constituir plazo fijo"
     }
   },
   "transfers": {
@@ -262,7 +266,9 @@
       "error": "No se pudieron cargar los movimientos."
     },
     "viewTransfer": "Ver transferencia",
-    "viewTransferFrom": "Ver transferencia del {{date}}"
+    "viewTransferFrom": "Ver transferencia del {{date}}",
+    "viewFixedDeposit": "Ver plazo fijo",
+    "viewFixedDepositFrom": "Ver plazo fijo del {{date}}"
   },
   "shared": {
     "accountNumber": {
@@ -289,7 +295,8 @@
       "firstPage": "Primera página",
       "lastPage": "Última página",
       "range": "{{start}} – {{end}} de {{length}}",
-      "rangeEmpty": "0 de {{length}}"
+      "rangeEmpty": "0 de {{length}}",
+      "itemsPerPageFixedDeposits": "Plazos fijos por página:"
     },
     "stepper": {
       "optional": "Opcional",
@@ -335,6 +342,10 @@
     "NOT_ACCEPTABLE": "No pudimos darte la respuesta en el formato esperado. Probá de nuevo.",
     "UNSUPPORTED_MEDIA_TYPE": "No pudimos procesar los datos enviados. Probá de nuevo.",
     "INTERNAL_ERROR": "Algo salió mal de nuestro lado. Probá de nuevo en un rato.",
+    "TERM_NOT_OFFERED": "Ese plazo no está disponible. Elegí otro.",
+    "AMOUNT_BELOW_MINIMUM": "El monto es menor al mínimo para esta moneda.",
+    "PAYOUT_ABOVE_MAXIMUM": "El monto más los intereses supera el máximo permitido. Ingresá un monto menor.",
+    "FIXED_DEPOSIT_NOT_FOUND": "No encontramos ese plazo fijo.",
     "field": {
       "default": "Revisá este campo.",
       "email": "Ingresá un email válido.",
@@ -344,11 +355,119 @@
       "amount": "Ingresá un monto válido, mayor a 0 y con hasta 2 decimales.",
       "description": "La descripción no es válida (máximo 140 caracteres).",
       "sourceAccountNumber": "Elegí una cuenta de origen válida.",
-      "destinationAccountNumber": "Ingresá un número de cuenta de destino válido (10 dígitos)."
+      "destinationAccountNumber": "Ingresá un número de cuenta de destino válido (10 dígitos).",
+      "accountNumber": "Elegí una cuenta válida.",
+      "termDays": "Elegí un plazo válido."
     },
     "transfer": {
       "default": "La transferencia no se pudo completar.",
       "unknownReason": "La transferencia no se pudo completar ({{reason}})."
+    },
+    "fixedDeposit": {
+      "default": "El plazo fijo no se pudo constituir.",
+      "unknownReason": "El plazo fijo no se pudo constituir ({{reason}})."
+    }
+  },
+  "fixedDeposits": {
+    "title": "Plazos fijos",
+    "newTitle": "Constituir plazo fijo",
+    "accountLabel": "{{type}} · {{currency}} · {{number}}",
+    "accountLabelNoType": "{{currency}} · {{number}}",
+    "termRate": "{{days}} días · TNA {{rate}}",
+    "notYet": "—",
+    "notice": "Un plazo fijo no se puede cancelar antes de su vencimiento. Al vencer, el capital más los intereses vuelven a la misma cuenta.",
+    "status": {
+      "PENDING": "Procesando…",
+      "ACTIVE": "Vigente",
+      "MATURING": "Acreditando…",
+      "PAID": "Pagado",
+      "FAILED": "Rechazado",
+      "REQUIRES_ATTENTION": "En revisión"
+    },
+    "list": {
+      "loading": "Cargando plazos fijos",
+      "empty": "Todavía no tenés plazos fijos",
+      "columns": {
+        "account": "Cuenta",
+        "amount": "Monto",
+        "termRate": "Plazo y tasa",
+        "maturity": "Vencimiento",
+        "payout": "A cobrar",
+        "status": "Estado"
+      },
+      "viewFrom": "Ver plazo fijo de {{amount}} en la cuenta {{account}}, creado el {{date}}",
+      "pagination": "Paginación de plazos fijos"
+    },
+    "form": {
+      "loading": "Cargando cuentas y tasas",
+      "noAccounts": "Necesitás una cuenta para constituir un plazo fijo.",
+      "goToAccounts": "Ir a mis cuentas",
+      "steps": {
+        "data": "Datos"
+      },
+      "account": {
+        "label": "Cuenta",
+        "required": "Elegí la cuenta.",
+        "summary": "Saldo disponible:"
+      },
+      "amount": {
+        "label": "Monto",
+        "hint": "Mínimo {{min}} · Máximo {{max}}"
+      },
+      "exceedsBalance": "El monto es mayor al saldo disponible de la cuenta.",
+      "term": {
+        "label": "Plazo",
+        "required": "Elegí el plazo.",
+        "chooseAccount": "Elegí una cuenta para ver los plazos y las tasas."
+      },
+      "quote": {
+        "title": "Simulación",
+        "loading": "Calculando la simulación…",
+        "rate": "Tasa anual",
+        "interest": "Intereses",
+        "payout": "Total a cobrar",
+        "maturity": "Vencimiento estimado",
+        "retry": "No pudimos calcular la simulación.",
+        "hint": "Ingresá la cuenta, el monto y el plazo para ver la simulación."
+      }
+    },
+    "confirm": {
+      "heading": "Revisá los datos",
+      "button": "Confirmar {{amount}}",
+      "buttonShort": "Confirmar",
+      "account": "Cuenta",
+      "amount": "Monto",
+      "term": "Plazo",
+      "interest": "Intereses",
+      "payout": "Total a cobrar",
+      "maturity": "Vencimiento estimado",
+      "sent": "Plazo fijo solicitado",
+      "ambiguousSubmit": "No pudimos confirmar si el plazo fijo se creó. Revisá tu lista de plazos fijos antes de intentar de nuevo.",
+      "viewMine": "Ver mis plazos fijos",
+      "fixFields": "Corregí los campos marcados."
+    },
+    "detail": {
+      "title": "Plazo fijo",
+      "loading": "Buscando tu plazo fijo…",
+      "notFound": "No encontramos ese plazo fijo",
+      "viewAll": "Ver todos los plazos fijos",
+      "account": "Cuenta",
+      "amount": "Monto",
+      "term": "Plazo",
+      "interest": "Intereses",
+      "payout": "Total a cobrar",
+      "created": "Solicitado",
+      "constituted": "Constituido",
+      "matures": "Vence",
+      "paidAt": "Pagado",
+      "pollFailed": "No pudimos actualizar el estado.",
+      "stillProcessing": "Esto está tardando más de lo normal. Volvé a revisar en un momento.",
+      "activeMessage": "Tu plazo fijo está vigente. Al vencer, el capital más los intereses vuelven a tu cuenta.",
+      "paidMessage": "Tu plazo fijo se pagó: {{amount}} volvieron a tu cuenta.",
+      "failedNextStep": "Podés intentar de nuevo con otro monto u otra cuenta.",
+      "insufficientHint": "Revisá tu saldo o ingresá un monto menor.",
+      "tryAgain": "Intentar de nuevo",
+      "requiresAttention": "Estamos revisando este plazo fijo. Tu dinero está seguro. Te vamos a avisar si necesitamos algo de vos."
     }
   }
 }

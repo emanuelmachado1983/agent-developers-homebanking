@@ -1,0 +1,120 @@
+<div class="hb-page hb-fd-detail-page">
+  <a routerLink="/fixed-deposits" class="hb-back-link">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    {{ 'fixedDeposits.detail.viewAll' | transloco }}
+  </a>
+
+  <h1>{{ 'fixedDeposits.detail.title' | transloco }}</h1>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="hb-loading" role="status">
+        <mat-spinner diameter="40" />
+        <p>{{ 'fixedDeposits.detail.loading' | transloco }}</p>
+      </div>
+      <div class="hb-skeleton hb-skeleton--card" aria-hidden="true"></div>
+    }
+    @case ('notFound') {
+      <app-empty-state messageKey="fixedDeposits.detail.notFound" icon="search_off">
+        <a routerLink="/fixed-deposits" mat-flat-button color="primary">{{ 'fixedDeposits.detail.viewAll' | transloco }}</a>
+      </app-empty-state>
+    }
+    @case ('error') {
+      <p class="hb-form-error" role="alert">{{ errorMessage() ?? 'errors.default' | transloco }}</p>
+      <div class="hb-status-actions">
+        <button mat-flat-button color="primary" type="button" (click)="startPolling()">{{ 'common.actions.retry' | transloco }}</button>
+        <a routerLink="/fixed-deposits" mat-stroked-button color="primary">{{ 'fixedDeposits.detail.viewAll' | transloco }}</a>
+      </div>
+    }
+    @case ('loaded') {
+      @if (deposit(); as d) {
+        <mat-card class="hb-status-card" aria-live="polite">
+          <mat-card-content>
+            <div class="hb-status-header">
+              <app-fixed-deposit-status-chip [status]="d.status" />
+              @if (polling()) {
+                <mat-spinner diameter="24" [attr.aria-label]="'common.loading' | transloco" />
+              }
+            </div>
+
+            <dl class="hb-fd-detail">
+              <dt>{{ 'fixedDeposits.detail.account' | transloco }}</dt>
+              <dd>
+                @if (accountType(); as type) {
+                  {{ 'fixedDeposits.accountLabel' | transloco: { type: (typeKeys[type] | transloco), currency: d.currency, number: (d.accountNumber | accountNumber) } }}
+                } @else {
+                  {{ 'fixedDeposits.accountLabelNoType' | transloco: { currency: d.currency, number: (d.accountNumber | accountNumber) } }}
+                }
+              </dd>
+              <dt>{{ 'fixedDeposits.detail.amount' | transloco }}</dt>
+              <dd class="hb-amount">{{ d.amount | money: d.currency }}</dd>
+              <dt>{{ 'fixedDeposits.detail.term' | transloco }}</dt>
+              <dd>{{ 'fixedDeposits.termRate' | transloco: { days: d.termDays, rate: (d.annualRate | rate) } }}</dd>
+              <dt>{{ 'fixedDeposits.detail.interest' | transloco }}</dt>
+              <dd class="hb-amount">{{ d.interest | money: d.currency }}</dd>
+              <dt>{{ 'fixedDeposits.detail.payout' | transloco }}</dt>
+              <dd class="hb-amount">{{ d.payoutAmount | money: d.currency }}</dd>
+              <dt>{{ 'fixedDeposits.detail.created' | transloco }}</dt>
+              <dd>{{ d.createdAt | dateTime }}</dd>
+              @if (d.constitutedAt) {
+                <dt>{{ 'fixedDeposits.detail.constituted' | transloco }}</dt>
+                <dd>{{ d.constitutedAt | dateTime }}</dd>
+              }
+              @if (d.maturesAt) {
+                <dt>{{ 'fixedDeposits.detail.matures' | transloco }}</dt>
+                <dd>{{ d.maturesAt | dateTime }}</dd>
+              }
+              @if (d.paidAt) {
+                <dt>{{ 'fixedDeposits.detail.paidAt' | transloco }}</dt>
+                <dd>{{ d.paidAt | dateTime }}</dd>
+              }
+            </dl>
+
+            @if (pollError()) {
+              <p class="hb-form-error" role="alert">
+                {{ pollError() | transloco }} {{ 'fixedDeposits.detail.pollFailed' | transloco }}
+              </p>
+              <button mat-stroked-button type="button" (click)="startPolling()">{{ 'common.actions.retry' | transloco }}</button>
+            }
+            @if (timedOut()) {
+              <p class="hb-warning" role="status">{{ 'fixedDeposits.detail.stillProcessing' | transloco }}</p>
+            }
+
+            @switch (d.status) {
+              @case ('ACTIVE') {
+                <p>{{ 'fixedDeposits.detail.activeMessage' | transloco }}</p>
+              }
+              @case ('PAID') {
+                <p class="hb-success-message">{{ 'fixedDeposits.detail.paidMessage' | transloco: { amount: (d.payoutAmount | money: d.currency) } }}</p>
+              }
+              @case ('FAILED') {
+                <p class="hb-form-error" role="alert">{{ failure.key | transloco: failure.params }}</p>
+                @if (d.failureReason === 'INSUFFICIENT_FUNDS') {
+                  <p>{{ 'fixedDeposits.detail.insufficientHint' | transloco }}</p>
+                }
+                <p>{{ 'fixedDeposits.detail.failedNextStep' | transloco }}</p>
+              }
+              @case ('REQUIRES_ATTENTION') {
+                <p class="hb-notice">{{ 'fixedDeposits.detail.requiresAttention' | transloco }}</p>
+              }
+            }
+
+            <div class="hb-status-actions">
+              @if (canRefresh()) {
+                <button mat-stroked-button color="primary" type="button" (click)="startPolling()">
+                  <mat-icon aria-hidden="true">refresh</mat-icon>
+                  {{ 'common.actions.refresh' | transloco }}
+                </button>
+              }
+              @if (d.status === 'FAILED') {
+                <a routerLink="/fixed-deposits/new" [queryParams]="{ account: d.accountNumber }" mat-flat-button color="primary">
+                  {{ 'fixedDeposits.detail.tryAgain' | transloco }}
+                </a>
+              }
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+    }
+  }
+</div>

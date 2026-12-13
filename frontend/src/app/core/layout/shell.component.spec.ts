@@ -22,6 +22,9 @@ describe('activeNavPath', () => {
     expect(activeNavPath('/transfers?page=2')).toBe('/transfers');
     expect(activeNavPath('/transfers/1e9668d7-379d-46e5-89f9-fc09121e918b')).toBe('/transfers');
     expect(activeNavPath('/transfers/new')).toBe('/transfers/new');
+    expect(activeNavPath('/fixed-deposits')).toBe('/fixed-deposits');
+    expect(activeNavPath('/fixed-deposits/new?account=0000000001')).toBe('/fixed-deposits');
+    expect(activeNavPath('/fixed-deposits/1e9668d7-379d-46e5-89f9-fc09121e918b')).toBe('/fixed-deposits');
     expect(activeNavPath('/login')).toBeNull();
   });
 });
@@ -67,6 +70,22 @@ describe('ShellComponent navigation', () => {
 
     expect(el().querySelector('mat-sidenav nav[aria-label="Navegación principal"]')).not.toBeNull();
     expect(el().querySelector('.hb-bottom-nav')).toBeNull();
+  });
+
+  // AC-011-01
+  it('has the fixed deposits item last, with its label, in the side navigation and in the bottom bar', () => {
+    expect(NAV_ITEMS.length).toBe(5);
+    expect(NAV_ITEMS[NAV_ITEMS.length - 1]).toEqual({ path: '/fixed-deposits', labelKey: 'layout.nav.fixedDeposits', icon: 'savings' });
+
+    setMobile(false);
+    const side = Array.from(el().querySelectorAll<HTMLAnchorElement>('mat-sidenav a'));
+    expect(side[side.length - 1].getAttribute('href')).toBe('/fixed-deposits');
+    expect(side[side.length - 1].textContent).toContain('Plazos fijos');
+
+    setMobile(true);
+    const bottom = Array.from(el().querySelectorAll<HTMLAnchorElement>('nav.hb-bottom-nav a'));
+    expect(bottom[bottom.length - 1].getAttribute('href')).toBe('/fixed-deposits');
+    expect(bottom[bottom.length - 1].querySelector('.hb-bottom-nav__label')?.textContent?.trim()).toBe('Plazos fijos');
   });
 
   it('mobile: replaces the side navigation with a bottom bar with visible labels', () => {

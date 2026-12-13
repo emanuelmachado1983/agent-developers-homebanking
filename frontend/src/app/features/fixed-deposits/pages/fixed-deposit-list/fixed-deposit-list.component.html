@@ -1,0 +1,125 @@
+<div class="hb-page">
+  <div class="hb-page-header">
+    <h1>{{ 'fixedDeposits.title' | transloco }}</h1>
+    <a routerLink="/fixed-deposits/new" mat-flat-button color="primary">
+      <mat-icon>add</mat-icon>
+      {{ 'fixedDeposits.newTitle' | transloco }}
+    </a>
+  </div>
+
+  @switch (state()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'fixedDeposits.list.loading' | transloco" />
+      <div class="hb-skeleton-list" aria-hidden="true">
+        @for (row of [1, 2, 3]; track row) {
+          <div class="hb-skeleton hb-skeleton--row"></div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [messageKey]="errorMessage() ?? 'errors.default'" (retry)="load()" />
+    }
+    @case ('empty') {
+      <app-empty-state messageKey="fixedDeposits.list.empty" icon="savings">
+        <a routerLink="/fixed-deposits/new" mat-flat-button color="primary">{{ 'fixedDeposits.newTitle' | transloco }}</a>
+      </app-empty-state>
+    }
+    @case ('loaded') {
+      <div class="hb-fd-wrapper">
+        <table mat-table [dataSource]="deposits()" class="hb-fd-table">
+          <ng-container matColumnDef="account">
+            <th mat-header-cell *matHeaderCellDef>{{ 'fixedDeposits.list.columns.account' | transloco }}</th>
+            <td mat-cell *matCellDef="let d">
+              <ng-container *ngTemplateOutlet="accountLabel; context: { $implicit: d }" />
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="amount">
+            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">{{ 'fixedDeposits.list.columns.amount' | transloco }}</th>
+            <td mat-cell *matCellDef="let d" class="hb-amount-col hb-amount">{{ d.amount | money: d.currency }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="termRate">
+            <th mat-header-cell *matHeaderCellDef>{{ 'fixedDeposits.list.columns.termRate' | transloco }}</th>
+            <td mat-cell *matCellDef="let d">{{ 'fixedDeposits.termRate' | transloco: { days: d.termDays, rate: (d.annualRate | rate) } }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="maturesAt">
+            <th mat-header-cell *matHeaderCellDef>{{ 'fixedDeposits.list.columns.maturity' | transloco }}</th>
+            <td mat-cell *matCellDef="let d">{{ d.maturesAt ? (d.maturesAt | dateTime) : ('fixedDeposits.notYet' | transloco) }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="payoutAmount">
+            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">{{ 'fixedDeposits.list.columns.payout' | transloco }}</th>
+            <td mat-cell *matCellDef="let d" class="hb-amount-col hb-amount">{{ d.payoutAmount | money: d.currency }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>{{ 'fixedDeposits.list.columns.status' | transloco }}</th>
+            <td mat-cell *matCellDef="let d"><app-fixed-deposit-status-chip [status]="d.status" /></td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr
+            mat-row
+            *matRowDef="let row; columns: displayedColumns;"
+            class="hb-fd-row"
+            tabindex="0"
+            role="link"
+            [attr.aria-label]="'fixedDeposits.list.viewFrom' | transloco: { amount: (row.amount | money: row.currency), account: (row.accountNumber | accountNumber), date: (row.createdAt | dateTime: 'date') }"
+            (click)="view(row.id)"
+            (keyup.enter)="view(row.id)"
+          ></tr>
+        </table>
+
+        <div class="hb-fd-cards">
+          @for (d of deposits(); track d.id) {
+            <mat-card
+              class="hb-fd-card"
+              tabindex="0"
+              role="link"
+              [attr.aria-label]="'fixedDeposits.list.viewFrom' | transloco: { amount: (d.amount | money: d.currency), account: (d.accountNumber | accountNumber), date: (d.createdAt | dateTime: 'date') }"
+              (click)="view(d.id)"
+              (keyup.enter)="view(d.id)"
+            >
+              <mat-card-content>
+                <div class="hb-fd-card__row">
+                  <span class="hb-fd-card__account">
+                    <ng-container *ngTemplateOutlet="accountLabel; context: { $implicit: d }" />
+                  </span>
+                  <app-fixed-deposit-status-chip [status]="d.status" />
+                </div>
+                <div class="hb-fd-card__amount hb-amount">{{ d.amount | money: d.currency }}</div>
+                <dl class="hb-fd-card__details">
+                  <dt>{{ 'fixedDeposits.list.columns.termRate' | transloco }}</dt>
+                  <dd>{{ 'fixedDeposits.termRate' | transloco: { days: d.termDays, rate: (d.annualRate | rate) } }}</dd>
+                  <dt>{{ 'fixedDeposits.list.columns.maturity' | transloco }}</dt>
+                  <dd>{{ d.maturesAt ? (d.maturesAt | dateTime) : ('fixedDeposits.notYet' | transloco) }}</dd>
+                  <dt>{{ 'fixedDeposits.list.columns.payout' | transloco }}</dt>
+                  <dd class="hb-amount">{{ d.payoutAmount | money: d.currency }}</dd>
+                </dl>
+              </mat-card-content>
+            </mat-card>
+          }
+        </div>
+      </div>
+
+      <mat-paginator
+        [length]="totalElements()"
+        [pageSize]="pageSize()"
+        [pageIndex]="pageIndex()"
+        [pageSizeOptions]="pageSizeOptions"
+        (page)="onPageChange($event)"
+        [attr.aria-label]="'fixedDeposits.list.pagination' | transloco"
+      />
+    }
+  }
+</div>
+
+<ng-template #accountLabel let-d>
+  @if (accountTypes().get(d.accountNumber); as type) {
+    <span class="hb-nowrap">{{ 'fixedDeposits.accountLabel' | transloco: { type: (typeKeys[type] | transloco), currency: d.currency, number: (d.accountNumber | accountNumber) } }}</span>
+  } @else {
+    <span class="hb-nowrap">{{ 'fixedDeposits.accountLabelNoType' | transloco: { currency: d.currency, number: (d.accountNumber | accountNumber) } }}</span>
+  }
+</ng-template>

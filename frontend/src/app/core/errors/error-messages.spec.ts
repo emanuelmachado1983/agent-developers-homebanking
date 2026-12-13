@@ -8,6 +8,7 @@ import {
   keyForErrorCode,
   keyForFieldError,
   keyForProblemDetail,
+  keyForFixedDepositFailureReason,
   keyForTransferFailureReason
 } from './error-messages';
 
@@ -29,7 +30,7 @@ describe('error-messages', () => {
     for (const code of KNOWN_ERROR_CODES) {
       expect(keyForErrorCode(code)).toBe(`errors.${code}`);
     }
-    expect(KNOWN_ERROR_CODES.length).toBe(20);
+    expect(KNOWN_ERROR_CODES.length).toBe(24);
   });
 
   // AC-009-05
@@ -50,6 +51,22 @@ describe('error-messages', () => {
     expect(keyForTransferFailureReason(null)).toEqual({ key: 'errors.transfer.default' });
     expect(keyForTransferFailureReason('SOME_OTHER_REASON'))
       .toEqual({ key: 'errors.transfer.unknownReason', params: { reason: 'SOME_OTHER_REASON' } });
+  });
+
+  // AC-011-09
+  it('maps the failure reason of a fixed deposit and has fallbacks that say fixed deposit', () => {
+    expect(keyForFixedDepositFailureReason('INSUFFICIENT_FUNDS')).toEqual({ key: 'errors.INSUFFICIENT_FUNDS' });
+    expect(keyForFixedDepositFailureReason(null)).toEqual({ key: 'errors.fixedDeposit.default' });
+    expect(keyForFixedDepositFailureReason('X')).toEqual({ key: 'errors.fixedDeposit.unknownReason', params: { reason: 'X' } });
+  });
+
+  // AC-011-09
+  it('knows the fixed deposit error codes and the field names of the form', () => {
+    for (const code of ['TERM_NOT_OFFERED', 'AMOUNT_BELOW_MINIMUM', 'PAYOUT_ABOVE_MAXIMUM', 'FIXED_DEPOSIT_NOT_FOUND']) {
+      expect(keyForErrorCode(code)).toBe('errors.' + code);
+    }
+    expect(keyForFieldError('termDays')).toBe('errors.field.termDays');
+    expect(keyForFieldError('accountNumber')).toBe('errors.field.accountNumber');
   });
 
   // AC-009-05

@@ -24,7 +24,7 @@ import { AccountsService } from '../../services/accounts.service';
 type ViewState = 'loading' | 'loaded' | 'error';
 type EntriesState = 'loading' | 'loaded' | 'empty' | 'error';
 
-const CREDIT_ENTRY_TYPES = new Set(['DEPOSIT', 'TRANSFER_IN', 'TRANSFER_REVERSAL']);
+const CREDIT_ENTRY_TYPES = new Set(['DEPOSIT', 'TRANSFER_IN', 'TRANSFER_REVERSAL', 'FIXED_DEPOSIT_PAYOUT']);
 
 @Component({
   selector: 'app-account-detail',

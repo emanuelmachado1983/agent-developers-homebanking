@@ -8,6 +8,12 @@ describe('entryTypeKey', () => {
     }
   });
 
+  // AC-011-07
+  it('has the labels of the two fixed deposit entry types', () => {
+    expect(entryTypeKey('FIXED_DEPOSIT_DEBIT')).toBe('accounts.entryType.FIXED_DEPOSIT_DEBIT');
+    expect(entryTypeKey('FIXED_DEPOSIT_PAYOUT')).toBe('accounts.entryType.FIXED_DEPOSIT_PAYOUT');
+  });
+
   it('never leaks an unknown raw value', () => {
     expect(entryTypeKey('SOMETHING_NEW')).toBe(UNKNOWN_ENTRY_TYPE_KEY);
   });

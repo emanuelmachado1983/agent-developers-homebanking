@@ -28,7 +28,8 @@
       "accounts": "Accounts",
       "movements": "Movements",
       "transfers": "Transfers",
-      "newTransfer": "New transfer"
+      "newTransfer": "New transfer",
+      "fixedDeposits": "Fixed deposits"
     },
     "logout": "Log out"
   },
@@ -81,6 +82,8 @@
       "TRANSFER_IN": "Transfer received",
       "TRANSFER_OUT": "Transfer sent",
       "TRANSFER_REVERSAL": "Transfer refund",
+      "FIXED_DEPOSIT_DEBIT": "Fixed deposit",
+      "FIXED_DEPOSIT_PAYOUT": "Fixed deposit payout",
       "default": "Movement"
     },
     "currency": {
@@ -129,7 +132,8 @@
       },
       "pagination": "Movements pagination",
       "depositDone": "Deposit completed",
-      "withdrawalDone": "Withdrawal completed"
+      "withdrawalDone": "Withdrawal completed",
+      "newFixedDeposit": "New fixed deposit"
     }
   },
   "transfers": {
@@ -262,7 +266,9 @@
       "error": "We couldn't load the movements."
     },
     "viewTransfer": "View transfer",
-    "viewTransferFrom": "View transfer from {{date}}"
+    "viewTransferFrom": "View transfer from {{date}}",
+    "viewFixedDeposit": "View fixed deposit",
+    "viewFixedDepositFrom": "View fixed deposit from {{date}}"
   },
   "shared": {
     "accountNumber": {
@@ -289,7 +295,8 @@
       "firstPage": "First page",
       "lastPage": "Last page",
       "range": "{{start}} – {{end}} of {{length}}",
-      "rangeEmpty": "0 of {{length}}"
+      "rangeEmpty": "0 of {{length}}",
+      "itemsPerPageFixedDeposits": "Fixed deposits per page:"
     },
     "stepper": {
       "optional": "Optional",
@@ -335,6 +342,10 @@
     "NOT_ACCEPTABLE": "We couldn't give you the response in the expected format. Try again.",
     "UNSUPPORTED_MEDIA_TYPE": "We couldn't process the data you sent. Try again.",
     "INTERNAL_ERROR": "Something went wrong on our side. Try again in a little while.",
+    "TERM_NOT_OFFERED": "That term isn't offered. Choose another one.",
+    "AMOUNT_BELOW_MINIMUM": "The amount is below the minimum for this currency.",
+    "PAYOUT_ABOVE_MAXIMUM": "The amount plus interest is above the maximum allowed. Enter a lower amount.",
+    "FIXED_DEPOSIT_NOT_FOUND": "We couldn't find that fixed deposit.",
     "field": {
       "default": "Check this field.",
       "email": "Enter a valid email.",
@@ -344,11 +355,119 @@
       "amount": "Enter a valid amount, greater than 0 and with up to 2 decimals.",
       "description": "The description is not valid (maximum 140 characters).",
       "sourceAccountNumber": "Choose a valid source account.",
-      "destinationAccountNumber": "Enter a valid destination account number (10 digits)."
+      "destinationAccountNumber": "Enter a valid destination account number (10 digits).",
+      "accountNumber": "Choose a valid account.",
+      "termDays": "Choose a valid term."
     },
     "transfer": {
       "default": "The transfer couldn't be completed.",
       "unknownReason": "The transfer couldn't be completed ({{reason}})."
+    },
+    "fixedDeposit": {
+      "default": "The fixed deposit couldn't be set up.",
+      "unknownReason": "The fixed deposit couldn't be set up ({{reason}})."
+    }
+  },
+  "fixedDeposits": {
+    "title": "Fixed deposits",
+    "newTitle": "New fixed deposit",
+    "accountLabel": "{{type}} · {{currency}} · {{number}}",
+    "accountLabelNoType": "{{currency}} · {{number}}",
+    "termRate": "{{days}} days · {{rate}} annual rate",
+    "notYet": "—",
+    "notice": "A fixed deposit can't be cancelled before it matures. At maturity, the capital plus interest go back to the same account.",
+    "status": {
+      "PENDING": "Processing…",
+      "ACTIVE": "Active",
+      "MATURING": "Paying out…",
+      "PAID": "Paid",
+      "FAILED": "Rejected",
+      "REQUIRES_ATTENTION": "Under review"
+    },
+    "list": {
+      "loading": "Loading fixed deposits",
+      "empty": "You don't have any fixed deposits yet.",
+      "columns": {
+        "account": "Account",
+        "amount": "Amount",
+        "termRate": "Term and rate",
+        "maturity": "Maturity",
+        "payout": "Payout",
+        "status": "Status"
+      },
+      "viewFrom": "View fixed deposit of {{amount}} in account {{account}}, created on {{date}}",
+      "pagination": "Fixed deposits pagination"
+    },
+    "form": {
+      "loading": "Loading accounts and rates",
+      "noAccounts": "You need an account to set up a fixed deposit.",
+      "goToAccounts": "Go to my accounts",
+      "steps": {
+        "data": "Details"
+      },
+      "account": {
+        "label": "Account",
+        "required": "Choose the account.",
+        "summary": "Available balance:"
+      },
+      "amount": {
+        "label": "Amount",
+        "hint": "Minimum {{min}} · Maximum {{max}}"
+      },
+      "exceedsBalance": "The amount is more than the available balance of the account.",
+      "term": {
+        "label": "Term",
+        "required": "Choose the term.",
+        "chooseAccount": "Choose an account to see the terms and rates."
+      },
+      "quote": {
+        "title": "Simulation",
+        "loading": "Calculating the simulation…",
+        "rate": "Annual rate",
+        "interest": "Interest",
+        "payout": "Amount at maturity",
+        "maturity": "Estimated maturity",
+        "retry": "We couldn't calculate the simulation.",
+        "hint": "Enter the account, amount and term to see the simulation."
+      }
+    },
+    "confirm": {
+      "heading": "Review the details",
+      "button": "Confirm {{amount}}",
+      "buttonShort": "Confirm",
+      "account": "Account",
+      "amount": "Amount",
+      "term": "Term",
+      "interest": "Interest",
+      "payout": "Amount at maturity",
+      "maturity": "Estimated maturity",
+      "sent": "Fixed deposit requested",
+      "ambiguousSubmit": "We couldn't confirm whether the fixed deposit was created. Check your fixed deposits list before trying again.",
+      "viewMine": "View my fixed deposits",
+      "fixFields": "Fix the marked fields."
+    },
+    "detail": {
+      "title": "Fixed deposit",
+      "loading": "Looking for your fixed deposit…",
+      "notFound": "We couldn't find that fixed deposit.",
+      "viewAll": "View all fixed deposits",
+      "account": "Account",
+      "amount": "Amount",
+      "term": "Term",
+      "interest": "Interest",
+      "payout": "Amount at maturity",
+      "created": "Requested",
+      "constituted": "Constituted",
+      "matures": "Matures",
+      "paidAt": "Paid",
+      "pollFailed": "We couldn't update the status.",
+      "stillProcessing": "This is taking longer than usual. Check again in a moment.",
+      "activeMessage": "Your fixed deposit is active. At maturity, the capital plus interest will go back to your account.",
+      "paidMessage": "Your fixed deposit was paid: {{amount}} went back to your account.",
+      "failedNextStep": "You can try again with another amount or account.",
+      "insufficientHint": "Check your balance or lower the amount.",
+      "tryAgain": "Try again",
+      "requiresAttention": "We are reviewing this deposit. Your money is safe. We will contact you if we need anything from you."
     }
   }
 }
