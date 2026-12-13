@@ -1,5 +1,6 @@
 package com.homebanking.accounts.config;
 
+import com.homebanking.accounts.adapter.in.messaging.ReplyTopicsProperties;
 import com.homebanking.contracts.Topics;
 import com.homebanking.messaging.kafka.TopicDefaults;
 import org.apache.kafka.clients.admin.NewTopic;
@@ -20,5 +21,10 @@ public class KafkaTopicsConfig {
     @Bean
     NewTopic transfersRepliesTopic() {
         return TopicDefaults.producedTopic(Topics.TRANSFERS_REPLIES);
+    }
+
+    @Bean
+    NewTopic fixedDepositsRepliesTopic() {
+        return TopicDefaults.producedTopic(ReplyTopicsProperties.FIXED_DEPOSITS_REPLIES);
     }
 }

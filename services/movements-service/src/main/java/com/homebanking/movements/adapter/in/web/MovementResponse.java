@@ -12,7 +12,7 @@ import java.util.UUID;
 /** One line of the statement. Amounts are strings with exactly 2 decimals. */
 record MovementResponse(UUID entryId, String accountNumber, String accountType, String currency, String entryType,
                         String direction, String amount, String balanceAfter, String description,
-                        Instant recordedAt, TransferRef transfer) {
+                        Instant recordedAt, TransferRef transfer, UUID fixedDepositId) {
 
     record TransferRef(UUID transferId, String counterpartyAccountNumber, String status) {
 
@@ -26,7 +26,8 @@ record MovementResponse(UUID entryId, String accountNumber, String accountType, 
         Movement m = detail.movement();
         return new MovementResponse(m.entryId(), m.accountNumber(), detail.accountType(),
                 m.amount().currency().name(), m.entryType().name(), m.direction().name(), plain(m.amount().amount()),
-                plain(m.balanceAfter().amount()), m.description(), m.recordedAt(), TransferRef.from(detail.transfer()));
+                plain(m.balanceAfter().amount()), m.description(), m.recordedAt(), TransferRef.from(detail.transfer()),
+                m.fixedDepositId());
     }
 
     static String plain(BigDecimal amount) {

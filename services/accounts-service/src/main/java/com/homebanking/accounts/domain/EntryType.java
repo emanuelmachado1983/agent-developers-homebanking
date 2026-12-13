@@ -3,15 +3,18 @@ package com.homebanking.accounts.domain;
 import java.util.Optional;
 
 /**
- * Ledger entry types. Credits: {@code DEPOSIT}, {@code TRANSFER_IN}, {@code TRANSFER_REVERSAL}.
- * Debits: {@code WITHDRAWAL}, {@code TRANSFER_OUT}.
+ * Ledger entry types. Credits: {@code DEPOSIT}, {@code TRANSFER_IN}, {@code TRANSFER_REVERSAL},
+ * {@code FIXED_DEPOSIT_PAYOUT}. Debits: {@code WITHDRAWAL}, {@code TRANSFER_OUT}, {@code FIXED_DEPOSIT_DEBIT}
+ * (the fixed deposit types were added in SPEC-010).
  */
 public enum EntryType {
     DEPOSIT(true),
     WITHDRAWAL(false),
     TRANSFER_OUT(false),
     TRANSFER_IN(true),
-    TRANSFER_REVERSAL(true);
+    TRANSFER_REVERSAL(true),
+    FIXED_DEPOSIT_DEBIT(false),
+    FIXED_DEPOSIT_PAYOUT(true);
 
     private final boolean credit;
 
