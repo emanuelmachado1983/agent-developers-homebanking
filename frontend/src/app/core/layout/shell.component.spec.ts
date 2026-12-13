@@ -14,6 +14,8 @@ describe('activeNavPath', () => {
   it('marks each section, including detail and status screens', () => {
     expect(activeNavPath('/accounts')).toBe('/accounts');
     expect(activeNavPath('/accounts/0000001234')).toBe('/accounts');
+    expect(activeNavPath('/movements')).toBe('/movements');
+    expect(activeNavPath('/movements?account=0000000001')).toBe('/movements');
     expect(activeNavPath('/transfers')).toBe('/transfers');
     expect(activeNavPath('/transfers?page=2')).toBe('/transfers');
     expect(activeNavPath('/transfers/1e9668d7-379d-46e5-89f9-fc09121e918b')).toBe('/transfers');

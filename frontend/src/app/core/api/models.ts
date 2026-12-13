@@ -129,3 +129,44 @@ export interface TransferResponse {
   createdAt: string;
   updatedAt: string;
 }
+
+// ---------- Movements (SPEC-006) ----------
+
+export type MovementDirection = 'CREDIT' | 'DEBIT';
+export type MovementTransferStatus = 'IN_PROGRESS' | 'COMPLETED' | 'FAILED';
+
+export interface MovementTransferInfo {
+  transferId: string;
+  /** `null` while the other side of the transfer is not known yet. */
+  counterpartyAccountNumber: string | null;
+  status: MovementTransferStatus;
+}
+
+export interface MovementResponse {
+  entryId: string;
+  accountNumber: string;
+  /** `null` while the read model has not received the account yet. */
+  accountType: AccountType | null;
+  currency: Currency;
+  entryType: LedgerEntryType;
+  direction: MovementDirection;
+  amount: string;
+  balanceAfter: string;
+  description: string | null;
+  recordedAt: string;
+  /** `null` for DEPOSIT / WITHDRAWAL. */
+  transfer: MovementTransferInfo | null;
+}
+
+export interface MovementCurrencyTotals {
+  currency: Currency;
+  credits: string;
+  debits: string;
+  /** credits − debits, as returned by the API; may start with "-". */
+  net: string;
+  count: number;
+}
+
+export interface MovementSummaryResponse {
+  totals: MovementCurrencyTotals[];
+}

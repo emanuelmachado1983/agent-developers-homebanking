@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
-import { TransferStatus } from '../../../core/api/models';
+import { MovementTransferStatus, TransferStatus } from '../../../core/api/models';
 
 interface StatusPresentation {
   label: string;
@@ -9,7 +9,11 @@ interface StatusPresentation {
   icon: string;
 }
 
-const PRESENTATIONS: Record<TransferStatus, StatusPresentation> = {
+/** Transfer statuses plus the `IN_PROGRESS` value of the movements read model. */
+export type ChipStatus = TransferStatus | MovementTransferStatus;
+
+const PRESENTATIONS: Record<ChipStatus, StatusPresentation> = {
+  IN_PROGRESS: { label: 'Procesando…', cssClass: 'status-chip--pending', icon: 'hourglass_top' },
   PENDING: { label: 'Procesando…', cssClass: 'status-chip--pending', icon: 'hourglass_top' },
   DEBITED: { label: 'Procesando…', cssClass: 'status-chip--pending', icon: 'hourglass_top' },
   COMPENSATING: { label: 'Procesando…', cssClass: 'status-chip--pending', icon: 'hourglass_top' },
@@ -63,7 +67,7 @@ const PRESENTATIONS: Record<TransferStatus, StatusPresentation> = {
   `
 })
 export class TransferStatusChipComponent {
-  readonly status = input.required<TransferStatus>();
+  readonly status = input.required<ChipStatus>();
 
   readonly presentation = computed(() => PRESENTATIONS[this.status()]);
 }

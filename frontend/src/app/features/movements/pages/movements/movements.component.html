@@ -1,0 +1,257 @@
+<div class="hb-page">
+  <div class="hb-page-header">
+    <h1>Movimientos</h1>
+    <button mat-stroked-button type="button" class="hb-refresh" [disabled]="loading()" (click)="load()">
+      <mat-icon aria-hidden="true">refresh</mat-icon>
+      Actualizar
+    </button>
+  </div>
+
+  @if (notice(); as message) {
+    <p class="hb-notice" role="alert">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      {{ message }}
+    </p>
+  }
+
+  <section class="hb-filters" aria-label="Filtros de movimientos">
+    <mat-form-field appearance="outline" class="hb-filter hb-filter--account">
+      <mat-label>Cuenta</mat-label>
+      <mat-select [value]="filters().account ?? allAccounts" (selectionChange)="setAccount($event.value)">
+        <mat-option [value]="allAccounts">Todas las cuentas</mat-option>
+        @for (account of accounts(); track account.accountNumber) {
+          <mat-option [value]="account.accountNumber">
+            {{ accountOptionLabel(account) }} · {{ account.accountNumber | accountNumber }}
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="hb-filter hb-filter--period">
+      <mat-label>Período</mat-label>
+      <mat-date-range-input [rangePicker]="picker" [formGroup]="range" [max]="maxDate">
+        <input matStartDate formControlName="start" placeholder="Desde" aria-label="Fecha desde" [errorStateMatcher]="periodErrorMatcher" (dateChange)="onRangeInputChange()" />
+        <input matEndDate formControlName="end" placeholder="Hasta" aria-label="Fecha hasta" [errorStateMatcher]="periodErrorMatcher" (dateChange)="onRangeInputChange()" />
+      </mat-date-range-input>
+      <mat-datepicker-toggle matIconSuffix [for]="picker" aria-label="Abrir calendario" />
+      <mat-date-range-picker #picker (opened)="onPickerOpened()" (closed)="onPickerClosed()" />
+      @if (rangeError(); as message) {
+        <mat-error>{{ message }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="hb-filter hb-filter--type">
+      <mat-label>Tipo de movimiento</mat-label>
+      <mat-select multiple [value]="filters().types" (selectionChange)="setTypes($event.value)">
+        @for (type of typeOptions; track type) {
+          <mat-option [value]="type">{{ entryLabels[type] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </section>
+
+  <div class="hb-presets" role="group" aria-label="Períodos rápidos">
+    @for (preset of presets; track preset.id) {
+      <button
+        mat-stroked-button
+        type="button"
+        class="hb-preset"
+        [class.hb-preset--active]="currentPreset() === preset.id"
+        [attr.aria-pressed]="currentPreset() === preset.id"
+        (click)="applyPreset(preset.id)"
+      >
+        {{ preset.label }}
+      </button>
+    }
+    @if (hasFilters()) {
+      <button mat-button type="button" class="hb-preset" (click)="clearFilters()">
+        <mat-icon aria-hidden="true">filter_alt_off</mat-icon>
+        Limpiar filtros
+      </button>
+    }
+  </div>
+
+  <p class="hb-visually-hidden" aria-live="polite" aria-atomic="true">{{ liveMessage() }}</p>
+
+  <!-- Summary: one card per currency; fails independently of the list. -->
+  <section class="hb-summary" aria-label="Resumen del período">
+    @switch (summaryState()) {
+      @case ('loading') {
+        <div class="hb-summary__cards" aria-hidden="true">
+          <div class="hb-skeleton hb-skeleton--card"></div>
+        </div>
+      }
+      @case ('error') {
+        <app-error-state [message]="summaryError() ?? ''" (retry)="loadSummary()" />
+      }
+      @case ('loaded') {
+        <div class="hb-summary__cards">
+          @for (total of totals(); track total.currency) {
+            <mat-card class="hb-summary-card" appearance="outlined">
+              <mat-card-content>
+                <h2 class="hb-summary-card__title">{{ total.currency === 'ARS' ? 'Pesos (ARS)' : 'Dólares (USD)' }}</h2>
+                <dl class="hb-summary-card__figures">
+                  <div>
+                    <dt>Ingresos</dt>
+                    <dd class="hb-amount">{{ total.credits | money: total.currency }}</dd>
+                  </div>
+                  <div>
+                    <dt>Egresos</dt>
+                    <dd class="hb-amount">{{ total.debits | money: total.currency }}</dd>
+                  </div>
+                  <div>
+                    <dt>Neto</dt>
+                    <dd
+                      class="hb-amount hb-summary-card__net"
+                      [class.hb-amount--credit]="netSignKind(total.net) === 'positive'"
+                      [class.hb-amount--debit]="netSignKind(total.net) === 'negative'"
+                    >
+                      @switch (netSignKind(total.net)) {
+                        @case ('positive') { + }
+                        @case ('negative') { − }
+                      }
+                      {{ netAmount(total.net) | money: total.currency }}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Movimientos</dt>
+                    <dd>{{ total.count }}</dd>
+                  </div>
+                </dl>
+              </mat-card-content>
+            </mat-card>
+          }
+        </div>
+      }
+    }
+  </section>
+
+  <!-- List -->
+  @switch (listState()) {
+    @case ('loading') {
+      <div class="hb-skeleton-list" aria-hidden="true">
+        @for (row of [1, 2, 3, 4, 5]; track row) {
+          <div class="hb-skeleton hb-skeleton--row"></div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [message]="listError() ?? ''" (retry)="loadList()" />
+    }
+    @case ('empty') {
+      @if (hasFilters()) {
+        <app-empty-state message="No hay movimientos con estos filtros." icon="receipt_long">
+          <button mat-flat-button color="primary" type="button" (click)="clearFilters()">Limpiar filtros</button>
+        </app-empty-state>
+      } @else {
+        <app-empty-state message="Todavía no tenés movimientos." icon="receipt_long">
+          <a routerLink="/accounts" mat-flat-button color="primary">Ir a mis cuentas</a>
+        </app-empty-state>
+      }
+    }
+    @case ('loaded') {
+      <div class="hb-movements-wrapper">
+        <table mat-table [dataSource]="movements()" class="hb-movements-table">
+          <ng-container matColumnDef="recordedAt">
+            <th mat-header-cell *matHeaderCellDef>Fecha</th>
+            <td mat-cell *matCellDef="let m" class="hb-nowrap">{{ m.recordedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="account">
+            <th mat-header-cell *matHeaderCellDef>Cuenta</th>
+            <td mat-cell *matCellDef="let m">
+              <ng-container *ngTemplateOutlet="accountInfo; context: { $implicit: m }" />
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="detail">
+            <th mat-header-cell *matHeaderCellDef>Movimiento</th>
+            <td mat-cell *matCellDef="let m">
+              <ng-container *ngTemplateOutlet="movementInfo; context: { $implicit: m }" />
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="amount">
+            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">Monto</th>
+            <td mat-cell *matCellDef="let m" class="hb-amount-col">
+              <ng-container *ngTemplateOutlet="signedAmount; context: { $implicit: m }" />
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="balanceAfter">
+            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">Saldo</th>
+            <td mat-cell *matCellDef="let m" class="hb-amount-col hb-secondary hb-amount">{{ m.balanceAfter | money: m.currency }}</td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+
+        <div class="hb-movements-cards">
+          @for (m of movements(); track m.entryId) {
+            <mat-card class="hb-movement-card" appearance="outlined">
+              <mat-card-content>
+                <div class="hb-movement-card__row">
+                  <span class="hb-nowrap hb-secondary">{{ m.recordedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+                  <ng-container *ngTemplateOutlet="signedAmount; context: { $implicit: m }" />
+                </div>
+                <ng-container *ngTemplateOutlet="movementInfo; context: { $implicit: m }" />
+                <div class="hb-movement-card__account">
+                  <ng-container *ngTemplateOutlet="accountInfo; context: { $implicit: m }" />
+                </div>
+                <div class="hb-movement-card__row hb-secondary">
+                  <span>Saldo</span>
+                  <span class="hb-amount">{{ m.balanceAfter | money: m.currency }}</span>
+                </div>
+              </mat-card-content>
+            </mat-card>
+          }
+        </div>
+      </div>
+
+      <mat-paginator
+        [length]="totalElements()"
+        [pageSize]="pageSize()"
+        [pageIndex]="pageIndex()"
+        [pageSizeOptions]="pageSizeOptions"
+        (page)="onPageChange($event)"
+        aria-label="Paginado de movimientos"
+      />
+    }
+  }
+</div>
+
+<ng-template #accountInfo let-m>
+  @if (m.accountType) {
+    <span class="hb-account-line">{{ accountLabel(m) }}</span>
+  }
+  <span class="hb-account-number hb-nowrap" [class.hb-secondary]="m.accountType">{{ m.accountNumber | accountNumber }}</span>
+</ng-template>
+
+<ng-template #signedAmount let-m>
+  <span class="hb-amount hb-signed-amount" [class.hb-amount--credit]="isCredit(m)" [class.hb-amount--debit]="!isCredit(m)">
+    {{ isCredit(m) ? '+' : '−' }} {{ m.amount | money: m.currency }}
+  </span>
+</ng-template>
+
+<ng-template #movementInfo let-m>
+  <div class="hb-movement-info">
+    <span class="hb-movement-info__label">{{ entryLabel(m.entryType) }}</span>
+    @if (m.description) {
+      <span class="hb-secondary hb-movement-info__description">{{ m.description }}</span>
+    }
+    @if (m.transfer; as transfer) {
+      <span class="hb-movement-info__counterparty">{{ counterparty(m) }}</span>
+      <span class="hb-movement-info__transfer">
+        <app-transfer-status-chip [status]="transfer.status" />
+        <a
+          class="hb-transfer-link"
+          [routerLink]="['/transfers', transfer.transferId]"
+          [attr.aria-label]="'Ver transferencia del ' + (m.recordedAt | date: 'dd/MM/yyyy HH:mm')"
+        >
+          Ver transferencia
+        </a>
+      </span>
+    }
+  </div>
+</ng-template>

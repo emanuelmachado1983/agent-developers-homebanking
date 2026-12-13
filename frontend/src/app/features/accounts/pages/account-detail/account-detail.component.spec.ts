@@ -76,6 +76,16 @@ describe('AccountDetailComponent', () => {
     TestBed.inject(MatDialog).closeAll();
   });
 
+  // AC-007-07
+  it('links to the unified statement filtered by this account', () => {
+    setup();
+
+    const link = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).find((a) =>
+      (a.textContent ?? '').includes('Ver todos los movimientos')
+    );
+    expect(link?.getAttribute('href')).toBe(`/movements?account=${ACCOUNT.accountNumber}`);
+  });
+
   // AC-005-03
   it('a deposit updates the balance shown and reloads the movements without reloading the page', async () => {
     setup();

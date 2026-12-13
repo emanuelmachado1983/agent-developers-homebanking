@@ -22,6 +22,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/accounts', label: 'Cuentas', icon: 'account_balance_wallet' },
+  { path: '/movements', label: 'Movimientos', icon: 'receipt_long' },
   { path: '/transfers', label: 'Transferencias', icon: 'sync_alt' },
   { path: '/transfers/new', label: 'Nueva transferencia', icon: 'add_circle' }
 ];
@@ -34,6 +35,9 @@ export function activeNavPath(url: string): string | null {
   }
   if (path === '/transfers' || path.startsWith('/transfers/')) {
     return '/transfers';
+  }
+  if (path === '/movements' || path.startsWith('/movements/')) {
+    return '/movements';
   }
   if (path === '/accounts' || path.startsWith('/accounts/')) {
     return '/accounts';

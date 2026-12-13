@@ -25,6 +25,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/accounts/pages/account-detail/account-detail.component').then((m) => m.AccountDetailComponent)
       },
       {
+        path: 'movements',
+        loadComponent: () => import('./features/movements/pages/movements/movements.component').then((m) => m.MovementsComponent)
+      },
+      {
         path: 'transfers/new',
         loadComponent: () => import('./features/transfers/pages/new-transfer/new-transfer.component').then((m) => m.NewTransferComponent)
       },

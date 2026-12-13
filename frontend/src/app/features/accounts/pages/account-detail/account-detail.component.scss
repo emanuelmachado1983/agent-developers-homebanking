@@ -97,3 +97,29 @@ h2 {
     font-size: 0.875rem;
   }
 }
+
+.hb-entries-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.hb-entries-header h2 {
+  margin: 0;
+}
+
+.hb-all-movements-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--mat-sys-primary, #1f4e8c);
+  text-decoration: none;
+}
+
+.hb-all-movements-link:hover {
+  text-decoration: underline;
+}
