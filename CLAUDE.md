@@ -77,13 +77,13 @@ Setup: create the feature branch from an up-to-date main:
 
 **A round = one pass of the developer + the full verification chain.** The chain stops at the first rejection.
 
-Backend specs (000–004):
+Backend specs (000–004, 006, 008):
 ```
 spring-dev  ->  spring-tester  ->  spring-reviewer
                   REJECTED?          CHANGES REQUESTED?
                   -> next round      -> next round
 ```
-Frontend spec (005):
+Frontend specs (005, 007):
 ```
 angular-dev  ->  (npm test + build pass)  ->  ui-reviewer  +  spring-reviewer   (in parallel)
                                               either CHANGES REQUESTED? -> next round
@@ -128,6 +128,12 @@ Rules:
 
 ## Status
 - **Stage 1 (SPEC-000 to 005) is done and merged** (the last one is PR #12, SPEC-005 frontend).
-- Next on `docs/ROADMAP.md`: Stage 2 (movements-service as a CQRS read model, plus saga timeouts for transfers). Its
-  specs don't exist yet: the coordinator drafts them and the human approves them before any development.
-- Open MINOR findings from SPEC-005 are listed in PR #12 (candidates for a maintenance PR).
+- **Stage 2 (SPEC-006 to 008) is done and merged**: movements-service as a CQRS read model (PR #15), the frontend
+  statement screen (PR #17) and transfer saga timeouts (PR #19).
+- Next on `docs/ROADMAP.md`: Stage 3 (fixed deposits). Its specs don't exist yet: the coordinator drafts them and the
+  human approves them before any development.
+- Pending maintenance PR (postponed by the human), candidates:
+  - open MINOR findings listed in PRs #12, #15, #17 and #19;
+  - SPEC-007 says "Extracción" where the app label is "Retiro";
+  - SPEC-008 should state that `timeout(stepAttempts)` uses the attempt count after the increment;
+  - `GlobalRetrySettingsIntegrationTest` in `libs/messaging` is timing-sensitive and failed once under load.
