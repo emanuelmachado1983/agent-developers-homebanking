@@ -45,11 +45,16 @@ export class LanguageService {
     if (!isLanguage(language)) {
       return;
     }
-    this.save(language);
-    // Switch only when the translations are loaded, so no screen ever shows missing keys.
-    this.transloco.load(language).subscribe(() => {
-      this.apply(language);
-      this.activeSignal.set(language);
+    // Switch and save only when the translations are loaded, so no screen ever shows missing keys.
+    this.transloco.load(language).subscribe({
+      next: () => {
+        this.save(language);
+        this.apply(language);
+        this.activeSignal.set(language);
+      },
+      error: () => {
+        // Keep the current language; nothing was saved.
+      }
     });
   }
 

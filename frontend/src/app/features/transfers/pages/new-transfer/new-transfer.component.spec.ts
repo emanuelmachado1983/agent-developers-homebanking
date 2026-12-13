@@ -118,6 +118,7 @@ describe('NewTransferComponent', () => {
     // AC-009-07
     it('in English accepts 1500.50, rejects 1500,50 and sends "1500.50"', () => {
       TestBed.inject(LanguageService).set('en');
+      fixture.detectChanges(); // let the language change settle before the user types
       fillForm('1500,50');
       expect(component.form.controls.amount.errors).toEqual({ amountFormat: true });
       expect(component.normalizedAmount()).toBeNull();
@@ -149,15 +150,56 @@ describe('NewTransferComponent', () => {
       await fixture.whenStable();
       fixture.detectChanges();
 
-      // What was typed is kept; the Spanish separator is now invalid and the message says which one to use.
-      expect(component.form.controls.amount.value).toBe('1500,50');
+      // What was typed is kept; the valid amount gets the English decimal separator.
+      expect(component.form.controls.amount.value).toBe('1500.50');
       expect(component.form.controls.destinationAccountNumber.value).toBe('0000000002');
-      expect(component.form.controls.amount.errors).toEqual({ amountFormat: true });
+      expect(component.form.controls.amount.valid).toBeTrue();
       const root = fixture.nativeElement as HTMLElement;
       expect(root.querySelector('h1')?.textContent).toContain('New transfer');
       expect(root.textContent).toContain('ARS\u00A02,000.00');
       expect(root.textContent).not.toContain('$\u00A02.000,00');
       expect(root.querySelector('input[formControlName="amount"]')?.getAttribute('placeholder')).toBe('0.00');
+    });
+
+    // AC-009-03
+    it('EN 100.5 on the confirmation step becomes 100,5 in Spanish and keeps amount and button text', async () => {
+      TestBed.inject(LanguageService).set('en');
+      fillForm('100.5');
+      expect(component.confirmLabel()).toBe('Transfer ARS 100.50');
+
+      TestBed.inject(LanguageService).set('es');
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(component.form.controls.amount.value).toBe('100,5');
+      expect(component.form.controls.amount.valid).toBeTrue();
+      expect(component.normalizedAmount()).toBe('100.50');
+      expect(component.confirmLabel()).toBe('Transferir $ 100,50');
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Transferir $ 100,50');
+    });
+
+    // AC-009-03
+    it('ES 100,5 becomes 100.5 in English', async () => {
+      fillForm('100,5');
+
+      TestBed.inject(LanguageService).set('en');
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(component.form.controls.amount.value).toBe('100.5');
+      expect(component.form.controls.amount.valid).toBeTrue();
+      expect(component.confirmLabel()).toBe('Transfer ARS 100.50');
+    });
+
+    // AC-009-03
+    it('an amount that was already invalid is left untouched when the language changes', async () => {
+      fillForm('1.500,50');
+
+      TestBed.inject(LanguageService).set('en');
+      await fixture.whenStable();
+
+      expect(component.form.controls.amount.value).toBe('1.500,50');
+      expect(component.form.controls.amount.errors).toEqual({ amountFormat: true });
     });
   });
 

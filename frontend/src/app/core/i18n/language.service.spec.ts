@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
+import { throwError } from 'rxjs';
 import { provideI18nTesting } from '../../../testing/i18n-testing';
 import { LANGUAGE_STORAGE_KEY, LanguageService, detectInitialLanguage } from './language.service';
 
@@ -93,6 +94,17 @@ describe('LanguageService', () => {
       expect(service.active()).toBe('es');
       expect(document.documentElement.lang).toBe('es');
       expect(TestBed.inject(TranslocoService).translate('layout.logout')).toBe('Cerrar sesión');
+    });
+
+    it('keeps the current language and saves nothing when the translations fail to load', () => {
+      const service = create(null, 'es-AR');
+      spyOn(TestBed.inject(TranslocoService), 'load').and.returnValue(throwError(() => new Error('network')));
+
+      expect(() => service.set('en')).not.toThrow();
+
+      expect(service.active()).toBe('es');
+      expect(document.documentElement.lang).toBe('es');
+      expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull();
     });
 
     it('ignores an unsupported language', () => {

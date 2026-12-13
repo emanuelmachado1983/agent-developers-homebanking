@@ -64,10 +64,26 @@ export function normalizeAmount(value: unknown, language: Language): string | nu
   return `${intPart}.${decPart.padEnd(2, '0')}`;
 }
 
-/** Re-runs the amount validators when the language changes (a typed `1500,50` is wrong in English). Injection context. */
+/**
+ * On a language change, converts a typed amount that was valid in the previous language to the decimal separator of the
+ * new one (`100,5` <-> `100.5`) and revalidates. Invalid input is left untouched for the user to fix. Injection context.
+ */
 export function revalidateOnLanguageChange(language: LanguageGetter, control: AbstractControl): void {
+  let previous = untracked(language);
   effect(() => {
-    language();
-    untracked(() => control.updateValueAndValidity());
+    const current = language();
+    untracked(() => {
+      if (current !== previous) {
+        const before = previous;
+        previous = current;
+        const text = String(control.value ?? '').trim();
+        if (AMOUNT_PATTERNS[before].test(text)) {
+          const [intPart, decPart] = text.split(DECIMAL_SEPARATORS[before]);
+          control.setValue(decPart === undefined ? intPart : `${intPart}${DECIMAL_SEPARATORS[current]}${decPart}`);
+          return;
+        }
+      }
+      control.updateValueAndValidity();
+    });
   });
 }
