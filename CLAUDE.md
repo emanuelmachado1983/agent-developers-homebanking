@@ -55,6 +55,9 @@ gateway/  frontend/  docs/  docker-compose.yml
 - Every service uses **H2 in memory**: restarting a service loses its data (users, accounts, transfers).
 - Memory: no JVM has a heap cap, and each service takes about 250–400 MB. Before adding many more services, cap the
   heap (`-Xmx256m`) or run the jars directly instead of `spring-boot:run`, which adds a Maven JVM per service.
+  With six services, what worked on the dev machine with about 3.4 GB free: `./mvnw -DskipTests install`, then
+  `java -Xmx200m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -jar <module>/target/<name>-0.0.1-SNAPSHOT.jar`
+  per service (plus `npm start`). A full `./mvnw clean verify` while the stack runs can run out of memory.
 
 ## Non-negotiable rules
 - **Services talk to each other only through Kafka.** No HTTP client between services, no shared DB.
@@ -134,13 +137,20 @@ Rules:
   statement screen (PR #17) and transfer saga timeouts (PR #19).
 - **SPEC-009 i18n is done and merged** (PR #21): the frontend in English and Spanish with Transloco, ES/EN selector,
   formats per language. No hard-coded user-facing text (a reviewer MAJOR).
-- **Stage 3 (fixed deposits)**: SPEC-010 (backend) and SPEC-011 (frontend) drafted and approved by the human on
-  2026-12-13. SPEC-010 in progress on `feature/spec-010-fixed-deposits`; SPEC-011 starts after it is merged.
+- **Stage 3 (SPEC-010 and 011) is done and merged**: fixed-deposits-service with constitution and payout sagas,
+  maturity job, saga timeouts, rates per currency and term, configurable day length (PR #23), and the frontend
+  "Plazos fijos" screens in en/es (PR #24). Only non-cancellable deposits; pre-cancellable ones come later.
+- Next on `docs/ROADMAP.md`: Stage 4 (payments, loans, credit cards) or pre-cancellable fixed deposits. Their specs
+  don't exist yet: the coordinator drafts them and the human approves them before any development.
 - Pending maintenance PR (postponed by the human), candidates:
   - open MINOR findings listed in PRs #12, #15, #17 and #19;
   - SPEC-007 says "Extracción" where the app label is "Retiro";
   - SPEC-008 should state that `timeout(stepAttempts)` uses the attempt count after the increment;
   - `GlobalRetrySettingsIntegrationTest` in `libs/messaging` is timing-sensitive and failed once under load.
-  - frontend initial bundle (964 kB after SPEC-009): the budget was raised to 1 MB warning / 2 MB error as a stopgap;
+  - frontend initial bundle (966 kB after SPEC-011): the budget was raised to 1 MB warning / 2 MB error as a stopgap;
     reduce it (more lazy loading, check what goes in the initial chunk) and bring the budget back down;
-  - open MINOR findings listed in PR #21 (SPEC-009).
+  - open MINOR findings listed in PR #21 (SPEC-009), PR #23 (SPEC-010) and PR #24 (SPEC-011);
+  - `fixed-deposits.replies` is a string in two services: add `Topics.FIXED_DEPOSITS_REPLIES` to `libs/contracts`
+    (and update the contracts test that expects 5 constants);
+  - the manual end-to-end check of SPEC-010 was not run, and the `PAID` / `MATURING` states and the payout entry
+    were never seen on screen: check them with the `dev` profile (a 30-day deposit pays out after 30 minutes).
