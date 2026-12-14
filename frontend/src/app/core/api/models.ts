@@ -89,7 +89,8 @@ export type LedgerEntryType =
   | 'TRANSFER_OUT'
   | 'TRANSFER_REVERSAL'
   | 'FIXED_DEPOSIT_DEBIT'
-  | 'FIXED_DEPOSIT_PAYOUT';
+  | 'FIXED_DEPOSIT_PAYOUT'
+  | 'PAYMENT_DEBIT';
 
 export interface LedgerEntryResponse {
   id: string;
@@ -165,6 +166,8 @@ export interface MovementResponse {
   transfer: MovementTransferInfo | null;
   /** Id of the fixed deposit for FIXED_DEPOSIT_* entries, `null` otherwise. */
   fixedDepositId: string | null;
+  /** Id of the payment for PAYMENT_DEBIT entries, `null` otherwise. */
+  paymentId: string | null;
 }
 
 export interface MovementCurrencyTotals {
@@ -242,5 +245,56 @@ export interface FixedDepositResponse {
   constitutedAt: string | null;
   maturesAt: string | null;
   paidAt: string | null;
+  updatedAt: string;
+}
+
+// ---------- Payments (SPEC-012) ----------
+
+export type BillerCategory = 'ELECTRICITY' | 'WATER' | 'GAS' | 'PHONE' | 'INTERNET' | 'TAXES' | 'INSURANCE';
+
+export type PaymentStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'REQUIRES_ATTENTION';
+
+/** Statuses that change on their own within seconds: the detail screen polls while it is one of these. */
+export const PAYMENT_IN_PROGRESS_STATES: readonly PaymentStatus[] = ['PENDING'];
+
+export interface Biller {
+  id: string;
+  /** A proper noun: never translated. */
+  name: string;
+  /** Normally a `BillerCategory`; typed as string because the frontend must survive a category it doesn't know. */
+  category: string;
+  currency: Currency;
+  /** Java regex that the whole customer reference must match. */
+  referencePattern: string;
+}
+
+export interface BillersResponse {
+  billers: Biller[];
+}
+
+export interface CreatePaymentRequest {
+  accountNumber: string;
+  billerId: string;
+  customerReference: string;
+  amount: string;
+}
+
+export interface CreatePaymentResponse {
+  id: string;
+  status: PaymentStatus;
+}
+
+export interface PaymentResponse {
+  id: string;
+  accountNumber: string;
+  currency: Currency;
+  billerId: string;
+  billerName: string;
+  customerReference: string;
+  amount: string;
+  status: PaymentStatus;
+  failureReason: string | null;
+  createdAt: string;
+  completedAt: string | null;
   updatedAt: string;
 }

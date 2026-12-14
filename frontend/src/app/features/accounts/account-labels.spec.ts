@@ -14,6 +14,11 @@ describe('entryTypeKey', () => {
     expect(entryTypeKey('FIXED_DEPOSIT_PAYOUT')).toBe('accounts.entryType.FIXED_DEPOSIT_PAYOUT');
   });
 
+  // AC-013-06
+  it('has the label of the payment entry type', () => {
+    expect(entryTypeKey('PAYMENT_DEBIT')).toBe('accounts.entryType.PAYMENT_DEBIT');
+  });
+
   it('never leaks an unknown raw value', () => {
     expect(entryTypeKey('SOMETHING_NEW')).toBe(UNKNOWN_ENTRY_TYPE_KEY);
   });

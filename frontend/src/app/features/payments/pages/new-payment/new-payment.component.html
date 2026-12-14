@@ -1,0 +1,201 @@
+<div class="hb-page">
+  <h1>{{ 'payments.newTitle' | transloco }}</h1>
+
+  @switch (loadState()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'payments.form.loading' | transloco" />
+      <div class="hb-skeleton-list" aria-hidden="true">
+        @for (row of [1, 2, 3]; track row) {
+          <div class="hb-skeleton hb-skeleton--row"></div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [messageKey]="loadError() ?? 'errors.default'" (retry)="load()" />
+    }
+    @case ('noAccounts') {
+      <app-empty-state messageKey="payments.form.noAccounts" icon="account_balance_wallet">
+        <a routerLink="/accounts" mat-flat-button color="primary">{{ 'payments.form.goToAccounts' | transloco }}</a>
+      </app-empty-state>
+    }
+    @case ('ready') {
+      @if (step() === 'form') {
+        <h2 class="hb-step-title">{{ 'payments.form.steps.data' | transloco }}</h2>
+
+        @if (returnReason(); as reason) {
+          <p class="hb-form-error hb-return-reason" role="alert">
+            <mat-icon aria-hidden="true">error</mat-icon>
+            <span>{{ reason | transloco }} {{ 'payments.confirm.fixFields' | transloco }}</span>
+          </p>
+        }
+
+        <form [formGroup]="form" novalidate class="hb-pay-form" (ngSubmit)="goToConfirmation()">
+          <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
+            <mat-label>{{ 'payments.form.biller.label' | transloco }}</mat-label>
+            <mat-select formControlName="billerId" required #billerSelect>
+              @for (group of billerGroups(); track group.category) {
+                <mat-optgroup [label]="group.labelKey | transloco">
+                  @for (biller of group.billers; track biller.id) {
+                    <mat-option [value]="biller.id">
+                      {{ 'payments.billerOption' | transloco: { name: biller.name, currency: biller.currency } }}
+                    </mat-option>
+                  }
+                </mat-optgroup>
+              }
+              <mat-select-trigger>
+                @if (selectedBiller(); as biller) {
+                  {{ 'payments.billerOption' | transloco: { name: biller.name, currency: biller.currency } }}
+                }
+              </mat-select-trigger>
+            </mat-select>
+            @if (form.controls.billerId.invalid && form.controls.billerId.touched) {
+              <mat-error>
+                @if (serverError('billerId'); as key) {
+                  {{ key | transloco }}
+                } @else {
+                  {{ 'payments.form.biller.required' | transloco }}
+                }
+              </mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
+            <mat-label>{{ 'payments.form.account.label' | transloco }}</mat-label>
+            <mat-select formControlName="accountNumber" required #accountSelect>
+              @for (account of eligibleAccounts(); track account.accountNumber) {
+                <mat-option [value]="account.accountNumber">
+                  {{ typeKeys[account.type] | transloco }} · {{ account.currency }} · {{ account.accountNumber | accountNumber }} · {{ account.balance | money: account.currency }}
+                </mat-option>
+              }
+              <mat-select-trigger>
+                @if (selectedAccount(); as account) {
+                  {{ typeKeys[account.type] | transloco }} · {{ account.currency }} · <span class="hb-account-number">{{ account.accountNumber | accountNumber }}</span>
+                }
+              </mat-select-trigger>
+            </mat-select>
+            @if (form.controls.accountNumber.invalid && form.controls.accountNumber.touched) {
+              <mat-error>
+                @if (serverError('accountNumber'); as key) {
+                  {{ key | transloco }}
+                } @else {
+                  {{ 'payments.form.account.required' | transloco }}
+                }
+              </mat-error>
+            }
+          </mat-form-field>
+
+          @if (noAccountForBiller()) {
+            <p class="hb-warning hb-no-account" role="status" aria-live="polite">
+              <mat-icon aria-hidden="true">info</mat-icon>
+              <span>{{ 'payments.form.account.none' | transloco: { currency: selectedBiller()?.currency } }}</span>
+            </p>
+          }
+
+          @if (selectedAccount(); as account) {
+            <p class="hb-available-balance">
+              {{ 'payments.form.account.summary' | transloco }}
+              <strong class="hb-amount">{{ account.balance | money: account.currency }}</strong>
+            </p>
+          }
+
+          <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
+            <mat-label>{{ 'payments.form.reference.label' | transloco }}</mat-label>
+            <input matInput type="text" formControlName="customerReference" required autocomplete="off"
+              #referenceInput />
+            <mat-hint>{{ 'payments.form.reference.hint' | transloco }}</mat-hint>
+            @if (form.controls.customerReference.invalid && form.controls.customerReference.touched) {
+              <mat-error>
+                @if (serverError('customerReference'); as key) {
+                  {{ key | transloco }}
+                } @else if (form.controls.customerReference.errors?.['required']) {
+                  {{ 'payments.form.reference.required' | transloco }}
+                } @else if (form.controls.customerReference.errors?.['tooLong']) {
+                  {{ 'payments.form.reference.tooLong' | transloco }}
+                } @else {
+                  {{ 'payments.form.reference.invalid' | transloco }}
+                }
+              </mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
+            <mat-label>{{ 'payments.form.amount.label' | transloco }}</mat-label>
+            <input matInput type="text" inputmode="decimal" formControlName="amount" required autocomplete="off"
+              [placeholder]="'common.amount.placeholder' | transloco" #amountInput />
+            @if (form.controls.amount.invalid && form.controls.amount.touched) {
+              <mat-error>
+                @if (serverError('amount'); as key) {
+                  {{ key | transloco }}
+                } @else if (form.controls.amount.errors?.['required']) {
+                  {{ 'validation.amountRequired' | transloco }}
+                } @else if (form.controls.amount.errors?.['amountFormat']) {
+                  {{ 'validation.amountFormat' | transloco }}
+                } @else if (form.controls.amount.errors?.['amountNotPositive']) {
+                  {{ 'validation.amountNotPositive' | transloco }}
+                } @else if (form.controls.amount.errors?.['amountTooLarge']) {
+                  {{ 'validation.amountTooLarge' | transloco }}
+                }
+              </mat-error>
+            }
+          </mat-form-field>
+
+          <div class="hb-step-actions">
+            <button mat-flat-button color="primary" type="submit" [disabled]="!canContinue()">
+              {{ 'common.actions.continue' | transloco }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <section class="hb-confirmation">
+          <h2 tabindex="-1" #confirmHeading>{{ 'payments.confirm.heading' | transloco }}</h2>
+          <dl class="hb-confirmation-list">
+            <dt>{{ 'payments.confirm.biller' | transloco }}</dt>
+            <dd>
+              @if (selectedBiller(); as biller) {
+                {{ biller.name }} · {{ categoryKey(biller.category) | transloco }}
+              }
+            </dd>
+            <dt>{{ 'payments.confirm.reference' | transloco }}</dt>
+            <dd class="hb-reference">{{ trimmedReference() }}</dd>
+            <dt>{{ 'payments.confirm.account' | transloco }}</dt>
+            <dd>
+              @if (selectedAccount(); as account) {
+                {{ typeKeys[account.type] | transloco }} · {{ account.currency }} · <span class="hb-account-number">{{ account.accountNumber | accountNumber }}</span>
+              }
+            </dd>
+            <dt>{{ 'payments.confirm.amount' | transloco }}</dt>
+            <dd class="hb-amount">
+              @if (normalizedAmount(); as amount) {
+                {{ amount | money: selectedAccount()?.currency }}
+              }
+            </dd>
+          </dl>
+
+          @if (submitError(); as key) {
+            <p class="hb-form-error" role="alert">{{ key | transloco }}</p>
+          }
+          @if (ambiguousSubmit()) {
+            <p><a routerLink="/payments">{{ 'payments.confirm.viewMine' | transloco }}</a></p>
+          }
+
+          <div class="hb-step-actions">
+            <button mat-stroked-button type="button" [disabled]="submitting()" (click)="backToForm()">
+              {{ 'common.actions.back' | transloco }}
+            </button>
+            <button mat-flat-button color="primary" type="button" [disabled]="submitting()" (click)="confirm()">
+              @if (submitting()) {
+                <mat-spinner diameter="20" [attr.aria-label]="'common.loading' | transloco" />
+              } @else {
+                @if (normalizedAmount(); as amount) {
+                  {{ 'payments.confirm.button' | transloco: { amount: (amount | money: selectedAccount()?.currency) } }}
+                } @else {
+                  {{ 'payments.confirm.buttonShort' | transloco }}
+                }
+              }
+            </button>
+          </div>
+        </section>
+      }
+    }
+  }
+</div>

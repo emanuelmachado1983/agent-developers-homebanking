@@ -98,6 +98,16 @@ describe('AccountDetailComponent', () => {
     expect(action?.getAttribute('href')).toBe(`/fixed-deposits/new?account=${ACCOUNT.accountNumber}`);
   });
 
+  // AC-013-06
+  it('has a secondary action to pay a bill from this account', () => {
+    setup();
+
+    const action = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).find((a) =>
+      (a.textContent ?? '').includes('Pagar un servicio')
+    );
+    expect(action?.getAttribute('href')).toBe(`/payments/new?account=${ACCOUNT.accountNumber}`);
+  });
+
   // AC-005-03
   it('a deposit updates the balance shown and reloads the movements without reloading the page', async () => {
     setup();

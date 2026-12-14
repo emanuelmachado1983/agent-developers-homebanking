@@ -266,5 +266,16 @@
         </a>
       </span>
     }
+    @if (m.paymentId) {
+      <span class="hb-movement-info__transfer">
+        <a
+          class="hb-transfer-link"
+          [routerLink]="['/payments', m.paymentId]"
+          [attr.aria-label]="'movements.viewPaymentFrom' | transloco: { date: (m.recordedAt | dateTime) }"
+        >
+          {{ 'movements.viewPayment' | transloco }}
+        </a>
+      </span>
+    }
   </div>
 </ng-template>

@@ -1,0 +1,111 @@
+@use '../../../../../styles/skeleton';
+
+.hb-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.hb-page-header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.hb-pay-wrapper {
+  width: 100%;
+}
+
+.hb-pay-table {
+  width: 100%;
+}
+
+.hb-amount-col {
+  text-align: right;
+}
+
+.hb-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-pay-row {
+  cursor: pointer;
+}
+
+.hb-pay-row:focus-visible {
+  outline: 3px solid var(--mat-sys-primary, #1f4e8c);
+  outline-offset: -3px;
+}
+
+.hb-pay-cards {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .hb-pay-table {
+    display: none;
+  }
+
+  .hb-pay-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .hb-pay-card {
+    cursor: pointer;
+  }
+
+  .hb-pay-card:focus-visible {
+    outline: 3px solid var(--mat-sys-primary, #1f4e8c);
+    outline-offset: 2px;
+  }
+
+  .hb-pay-card__row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hb-pay-card__amount {
+    margin-top: 8px;
+    font-size: 1.125rem;
+    font-weight: 500;
+  }
+
+  .hb-pay-card__details {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 16px;
+    margin: 8px 0 0;
+  }
+
+  .hb-pay-card__details dt {
+    color: var(--mat-sys-on-surface-variant, #555);
+  }
+
+  .hb-pay-card__details dd {
+    margin: 0;
+    text-align: right;
+  }
+}
+
+.hb-biller-name {
+  display: block;
+  font-weight: 500;
+}
+
+.hb-biller-category {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--mat-sys-on-surface-variant, #555);
+}
+
+.hb-reference {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}

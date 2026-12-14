@@ -1,0 +1,134 @@
+<div class="hb-page">
+  <div class="hb-page-header">
+    <h1>{{ 'payments.title' | transloco }}</h1>
+    <a routerLink="/payments/new" mat-flat-button color="primary">
+      <mat-icon>add</mat-icon>
+      {{ 'payments.newTitle' | transloco }}
+    </a>
+  </div>
+
+  @switch (state()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'payments.list.loading' | transloco" />
+      <div class="hb-skeleton-list" aria-hidden="true">
+        @for (row of [1, 2, 3]; track row) {
+          <div class="hb-skeleton hb-skeleton--row"></div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [messageKey]="errorMessage() ?? 'errors.default'" (retry)="load()" />
+    }
+    @case ('empty') {
+      <app-empty-state messageKey="payments.list.empty" icon="receipt">
+        <a routerLink="/payments/new" mat-flat-button color="primary">{{ 'payments.newTitle' | transloco }}</a>
+      </app-empty-state>
+    }
+    @case ('loaded') {
+      <div class="hb-pay-wrapper">
+        <table mat-table [dataSource]="items()" class="hb-pay-table">
+          <ng-container matColumnDef="createdAt">
+            <th mat-header-cell *matHeaderCellDef>{{ 'payments.list.columns.date' | transloco }}</th>
+            <td mat-cell *matCellDef="let p">{{ p.createdAt | dateTime }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="biller">
+            <th mat-header-cell *matHeaderCellDef>{{ 'payments.list.columns.biller' | transloco }}</th>
+            <td mat-cell *matCellDef="let p">
+              <ng-container *ngTemplateOutlet="billerLabel; context: { $implicit: p }" />
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="reference">
+            <th mat-header-cell *matHeaderCellDef>{{ 'payments.list.columns.reference' | transloco }}</th>
+            <td mat-cell *matCellDef="let p" class="hb-reference">{{ p.customerReference }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="account">
+            <th mat-header-cell *matHeaderCellDef>{{ 'payments.list.columns.account' | transloco }}</th>
+            <td mat-cell *matCellDef="let p">
+              <ng-container *ngTemplateOutlet="accountLabel; context: { $implicit: p }" />
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="amount">
+            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">{{ 'payments.list.columns.amount' | transloco }}</th>
+            <td mat-cell *matCellDef="let p" class="hb-amount-col hb-amount">{{ p.amount | money: p.currency }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>{{ 'payments.list.columns.status' | transloco }}</th>
+            <td mat-cell *matCellDef="let p"><app-payment-status-chip [status]="p.status" /></td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr
+            mat-row
+            *matRowDef="let row; columns: displayedColumns;"
+            class="hb-pay-row"
+            tabindex="0"
+            role="link"
+            [attr.aria-label]="'payments.list.viewFrom' | transloco: { amount: (row.amount | money: row.currency), biller: row.billerName, date: (row.createdAt | dateTime: 'date') }"
+            (click)="view(row.id)"
+            (keyup.enter)="view(row.id)"
+          ></tr>
+        </table>
+
+        <div class="hb-pay-cards">
+          @for (p of items(); track p.id) {
+            <mat-card
+              class="hb-pay-card"
+              tabindex="0"
+              role="link"
+              [attr.aria-label]="'payments.list.viewFrom' | transloco: { amount: (p.amount | money: p.currency), biller: p.billerName, date: (p.createdAt | dateTime: 'date') }"
+              (click)="view(p.id)"
+              (keyup.enter)="view(p.id)"
+            >
+              <mat-card-content>
+                <div class="hb-pay-card__row">
+                  <span class="hb-pay-card__biller">
+                    <ng-container *ngTemplateOutlet="billerLabel; context: { $implicit: p }" />
+                  </span>
+                  <app-payment-status-chip [status]="p.status" />
+                </div>
+                <div class="hb-pay-card__amount hb-amount">{{ p.amount | money: p.currency }}</div>
+                <dl class="hb-pay-card__details">
+                  <dt>{{ 'payments.list.columns.date' | transloco }}</dt>
+                  <dd>{{ p.createdAt | dateTime }}</dd>
+                  <dt>{{ 'payments.list.columns.reference' | transloco }}</dt>
+                  <dd class="hb-reference">{{ p.customerReference }}</dd>
+                  <dt>{{ 'payments.list.columns.account' | transloco }}</dt>
+                  <dd><ng-container *ngTemplateOutlet="accountLabel; context: { $implicit: p }" /></dd>
+                </dl>
+              </mat-card-content>
+            </mat-card>
+          }
+        </div>
+      </div>
+
+      <mat-paginator
+        [length]="totalElements()"
+        [pageSize]="pageSize()"
+        [pageIndex]="pageIndex()"
+        [pageSizeOptions]="pageSizeOptions"
+        (page)="onPageChange($event)"
+        [attr.aria-label]="'payments.list.pagination' | transloco"
+      />
+    }
+  }
+</div>
+
+<ng-template #billerLabel let-p>
+  <span class="hb-biller-name">{{ p.billerName }}</span>
+  @if (categories().get(p.billerId); as key) {
+    <span class="hb-secondary hb-biller-category">{{ key | transloco }}</span>
+  }
+</ng-template>
+
+<ng-template #accountLabel let-p>
+  @if (accountTypes().get(p.accountNumber); as type) {
+    <span class="hb-nowrap">{{ 'payments.accountLabel' | transloco: { type: (typeKeys[type] | transloco), currency: p.currency, number: (p.accountNumber | accountNumber) } }}</span>
+  } @else {
+    <span class="hb-nowrap">{{ 'payments.accountLabelNoType' | transloco: { currency: p.currency, number: (p.accountNumber | accountNumber) } }}</span>
+  }
+</ng-template>
