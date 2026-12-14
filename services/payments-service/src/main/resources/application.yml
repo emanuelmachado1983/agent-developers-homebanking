@@ -1,0 +1,64 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: payments-service
+  datasource:
+    url: jdbc:h2:mem:payments
+    hikari:
+      # Row locks (pessimistic write on the payment) wait up to 10 s instead of H2 default 1 s, so concurrent replies
+      # and jobs on the same payment queue up instead of failing. NOTE: SET LOCK_TIMEOUT is H2 syntax; another database
+      # needs its own statement (e.g. PostgreSQL: SET lock_timeout = 10s).
+      connection-init-sql: SET LOCK_TIMEOUT 10000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+
+payments:
+  # D-012-01: the fixed catalog of billers (fictional names). The service does not start if the list is empty, an id is
+  # repeated or malformed, a name is blank or too long, a category or currency is unknown or a pattern does not compile.
+  # reference-pattern: a Java regex the WHOLE customer reference must match.
+  billers:
+    - { id: northern-electric, name: "Northern Electric",  category: ELECTRICITY, currency: ARS, reference-pattern: "\\d{8,12}" }
+    - { id: river-water,       name: "River Water Co.",    category: WATER,       currency: ARS, reference-pattern: "\\d{6,10}" }
+    - { id: metro-gas,         name: "Metro Gas",          category: GAS,         currency: ARS, reference-pattern: "\\d{10}" }
+    - { id: telenova,          name: "TeleNova Mobile",    category: PHONE,       currency: ARS, reference-pattern: "\\d{10}" }
+    - { id: fibernet,          name: "FiberNet",           category: INTERNET,    currency: ARS, reference-pattern: "[A-Z]{2}\\d{6}" }
+    - { id: city-tax-office,   name: "City Tax Office",    category: TAXES,       currency: ARS, reference-pattern: "\\d{4}-\\d{6}" }
+    - { id: atlas-insurance,   name: "Atlas Insurance",    category: INSURANCE,   currency: USD, reference-pattern: "POL-\\d{7}" }
+  # SPEC-008 rules: a PENDING payment without reply is re-sent (same operationId); after max-attempts it goes to
+  # REQUIRES_ATTENTION. timeout(n) = min(first * multiplier^(n-1), max).
+  saga:
+    max-attempts: 4
+    timeout:
+      first: 30s
+      multiplier: 2
+      max: 5m
+      scan-interval: 5s
+      batch-size: 100
+      scheduling-enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      # H-12: shows the outbox component and its details (blocked row) on /actuator/health
+      show-details: always
+
+logging:
+  pattern:
+    correlation: "[%X{correlationId:-},%X{messageId:-}] "
+  level:
+    # No personal data in logs: the JDBC loggers of Hibernate 7 can carry bound values (owner ids, account numbers).
+    org.hibernate.orm.jdbc: "OFF"
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"

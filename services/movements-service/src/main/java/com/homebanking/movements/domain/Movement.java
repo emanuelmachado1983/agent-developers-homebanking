@@ -35,6 +35,16 @@ public record Movement(UUID entryId, String accountNumber, UUID ownerId, EntryTy
                 throw new InvalidMovementDataException("Invalid movement: the reference is not a fixedDepositId");
             }
         }
+        if (entryType.isPayment()) {
+            if (reference == null) {
+                throw new InvalidMovementDataException("Invalid movement: a payment entry needs a reference");
+            }
+            try {
+                UUID.fromString(reference);
+            } catch (IllegalArgumentException e) {
+                throw new InvalidMovementDataException("Invalid movement: the reference is not a paymentId");
+            }
+        }
         if (entryType.isTransfer()) {
             if (reference == null) {
                 throw new InvalidMovementDataException("Invalid movement: a transfer entry needs a reference");
@@ -65,5 +75,10 @@ public record Movement(UUID entryId, String accountNumber, UUID ownerId, EntryTy
     /** @return the fixed deposit id for {@code FIXED_DEPOSIT_*} entries, {@code null} otherwise (SPEC-010) */
     public UUID fixedDepositId() {
         return entryType.isFixedDeposit() ? UUID.fromString(reference) : null;
+    }
+
+    /** @return the payment id for {@code PAYMENT_DEBIT} entries, {@code null} otherwise (SPEC-012) */
+    public UUID paymentId() {
+        return entryType.isPayment() ? UUID.fromString(reference) : null;
     }
 }
