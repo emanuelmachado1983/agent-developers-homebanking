@@ -27,7 +27,10 @@ currency and term. SPEC-011 frontend: rates, quote, constitution flow, detail an
 Later: pre-cancellable fixed deposits (early cancellation rules).
 
 ## Stage 4 – payments, loans, credit cards
-Reuse the "debit account and then do X" saga pattern. Loans: disbursement + installments. Cards: statement and payment.
+Reuse the "debit account and then do X" saga pattern. Order: payments, then loans, then cards.
+- Payments: SPEC-012 payments-service (backend): immediate bill payments against a configurable biller catalog (one
+  currency and a customer reference pattern per biller), debit saga with timeouts. SPEC-013 frontend.
+- Loans: disbursement + installments. Cards: statement and payment. Specs to be drafted.
 
 ## Later
 PostgreSQL per service, Dockerfiles for every service and full docker-compose, RS256 + JWKS instead of HS256,
