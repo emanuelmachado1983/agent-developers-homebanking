@@ -6,7 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { TranslocoService } from '@jsverse/transloco';
 import { AuthService } from '../auth/auth.service';
-import { MOBILE_NAV_QUERY, NAV_ITEMS, ShellComponent, activeNavPath } from './shell.component';
+import { BOTTOM_NAV_ITEMS, MOBILE_NAV_QUERY, NAV_ITEMS, ShellComponent, activeNavPath } from './shell.component';
 import { provideI18nTesting } from '../../../testing/i18n-testing';
 
 @Component({ standalone: true, template: '' })
@@ -25,7 +25,17 @@ describe('activeNavPath', () => {
     expect(activeNavPath('/fixed-deposits')).toBe('/fixed-deposits');
     expect(activeNavPath('/fixed-deposits/new?account=0000000001')).toBe('/fixed-deposits');
     expect(activeNavPath('/fixed-deposits/1e9668d7-379d-46e5-89f9-fc09121e918b')).toBe('/fixed-deposits');
+    expect(activeNavPath('/payments')).toBe('/payments');
+    expect(activeNavPath('/payments/new?account=0000000001')).toBe('/payments');
+    expect(activeNavPath('/payments/1e9668d7-379d-46e5-89f9-fc09121e918b')).toBe('/payments');
     expect(activeNavPath('/login')).toBeNull();
+  });
+
+  // AC-013-01
+  it('on mobile, /transfers/new belongs to Transfers (there is no New transfer item)', () => {
+    expect(activeNavPath('/transfers/new', true)).toBe('/transfers');
+    expect(activeNavPath('/transfers/new', false)).toBe('/transfers/new');
+    expect(activeNavPath('/payments/new', true)).toBe('/payments');
   });
 });
 
@@ -54,7 +64,8 @@ describe('ShellComponent navigation', () => {
           { path: 'accounts', component: BlankComponent },
           { path: 'transfers', component: BlankComponent },
           { path: 'transfers/new', component: BlankComponent },
-          { path: 'transfers/:id', component: BlankComponent }
+          { path: 'transfers/:id', component: BlankComponent },
+          { path: 'payments', component: BlankComponent }
         ]),
         { provide: BreakpointObserver, useValue: { observe: () => breakpoint.asObservable() } },
         { provide: AuthService, useValue: { logout } }
@@ -74,7 +85,7 @@ describe('ShellComponent navigation', () => {
 
   // AC-011-01
   it('has the fixed deposits item last, with its label, in the side navigation and in the bottom bar', () => {
-    expect(NAV_ITEMS.length).toBe(5);
+    expect(NAV_ITEMS.length).toBe(6);
     expect(NAV_ITEMS[NAV_ITEMS.length - 1]).toEqual({ path: '/fixed-deposits', labelKey: 'layout.nav.fixedDeposits', icon: 'savings' });
 
     setMobile(false);
@@ -93,8 +104,8 @@ describe('ShellComponent navigation', () => {
 
     expect(el().querySelector('mat-sidenav')).toBeNull();
     const links = Array.from(el().querySelectorAll<HTMLAnchorElement>('nav.hb-bottom-nav[aria-label="Navegación principal"] a'));
-    expect(links.map((a) => a.querySelector('.hb-bottom-nav__label')?.textContent?.trim())).toEqual(NAV_ITEMS.map((i) => TestBed.inject(TranslocoService).translate(i.labelKey)));
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(NAV_ITEMS.map((i) => i.path));
+    expect(links.map((a) => a.querySelector('.hb-bottom-nav__label')?.textContent?.trim())).toEqual(BOTTOM_NAV_ITEMS.map((i) => TestBed.inject(TranslocoService).translate(i.labelKey)));
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(BOTTOM_NAV_ITEMS.map((i) => i.path));
   });
 
   it('mobile: marks the current section with aria-current, also on the transfer status screen', async () => {
@@ -112,7 +123,32 @@ describe('ShellComponent navigation', () => {
     fixture.detectChanges();
     current = el().querySelectorAll('.hb-bottom-nav a[aria-current="page"]');
     expect(current.length).toBe(1);
-    expect(current[0].textContent).toContain('Nueva transferencia');
+    expect(current[0].textContent).toContain('Transferencias');
+  });
+
+  // AC-013-01
+  it('side navigation has six items with Pagos after Nueva transferencia and before Plazos fijos', () => {
+    setMobile(false);
+
+    const side = Array.from(el().querySelectorAll<HTMLAnchorElement>('mat-sidenav a'));
+    expect(side.map((a) => a.getAttribute('href'))).toEqual([
+      '/accounts',
+      '/movements',
+      '/transfers',
+      '/transfers/new',
+      '/payments',
+      '/fixed-deposits'
+    ]);
+    expect(side[4].textContent).toContain('Pagos');
+  });
+
+  // AC-013-01
+  it('bottom bar has five items (Cuentas, Movimientos, Transferencias, Pagos, Plazos fijos) without Nueva transferencia', () => {
+    setMobile(true);
+
+    const labels = Array.from(el().querySelectorAll('nav.hb-bottom-nav .hb-bottom-nav__label')).map((e) => e.textContent?.trim());
+    expect(labels).toEqual(['Cuentas', 'Movimientos', 'Transferencias', 'Pagos', 'Plazos fijos']);
+    expect(el().querySelector('nav.hb-bottom-nav a[href="/transfers/new"]')).toBeNull();
   });
 
   it('desktop: marks the current section in the side navigation with aria-current', async () => {

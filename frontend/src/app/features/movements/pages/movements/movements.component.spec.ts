@@ -42,6 +42,7 @@ function movement(overrides: Partial<MovementResponse> = {}): MovementResponse {
     recordedAt: '2026-12-12T14:03:22.104Z',
     transfer: null,
     fixedDepositId: null,
+    paymentId: null,
     ...overrides
   };
 }
@@ -250,6 +251,37 @@ describe('MovementsComponent', () => {
     expect(infos[2]).not.toContain('Ver plazo fijo');
     const links = Array.from(root().querySelectorAll('.hb-movements-table a.hb-transfer-link')).map((a) => a.getAttribute('href'));
     expect(links).toEqual(['/fixed-deposits/fd-1', '/fixed-deposits/fd-1']);
+  });
+
+  // AC-013-06
+  it('shows the payment label and the backend description, with a link to the payment only on its movements', async () => {
+    movements.list.and.returnValue(
+      of(
+        page([
+          movement({ entryId: 'p1', entryType: 'PAYMENT_DEBIT', direction: 'DEBIT', description: 'Northern Electric 00123456', paymentId: 'pay-1' }),
+          movement({ entryId: 'd', entryType: 'DEPOSIT' })
+        ])
+      )
+    );
+    await open('/movements');
+
+    const infos = Array.from(root().querySelectorAll('.hb-movements-table .hb-movement-info')).map((e) =>
+      (e.textContent ?? '').replace(/\s+/g, ' ')
+    );
+    expect(infos[0]).toContain('Pago de servicio');
+    expect(infos[0]).toContain('Northern Electric 00123456');
+    expect(infos[0]).toContain('Ver pago');
+    expect(infos[1]).not.toContain('Ver pago');
+    const links = Array.from(root().querySelectorAll('.hb-movements-table a.hb-transfer-link')).map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/payments/pay-1']);
+  });
+
+  // AC-013-06
+  it('offers the payment entry type in the type filter and reads it from the URL', async () => {
+    await open('/movements?type=PAYMENT_DEBIT');
+
+    expect(component().typeOptions).toContain('PAYMENT_DEBIT');
+    expect(lastListQuery().entryTypes).toEqual(['PAYMENT_DEBIT']);
   });
 
   // AC-011-07

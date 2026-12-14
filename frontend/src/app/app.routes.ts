@@ -44,6 +44,10 @@ export const routes: Routes = [
         path: 'fixed-deposits',
         loadChildren: () => import('./features/fixed-deposits/fixed-deposits.routes').then((m) => m.FIXED_DEPOSITS_ROUTES)
       },
+      {
+        path: 'payments',
+        loadChildren: () => import('./features/payments/payments.routes').then((m) => m.PAYMENTS_ROUTES)
+      },
       { path: '', pathMatch: 'full', redirectTo: 'accounts' }
     ]
   },

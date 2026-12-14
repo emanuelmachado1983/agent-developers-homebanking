@@ -1,0 +1,117 @@
+<div class="hb-page hb-pay-detail-page">
+  <a routerLink="/payments" class="hb-back-link">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    {{ 'payments.detail.viewAll' | transloco }}
+  </a>
+
+  <h1>{{ 'payments.detail.title' | transloco }}</h1>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="hb-loading" role="status">
+        <mat-spinner diameter="40" />
+        <p>{{ 'payments.detail.loading' | transloco }}</p>
+      </div>
+      <div class="hb-skeleton hb-skeleton--card" aria-hidden="true"></div>
+    }
+    @case ('notFound') {
+      <app-empty-state messageKey="payments.detail.notFound" icon="search_off">
+        <a routerLink="/payments" mat-flat-button color="primary">{{ 'payments.detail.viewAll' | transloco }}</a>
+      </app-empty-state>
+    }
+    @case ('error') {
+      <p class="hb-form-error" role="alert">{{ errorMessage() ?? 'errors.default' | transloco }}</p>
+      <div class="hb-status-actions">
+        <button mat-flat-button color="primary" type="button" (click)="startPolling()">{{ 'common.actions.retry' | transloco }}</button>
+        <a routerLink="/payments" mat-stroked-button color="primary">{{ 'payments.detail.viewAll' | transloco }}</a>
+      </div>
+    }
+    @case ('loaded') {
+      @if (payment(); as p) {
+        <mat-card class="hb-status-card" aria-live="polite">
+          <mat-card-content>
+            <div class="hb-status-header">
+              <app-payment-status-chip [status]="p.status" />
+              @if (polling()) {
+                <mat-spinner diameter="24" [attr.aria-label]="'common.loading' | transloco" />
+              }
+            </div>
+
+            <dl class="hb-pay-detail">
+              <dt>{{ 'payments.detail.biller' | transloco }}</dt>
+              <dd>
+                {{ p.billerName }}
+                @if (category(); as key) {
+                  <span class="hb-category"> · {{ key | transloco }}</span>
+                }
+              </dd>
+              <dt>{{ 'payments.detail.reference' | transloco }}</dt>
+              <dd class="hb-reference">{{ p.customerReference }}</dd>
+              <dt>{{ 'payments.detail.account' | transloco }}</dt>
+              <dd>
+                @if (accountType(); as type) {
+                  {{ 'payments.accountLabel' | transloco: { type: (typeKeys[type] | transloco), currency: p.currency, number: (p.accountNumber | accountNumber) } }}
+                } @else {
+                  {{ 'payments.accountLabelNoType' | transloco: { currency: p.currency, number: (p.accountNumber | accountNumber) } }}
+                }
+              </dd>
+              <dt>{{ 'payments.detail.amount' | transloco }}</dt>
+              <dd class="hb-amount">{{ p.amount | money: p.currency }}</dd>
+              <dt>{{ 'payments.detail.created' | transloco }}</dt>
+              <dd>{{ p.createdAt | dateTime }}</dd>
+              @if (p.completedAt) {
+                <dt>{{ 'payments.detail.completed' | transloco }}</dt>
+                <dd>{{ p.completedAt | dateTime }}</dd>
+              }
+            </dl>
+
+            @if (pollError()) {
+              <p class="hb-form-error" role="alert">
+                {{ pollError() | transloco }} {{ 'payments.detail.pollFailed' | transloco }}
+              </p>
+              <button mat-stroked-button type="button" (click)="startPolling()">{{ 'common.actions.retry' | transloco }}</button>
+            }
+            @if (timedOut()) {
+              <p class="hb-warning" role="status">{{ 'payments.detail.stillProcessing' | transloco }}</p>
+            }
+
+            @switch (p.status) {
+              @case ('COMPLETED') {
+                <p class="hb-success-message">{{ 'payments.detail.completedMessage' | transloco }}</p>
+              }
+              @case ('FAILED') {
+                <p class="hb-form-error">{{ failure.key | transloco: failure.params }}</p>
+                @if (p.failureReason === 'INSUFFICIENT_FUNDS') {
+                  <p>{{ 'payments.detail.insufficientHint' | transloco }}</p>
+                }
+                <p>{{ 'payments.detail.failedNextStep' | transloco }}</p>
+              }
+              @case ('REQUIRES_ATTENTION') {
+                <p class="hb-notice">{{ 'payments.detail.requiresAttention' | transloco }}</p>
+              }
+            }
+
+            <div class="hb-status-actions">
+              @if (canRefresh()) {
+                <button mat-stroked-button color="primary" type="button" (click)="startPolling()">
+                  <mat-icon aria-hidden="true">refresh</mat-icon>
+                  {{ 'common.actions.refresh' | transloco }}
+                </button>
+              }
+              @if (p.status === 'FAILED') {
+                <a routerLink="/payments/new" [queryParams]="{ biller: p.billerId, account: p.accountNumber }" mat-flat-button color="primary">
+                  {{ 'payments.detail.tryAgain' | transloco }}
+                </a>
+              }
+              @if (p.status === 'COMPLETED') {
+                <a routerLink="/payments/new" mat-stroked-button color="primary">
+                  {{ 'payments.detail.payAnother' | transloco }}
+                </a>
+              }
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+    }
+  }
+</div>

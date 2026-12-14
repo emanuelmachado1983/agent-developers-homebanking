@@ -1,0 +1,103 @@
+@use '../../../../../styles/skeleton';
+
+h1 {
+  font-size: 1.5rem;
+  margin: 0 0 24px;
+}
+
+.hb-step-title {
+  font-size: 1.125rem;
+  margin: 0 0 16px;
+}
+
+:host {
+  display: block;
+  max-width: 100%;
+}
+
+.hb-pay-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 480px;
+}
+
+.hb-field {
+  width: 100%;
+}
+
+.hb-available-balance {
+  margin: 0 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-confirmation-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 16px 0;
+}
+
+.hb-confirmation-list dt {
+  font-weight: 500;
+  color: var(--mat-sys-on-surface-variant, #555);
+}
+
+.hb-confirmation-list dd {
+  margin: 0;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.hb-confirmation {
+  max-width: 480px;
+}
+
+.hb-confirmation h2 {
+  font-size: 1.125rem;
+}
+
+.hb-confirmation h2:focus {
+  outline: none;
+}
+
+.hb-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.hb-step-actions button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.hb-form-error {
+  color: var(--mat-sys-error, #b3261e);
+  margin: 8px 0;
+}
+
+.hb-return-reason,
+.hb-no-account {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.hb-warning {
+  color: var(--hb-warning-color, #8a5300);
+  margin: 8px 0;
+}
+
+/* Let the selected values wrap so they are always readable at 360 px. */
+.hb-pay-form ::ng-deep .mat-mdc-select-value,
+.hb-pay-form ::ng-deep .mat-mdc-select-value-text,
+.hb-pay-form ::ng-deep .mat-mdc-select-min-line {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}

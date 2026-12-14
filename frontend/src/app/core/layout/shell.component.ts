@@ -28,14 +28,22 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/movements', labelKey: 'layout.nav.movements', icon: 'receipt_long' },
   { path: '/transfers', labelKey: 'layout.nav.transfers', icon: 'sync_alt' },
   { path: '/transfers/new', labelKey: 'layout.nav.newTransfer', icon: 'add_circle' },
+  { path: '/payments', labelKey: 'layout.nav.payments', icon: 'receipt' },
   { path: '/fixed-deposits', labelKey: 'layout.nav.fixedDeposits', icon: 'savings' }
 ];
 
+/** Bottom bar (mobile): five items. "New transfer" is reached from the transfers list (D-013-01). */
+export const BOTTOM_NAV_ITEMS: readonly NavItem[] = NAV_ITEMS.filter((item) => item.path !== '/transfers/new');
+
 /** Path of the nav item that represents `url` (query string and fragment ignored), or null. */
-export function activeNavPath(url: string): string | null {
+export function activeNavPath(url: string, mobile = false): string | null {
   const path = url.split(/[?#]/)[0];
-  if (path === '/transfers/new' || path.startsWith('/transfers/new/')) {
+  // On mobile there is no "New transfer" item: /transfers/new belongs to "Transfers".
+  if (!mobile && (path === '/transfers/new' || path.startsWith('/transfers/new/'))) {
     return '/transfers/new';
+  }
+  if (path === '/payments' || path.startsWith('/payments/')) {
+    return '/payments';
   }
   if (path === '/transfers' || path.startsWith('/transfers/')) {
     return '/transfers';
@@ -109,7 +117,7 @@ export function activeNavPath(url: string): string | null {
 
     @if (isMobile()) {
       <nav class="hb-bottom-nav" [attr.aria-label]="'layout.nav.label' | transloco">
-        @for (item of navItems; track item.path) {
+        @for (item of bottomNavItems; track item.path) {
           <a class="hb-bottom-nav__item" [routerLink]="item.path" [class.hb-bottom-nav__item--active]="activePath() === item.path"
             [attr.aria-current]="activePath() === item.path ? 'page' : null">
             <span class="hb-bottom-nav__indicator">
@@ -266,6 +274,28 @@ export function activeNavPath(url: string): string | null {
     .hb-bottom-nav__item--active .hb-bottom-nav__label {
       font-weight: 700;
     }
+
+    /* Five items at 360 px: 72 px each. Smaller labels and no side padding so every label stays whole. */
+    @media (max-width: 400px) {
+      .hb-bottom-nav__item {
+        padding: 8px 0;
+      }
+
+      .hb-bottom-nav__indicator {
+        width: 100%;
+        max-width: 64px;
+      }
+
+      .hb-bottom-nav__label {
+        font-size: 0.6875rem;
+        letter-spacing: -0.01em;
+        max-width: 100%;
+      }
+
+      .hb-bottom-nav__item--active .hb-bottom-nav__label {
+        font-weight: 600;
+      }
+    }
   `
 })
 export class ShellComponent {
@@ -273,6 +303,7 @@ export class ShellComponent {
   private readonly router = inject(Router);
   readonly session = inject(SessionService);
   readonly navItems = NAV_ITEMS;
+  readonly bottomNavItems = BOTTOM_NAV_ITEMS;
 
   readonly isMobile = toSignal(
     inject(BreakpointObserver).observe(MOBILE_NAV_QUERY).pipe(map((state) => state.matches)),
@@ -288,7 +319,7 @@ export class ShellComponent {
   );
 
   /** Nav item marked as current page: the status screen /transfers/:id belongs to the transfers item. */
-  readonly activePath = computed(() => activeNavPath(this.currentUrl()));
+  readonly activePath = computed(() => activeNavPath(this.currentUrl(), this.isMobile()));
 
   logout(): void {
     this.authService.logout();

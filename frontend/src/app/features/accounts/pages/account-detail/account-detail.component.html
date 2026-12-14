@@ -31,6 +31,10 @@
                 <mat-icon>savings</mat-icon>
                 {{ 'accounts.detail.newFixedDeposit' | transloco }}
               </a>
+              <a mat-stroked-button color="primary" routerLink="/payments/new" [queryParams]="{ account: acc.accountNumber }">
+                <mat-icon>receipt</mat-icon>
+                {{ 'accounts.detail.payBill' | transloco }}
+              </a>
             </div>
           </mat-card-content>
         </mat-card>

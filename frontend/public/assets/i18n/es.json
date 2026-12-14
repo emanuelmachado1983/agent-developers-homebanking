@@ -29,7 +29,8 @@
       "movements": "Movimientos",
       "transfers": "Transferencias",
       "newTransfer": "Nueva transferencia",
-      "fixedDeposits": "Plazos fijos"
+      "fixedDeposits": "Plazos fijos",
+      "payments": "Pagos"
     },
     "logout": "Cerrar sesión"
   },
@@ -84,7 +85,8 @@
       "TRANSFER_REVERSAL": "Devolución de transferencia",
       "FIXED_DEPOSIT_DEBIT": "Plazo fijo constituido",
       "FIXED_DEPOSIT_PAYOUT": "Cobro de plazo fijo",
-      "default": "Movimiento"
+      "default": "Movimiento",
+      "PAYMENT_DEBIT": "Pago de servicio"
     },
     "currency": {
       "ARS": "Pesos (ARS)",
@@ -133,7 +135,8 @@
       "pagination": "Paginado de movimientos",
       "depositDone": "Depósito realizado",
       "withdrawalDone": "Retiro realizado",
-      "newFixedDeposit": "Constituir plazo fijo"
+      "newFixedDeposit": "Constituir plazo fijo",
+      "payBill": "Pagar un servicio"
     }
   },
   "transfers": {
@@ -268,7 +271,9 @@
     "viewTransfer": "Ver transferencia",
     "viewTransferFrom": "Ver transferencia del {{date}}",
     "viewFixedDeposit": "Ver plazo fijo",
-    "viewFixedDepositFrom": "Ver plazo fijo del {{date}}"
+    "viewFixedDepositFrom": "Ver plazo fijo del {{date}}",
+    "viewPayment": "Ver pago",
+    "viewPaymentFrom": "Ver pago del {{date}}"
   },
   "shared": {
     "accountNumber": {
@@ -296,7 +301,8 @@
       "lastPage": "Última página",
       "range": "{{start}} – {{end}} de {{length}}",
       "rangeEmpty": "0 de {{length}}",
-      "itemsPerPageFixedDeposits": "Plazos fijos por página:"
+      "itemsPerPageFixedDeposits": "Plazos fijos por página:",
+      "itemsPerPagePayments": "Pagos por página:"
     },
     "stepper": {
       "optional": "Opcional",
@@ -357,7 +363,9 @@
       "sourceAccountNumber": "Elegí una cuenta de origen válida.",
       "destinationAccountNumber": "Ingresá un número de cuenta de destino válido (10 dígitos).",
       "accountNumber": "Elegí una cuenta válida.",
-      "termDays": "Elegí un plazo válido."
+      "termDays": "Elegí un plazo válido.",
+      "billerId": "Elegí un servicio válido.",
+      "customerReference": "Ingresá un número de cliente válido."
     },
     "transfer": {
       "default": "La transferencia no se pudo completar.",
@@ -366,6 +374,13 @@
     "fixedDeposit": {
       "default": "El plazo fijo no se pudo constituir.",
       "unknownReason": "El plazo fijo no se pudo constituir ({{reason}})."
+    },
+    "BILLER_NOT_FOUND": "No encontramos ese servicio.",
+    "INVALID_CUSTOMER_REFERENCE": "El número de cliente no es válido para este servicio",
+    "PAYMENT_NOT_FOUND": "No encontramos ese pago.",
+    "payment": {
+      "default": "No se pudo completar el pago.",
+      "unknownReason": "No se pudo completar el pago ({{reason}})."
     }
   },
   "fixedDeposits": {
@@ -468,6 +483,106 @@
       "insufficientHint": "Revisá tu saldo o ingresá un monto menor.",
       "tryAgain": "Intentar de nuevo",
       "requiresAttention": "Estamos revisando este plazo fijo. Tu dinero está seguro. Te vamos a avisar si necesitamos algo de vos."
+    }
+  },
+  "payments": {
+    "title": "Pagos",
+    "newTitle": "Pagar un servicio",
+    "accountLabel": "{{type}} · {{currency}} · {{number}}",
+    "accountLabelNoType": "{{currency}} · {{number}}",
+    "billerOption": "{{name}} · {{currency}}",
+    "categories": {
+      "ELECTRICITY": "Electricidad",
+      "WATER": "Agua",
+      "GAS": "Gas",
+      "PHONE": "Telefonía",
+      "INTERNET": "Internet",
+      "TAXES": "Impuestos",
+      "INSURANCE": "Seguros",
+      "OTHER": "Otro"
+    },
+    "status": {
+      "PENDING": "Procesando…",
+      "COMPLETED": "Pagado",
+      "FAILED": "Rechazado",
+      "REQUIRES_ATTENTION": "En revisión"
+    },
+    "list": {
+      "loading": "Cargando pagos",
+      "empty": "Todavía no pagaste servicios",
+      "columns": {
+        "date": "Fecha",
+        "biller": "Servicio",
+        "reference": "Número de cliente",
+        "account": "Cuenta",
+        "amount": "Monto",
+        "status": "Estado"
+      },
+      "viewFrom": "Ver pago de {{amount}} a {{biller}}, realizado el {{date}}",
+      "pagination": "Paginación de pagos"
+    },
+    "form": {
+      "loading": "Cargando cuentas y servicios",
+      "noAccounts": "Necesitás una cuenta para pagar un servicio.",
+      "goToAccounts": "Ir a mis cuentas",
+      "steps": {
+        "data": "Datos"
+      },
+      "biller": {
+        "label": "Servicio",
+        "required": "Elegí el servicio."
+      },
+      "account": {
+        "label": "Cuenta",
+        "required": "Elegí la cuenta.",
+        "summary": "Saldo disponible:",
+        "none": "No tenés cuentas en {{currency}} para pagar este servicio",
+        "currencyMismatch": "La cuenta y el servicio tienen monedas distintas."
+      },
+      "reference": {
+        "label": "Número de cliente",
+        "hint": "Número de cliente que figura en tu factura",
+        "required": "Ingresá el número de cliente.",
+        "invalid": "El número de cliente no es válido para este servicio",
+        "tooLong": "El número de cliente puede tener hasta 30 caracteres."
+      },
+      "amount": {
+        "label": "Monto"
+      }
+    },
+    "confirm": {
+      "heading": "Revisá los datos",
+      "button": "Pagar {{amount}}",
+      "buttonShort": "Confirmar",
+      "biller": "Servicio",
+      "reference": "Número de cliente",
+      "account": "Cuenta",
+      "amount": "Monto",
+      "sent": "Pago solicitado",
+      "ambiguousSubmit": "No pudimos confirmar si el pago se envió. Revisá tu lista de pagos antes de intentar de nuevo.",
+      "viewMine": "Ver mis pagos",
+      "exceedsBalance": "El monto es mayor al saldo disponible de la cuenta. El pago podría ser rechazado.",
+      "fixFields": "Corregí los campos marcados."
+    },
+    "detail": {
+      "title": "Pago",
+      "loading": "Buscando tu pago…",
+      "notFound": "No encontramos ese pago",
+      "viewAll": "Ver todos los pagos",
+      "biller": "Servicio",
+      "reference": "Número de cliente",
+      "account": "Cuenta",
+      "amount": "Monto",
+      "created": "Solicitado",
+      "completed": "Pagado el",
+      "pollFailed": "No pudimos actualizar el estado.",
+      "stillProcessing": "Esto está tardando más de lo normal. Volvé a revisar en un momento.",
+      "completedMessage": "Tu pago se completó.",
+      "insufficientHint": "Revisá tu saldo o ingresá un monto menor.",
+      "failedNextStep": "Podés intentar de nuevo con otro monto u otra cuenta.",
+      "tryAgain": "Intentar de nuevo",
+      "payAnother": "Pagar otro servicio",
+      "requiresAttention": "Estamos revisando este pago; tu dinero está seguro. Te vamos a avisar si necesitamos algo de vos."
     }
   }
 }

@@ -29,7 +29,8 @@
       "movements": "Movements",
       "transfers": "Transfers",
       "newTransfer": "New transfer",
-      "fixedDeposits": "Fixed deposits"
+      "fixedDeposits": "Fixed deposits",
+      "payments": "Payments"
     },
     "logout": "Log out"
   },
@@ -84,7 +85,8 @@
       "TRANSFER_REVERSAL": "Transfer refund",
       "FIXED_DEPOSIT_DEBIT": "Fixed deposit",
       "FIXED_DEPOSIT_PAYOUT": "Fixed deposit payout",
-      "default": "Movement"
+      "default": "Movement",
+      "PAYMENT_DEBIT": "Bill payment"
     },
     "currency": {
       "ARS": "Argentine pesos (ARS)",
@@ -133,7 +135,8 @@
       "pagination": "Movements pagination",
       "depositDone": "Deposit completed",
       "withdrawalDone": "Withdrawal completed",
-      "newFixedDeposit": "New fixed deposit"
+      "newFixedDeposit": "New fixed deposit",
+      "payBill": "Pay a bill"
     }
   },
   "transfers": {
@@ -268,7 +271,9 @@
     "viewTransfer": "View transfer",
     "viewTransferFrom": "View transfer from {{date}}",
     "viewFixedDeposit": "View fixed deposit",
-    "viewFixedDepositFrom": "View fixed deposit from {{date}}"
+    "viewFixedDepositFrom": "View fixed deposit from {{date}}",
+    "viewPayment": "View payment",
+    "viewPaymentFrom": "View payment from {{date}}"
   },
   "shared": {
     "accountNumber": {
@@ -296,7 +301,8 @@
       "lastPage": "Last page",
       "range": "{{start}} – {{end}} of {{length}}",
       "rangeEmpty": "0 of {{length}}",
-      "itemsPerPageFixedDeposits": "Fixed deposits per page:"
+      "itemsPerPageFixedDeposits": "Fixed deposits per page:",
+      "itemsPerPagePayments": "Payments per page:"
     },
     "stepper": {
       "optional": "Optional",
@@ -357,7 +363,9 @@
       "sourceAccountNumber": "Choose a valid source account.",
       "destinationAccountNumber": "Enter a valid destination account number (10 digits).",
       "accountNumber": "Choose a valid account.",
-      "termDays": "Choose a valid term."
+      "termDays": "Choose a valid term.",
+      "billerId": "Choose a valid biller.",
+      "customerReference": "Enter a valid customer number."
     },
     "transfer": {
       "default": "The transfer couldn't be completed.",
@@ -366,6 +374,13 @@
     "fixedDeposit": {
       "default": "The fixed deposit couldn't be set up.",
       "unknownReason": "The fixed deposit couldn't be set up ({{reason}})."
+    },
+    "BILLER_NOT_FOUND": "We couldn't find that biller.",
+    "INVALID_CUSTOMER_REFERENCE": "This customer number is not valid for this biller",
+    "PAYMENT_NOT_FOUND": "We couldn't find that payment.",
+    "payment": {
+      "default": "The payment couldn't be completed.",
+      "unknownReason": "The payment couldn't be completed ({{reason}})."
     }
   },
   "fixedDeposits": {
@@ -468,6 +483,106 @@
       "insufficientHint": "Check your balance or lower the amount.",
       "tryAgain": "Try again",
       "requiresAttention": "We are reviewing this deposit. Your money is safe. We will contact you if we need anything from you."
+    }
+  },
+  "payments": {
+    "title": "Payments",
+    "newTitle": "Pay a bill",
+    "accountLabel": "{{type}} · {{currency}} · {{number}}",
+    "accountLabelNoType": "{{currency}} · {{number}}",
+    "billerOption": "{{name}} · {{currency}}",
+    "categories": {
+      "ELECTRICITY": "Electricity",
+      "WATER": "Water",
+      "GAS": "Gas",
+      "PHONE": "Phone",
+      "INTERNET": "Internet",
+      "TAXES": "Taxes",
+      "INSURANCE": "Insurance",
+      "OTHER": "Other"
+    },
+    "status": {
+      "PENDING": "Processing…",
+      "COMPLETED": "Paid",
+      "FAILED": "Rejected",
+      "REQUIRES_ATTENTION": "Under review"
+    },
+    "list": {
+      "loading": "Loading payments",
+      "empty": "You haven't paid any bills yet.",
+      "columns": {
+        "date": "Date",
+        "biller": "Biller",
+        "reference": "Customer number",
+        "account": "Account",
+        "amount": "Amount",
+        "status": "Status"
+      },
+      "viewFrom": "View payment of {{amount}} to {{biller}}, made on {{date}}",
+      "pagination": "Payments pagination"
+    },
+    "form": {
+      "loading": "Loading accounts and billers",
+      "noAccounts": "You need an account to pay a bill.",
+      "goToAccounts": "Go to my accounts",
+      "steps": {
+        "data": "Details"
+      },
+      "biller": {
+        "label": "Biller",
+        "required": "Choose the biller."
+      },
+      "account": {
+        "label": "Account",
+        "required": "Choose the account.",
+        "summary": "Available balance:",
+        "none": "You have no {{currency}} account to pay this bill",
+        "currencyMismatch": "The account and the biller have different currencies."
+      },
+      "reference": {
+        "label": "Customer number",
+        "hint": "Customer number shown on your bill",
+        "required": "Enter the customer number.",
+        "invalid": "This customer number is not valid for this biller",
+        "tooLong": "The customer number can have up to 30 characters."
+      },
+      "amount": {
+        "label": "Amount"
+      }
+    },
+    "confirm": {
+      "heading": "Review the details",
+      "button": "Pay {{amount}}",
+      "buttonShort": "Confirm",
+      "biller": "Biller",
+      "reference": "Customer number",
+      "account": "Account",
+      "amount": "Amount",
+      "sent": "Payment requested",
+      "ambiguousSubmit": "We couldn't confirm whether the payment was sent. Check your payments list before trying again.",
+      "viewMine": "View my payments",
+      "exceedsBalance": "The amount is more than the available balance of the account. The payment may be rejected.",
+      "fixFields": "Fix the marked fields."
+    },
+    "detail": {
+      "title": "Payment",
+      "loading": "Looking for your payment…",
+      "notFound": "We couldn't find that payment",
+      "viewAll": "View all payments",
+      "biller": "Biller",
+      "reference": "Customer number",
+      "account": "Account",
+      "amount": "Amount",
+      "created": "Requested",
+      "completed": "Paid on",
+      "pollFailed": "We couldn't update the status.",
+      "stillProcessing": "This is taking longer than usual. Check again in a moment.",
+      "completedMessage": "Your payment was completed.",
+      "insufficientHint": "Check your balance or lower the amount.",
+      "failedNextStep": "You can try again with another amount or account.",
+      "tryAgain": "Try again",
+      "payAnother": "Pay another bill",
+      "requiresAttention": "We're reviewing this payment. Your money is safe. We'll contact you if we need anything from you."
     }
   }
 }

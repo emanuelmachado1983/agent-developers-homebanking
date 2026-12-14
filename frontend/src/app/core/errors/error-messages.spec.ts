@@ -9,6 +9,7 @@ import {
   keyForFieldError,
   keyForProblemDetail,
   keyForFixedDepositFailureReason,
+  keyForPaymentFailureReason,
   keyForTransferFailureReason
 } from './error-messages';
 
@@ -30,7 +31,7 @@ describe('error-messages', () => {
     for (const code of KNOWN_ERROR_CODES) {
       expect(keyForErrorCode(code)).toBe(`errors.${code}`);
     }
-    expect(KNOWN_ERROR_CODES.length).toBe(24);
+    expect(KNOWN_ERROR_CODES.length).toBe(27);
   });
 
   // AC-009-05
@@ -62,11 +63,20 @@ describe('error-messages', () => {
 
   // AC-011-09
   it('knows the fixed deposit error codes and the field names of the form', () => {
-    for (const code of ['TERM_NOT_OFFERED', 'AMOUNT_BELOW_MINIMUM', 'PAYOUT_ABOVE_MAXIMUM', 'FIXED_DEPOSIT_NOT_FOUND']) {
+    for (const code of ['TERM_NOT_OFFERED', 'AMOUNT_BELOW_MINIMUM', 'PAYOUT_ABOVE_MAXIMUM', 'FIXED_DEPOSIT_NOT_FOUND', 'BILLER_NOT_FOUND', 'INVALID_CUSTOMER_REFERENCE', 'PAYMENT_NOT_FOUND']) {
       expect(keyForErrorCode(code)).toBe('errors.' + code);
     }
     expect(keyForFieldError('termDays')).toBe('errors.field.termDays');
     expect(keyForFieldError('accountNumber')).toBe('errors.field.accountNumber');
+  });
+
+  // AC-013-08
+  it('maps the failure reason of a payment and has fallbacks that say payment', () => {
+    expect(keyForPaymentFailureReason('INSUFFICIENT_FUNDS')).toEqual({ key: 'errors.INSUFFICIENT_FUNDS' });
+    expect(keyForPaymentFailureReason(null)).toEqual({ key: 'errors.payment.default' });
+    expect(keyForPaymentFailureReason('X')).toEqual({ key: 'errors.payment.unknownReason', params: { reason: 'X' } });
+    expect(keyForFieldError('customerReference')).toBe('errors.field.customerReference');
+    expect(keyForFieldError('billerId')).toBe('errors.field.billerId');
   });
 
   // AC-009-05
@@ -85,7 +95,7 @@ describe('error-messages', () => {
           expect(text).withContext(code).not.toBe(`errors.${code}`);
           expect(text.trim()).withContext(code).not.toBe('');
         }
-        for (const key of ['errors.default', 'errors.transfer.default', 'errors.field.default']) {
+        for (const key of ['errors.default', 'errors.transfer.default', 'errors.field.default', 'errors.payment.default']) {
           expect(transloco.translate(key)).withContext(key).not.toBe(key);
         }
       });
