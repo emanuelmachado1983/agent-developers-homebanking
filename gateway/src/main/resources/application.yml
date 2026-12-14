@@ -28,6 +28,10 @@ spring:
               uri: ${FIXED_DEPOSITS_URL:http://localhost:8085}
               predicates:
                 - Path=/api/fixed-deposits/**
+            - id: payments-service
+              uri: ${PAYMENTS_URL:http://localhost:8086}
+              predicates:
+                - Path=/api/payments/**
             - id: movements-service
               uri: ${MOVEMENTS_URL:http://localhost:8084}
               predicates:

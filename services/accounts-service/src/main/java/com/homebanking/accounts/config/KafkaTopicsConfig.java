@@ -27,4 +27,9 @@ public class KafkaTopicsConfig {
     NewTopic fixedDepositsRepliesTopic() {
         return TopicDefaults.producedTopic(ReplyTopicsProperties.FIXED_DEPOSITS_REPLIES);
     }
+
+    @Bean
+    NewTopic paymentsRepliesTopic() {
+        return TopicDefaults.producedTopic(ReplyTopicsProperties.PAYMENTS_REPLIES);
+    }
 }

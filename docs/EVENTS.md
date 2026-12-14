@@ -23,13 +23,15 @@ All topics: 3 partitions, replication factor 1 (single local broker). Each consu
 | Topic | Producer | Consumers | Key | Messages |
 |---|---|---|---|---|
 | `users.events` | users | accounts | userId | `UserRegistered.v1` |
-| `accounts.events` | accounts | transfers, movements, fixed-deposits | accountNumber | `AccountOpened.v1`, `LedgerEntryRecorded.v1` |
-| `accounts.commands` | transfers, fixed-deposits (later: payments, loans, ...) | accounts | accountNumber | `DebitAccount.v1`, `CreditAccount.v1` |
+| `accounts.events` | accounts | transfers, movements, fixed-deposits, payments | accountNumber | `AccountOpened.v1`, `LedgerEntryRecorded.v1` |
+| `accounts.commands` | transfers, fixed-deposits, payments (later: loans, ...) | accounts | accountNumber | `DebitAccount.v1`, `CreditAccount.v1` |
 | `transfers.replies` | accounts | transfers | sagaId | `AccountDebited.v1`, `AccountDebitRejected.v1`, `AccountCredited.v1`, `AccountCreditRejected.v1` |
 | `transfers.events` | transfers | movements | transferId | `TransferCompleted.v1`, `TransferFailed.v1` |
 | `fixed-deposits.replies` | accounts | fixed-deposits | sagaId | `AccountDebited.v1`, `AccountDebitRejected.v1`, `AccountCredited.v1`, `AccountCreditRejected.v1` |
+| `payments.replies` | accounts | payments | sagaId | `AccountDebited.v1`, `AccountDebitRejected.v1` |
 
-accounts-service only sends replies to a known reply topic (allowlist: `transfers.replies`, `fixed-deposits.replies`).
+accounts-service only sends replies to a known reply topic (allowlist: `transfers.replies`, `fixed-deposits.replies`,
+`payments.replies`).
 
 ## Messages
 
@@ -42,10 +44,11 @@ accounts-service only sends replies to a known reply topic (allowlist: `transfer
 ### `LedgerEntryRecorded.v1`
 `{ entryId, accountNumber, ownerId, entryType, amount, currency, balanceAfter, description, reference, recordedAt }`
 `entryType`: `DEPOSIT`, `WITHDRAWAL`, `TRANSFER_OUT`, `TRANSFER_IN`, `TRANSFER_REVERSAL`, `FIXED_DEPOSIT_DEBIT`,
-`FIXED_DEPOSIT_PAYOUT` (the last two added in SPEC-010, D-010-06). Credits: `DEPOSIT`, `TRANSFER_IN`,
-`TRANSFER_REVERSAL`, `FIXED_DEPOSIT_PAYOUT`; debits: `WITHDRAWAL`, `TRANSFER_OUT`, `FIXED_DEPOSIT_DEBIT`.
-`reference`: id of the business operation (transferId, fixed deposit id), null for deposits/withdrawals.
-Commands may carry: `DebitAccount` → `TRANSFER_OUT`, `FIXED_DEPOSIT_DEBIT`; `CreditAccount` → `TRANSFER_IN`,
+`FIXED_DEPOSIT_PAYOUT` (added in SPEC-010, D-010-06), `PAYMENT_DEBIT` (added in SPEC-012, D-012-06). Credits:
+`DEPOSIT`, `TRANSFER_IN`, `TRANSFER_REVERSAL`, `FIXED_DEPOSIT_PAYOUT`; debits: `WITHDRAWAL`, `TRANSFER_OUT`,
+`FIXED_DEPOSIT_DEBIT`, `PAYMENT_DEBIT`.
+`reference`: id of the business operation (transferId, fixed deposit id, payment id), null for deposits/withdrawals.
+Commands may carry: `DebitAccount` → `TRANSFER_OUT`, `FIXED_DEPOSIT_DEBIT`, `PAYMENT_DEBIT`; `CreditAccount` → `TRANSFER_IN`,
 `TRANSFER_REVERSAL`, `FIXED_DEPOSIT_PAYOUT`.
 
 ### `DebitAccount.v1` (command → accounts)
@@ -116,3 +119,19 @@ Rules: the same as the transfer saga (state + outbox in one transaction; determi
 from the deposit id; duplicate or late replies ignored; unknown sagaId → `fixed-deposits.replies-dlt`; timeouts re-send
 the same command and never decide an outcome). Replies go to `fixed-deposits.replies`. No event is published by
 fixed-deposits-service: the statement shows a deposit through its two ledger entries.
+
+## Payment saga (orchestrated by payments-service, SPEC-012)
+```
+POST /api/payments
+   │ (sync validation against the accounts replica: ownership; biller in the catalog; currency = biller's;
+   │  customer reference matches the biller's pattern)
+   ▼
+PENDING ──send DebitAccount(account, PAYMENT_DEBIT, description "<billerName> <customerReference>")──►
+   ├─ AccountDebited ────────────────────────────────────► COMPLETED
+   ├─ AccountDebitRejected ──────────────────────────────► FAILED (reason)
+   └─ timeouts exhausted ────────────────────────────────► REQUIRES_ATTENTION (DEBIT_TIMEOUT)
+```
+Rules: the same as the other sagas (state + outbox in one transaction; deterministic operationId `debit` from the
+payment id; duplicate or late replies ignored; unknown sagaId → `payments.replies-dlt`; timeouts re-send the same
+command and never decide an outcome). Replies go to `payments.replies`. No event is published by payments-service: the
+statement shows a payment through its ledger entry.
