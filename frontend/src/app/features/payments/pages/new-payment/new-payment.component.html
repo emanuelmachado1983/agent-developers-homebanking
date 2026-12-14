@@ -171,6 +171,9 @@
             </dd>
           </dl>
 
+          @if (amountExceedsBalance()) {
+            <p class="hb-warning" role="status">{{ 'payments.confirm.exceedsBalance' | transloco }}</p>
+          }
           @if (submitError(); as key) {
             <p class="hb-form-error" role="alert">{{ key | transloco }}</p>
           }

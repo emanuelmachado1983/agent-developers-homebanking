@@ -80,7 +80,7 @@
                 <p class="hb-success-message">{{ 'payments.detail.completedMessage' | transloco }}</p>
               }
               @case ('FAILED') {
-                <p class="hb-form-error" role="alert">{{ failure.key | transloco: failure.params }}</p>
+                <p class="hb-form-error">{{ failure.key | transloco: failure.params }}</p>
                 @if (p.failureReason === 'INSUFFICIENT_FUNDS') {
                   <p>{{ 'payments.detail.insufficientHint' | transloco }}</p>
                 }

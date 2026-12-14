@@ -113,6 +113,15 @@ describe('PaymentDetailComponent', () => {
     }
   });
 
+  it('after a polling error with a loaded PENDING payment, shows "Reintentar" and not "Actualizar"', () => {
+    emit(payment('PENDING'));
+    fail(new HttpErrorResponse({ status: 500, error: { errorCode: 'INTERNAL_ERROR' } }));
+
+    const labels = Array.from(root().querySelectorAll('button')).map((b) => b.textContent ?? '');
+    expect(labels.some((l) => l.includes('Reintentar'))).toBeTrue();
+    expect(labels.some((l) => l.includes('Actualizar'))).toBeFalse();
+  });
+
   // AC-013-05
   it('goes from "Procesando…" with a spinner to "Pagado" and stops polling', () => {
     emit(payment('PENDING'));

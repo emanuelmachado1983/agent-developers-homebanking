@@ -274,6 +274,27 @@ describe('NewPaymentComponent', () => {
     expect(component.form.controls.billerId.value).toBe('');
   });
 
+  // AC-013-02
+  it('the confirmation warns, without blocking, when the amount is above the account balance', () => {
+    create();
+    setValues({ billerId: 'northern-electric', accountNumber: '0000000001', customerReference: '00123456', amount: '500000,01' });
+    component.goToConfirmation();
+    fixture.detectChanges();
+    expect(component.amountExceedsBalance()).toBeTrue();
+    expect(text()).toContain('mayor al saldo disponible');
+    const confirmButton = Array.from(root().querySelectorAll('button')).find((b) => (b.textContent ?? '').includes('Pagar')) as HTMLButtonElement | undefined;
+    expect(confirmButton?.disabled).toBeFalse();
+  });
+
+  it('does not warn when the amount equals or is below the balance', () => {
+    create();
+    setValues({ billerId: 'northern-electric', accountNumber: '0000000001', customerReference: '00123456', amount: '500000,00' });
+    expect(component.amountExceedsBalance()).toBeFalse();
+    component.goToConfirmation();
+    fixture.detectChanges();
+    expect(text()).not.toContain('mayor al saldo disponible');
+  });
+
   // AC-013-04
   it('"Continuar" is disabled until the form is valid and nothing is sent before the confirmation', () => {
     create();

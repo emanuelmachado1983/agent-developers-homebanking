@@ -70,7 +70,7 @@ export class PaymentDetailComponent implements OnInit {
   /** Polling ended (30 s) and the payment is still PENDING. */
   readonly timedOut = computed(() => this.state() === 'loaded' && !this.polling() && this.inProgress() && !this.pollError());
 
-  readonly canRefresh = computed(() => this.state() === 'loaded' && !this.polling() && this.inProgress());
+  readonly canRefresh = computed(() => this.state() === 'loaded' && !this.polling() && this.inProgress() && !this.pollError());
 
   private subscription: Subscription | null = null;
 

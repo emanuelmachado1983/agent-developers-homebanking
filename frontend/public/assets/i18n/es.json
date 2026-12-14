@@ -561,6 +561,7 @@
       "sent": "Pago solicitado",
       "ambiguousSubmit": "No pudimos confirmar si el pago se envió. Revisá tu lista de pagos antes de intentar de nuevo.",
       "viewMine": "Ver mis pagos",
+      "exceedsBalance": "El monto es mayor al saldo disponible de la cuenta. El pago podría ser rechazado.",
       "fixFields": "Corregí los campos marcados."
     },
     "detail": {

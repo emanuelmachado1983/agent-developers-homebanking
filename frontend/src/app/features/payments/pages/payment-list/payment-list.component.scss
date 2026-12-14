@@ -79,7 +79,7 @@
 
   .hb-pay-card__details {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 4px 16px;
     margin: 8px 0 0;
   }
@@ -90,7 +90,25 @@
 
   .hb-pay-card__details dd {
     margin: 0;
+    min-width: 0;
     text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .hb-pay-card__details dd .hb-nowrap {
+    white-space: normal;
+  }
+
+  @media (max-width: 400px) {
+    .hb-pay-card__details {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+
+    .hb-pay-card__details dd {
+      text-align: left;
+      margin-bottom: 8px;
+    }
   }
 }
 

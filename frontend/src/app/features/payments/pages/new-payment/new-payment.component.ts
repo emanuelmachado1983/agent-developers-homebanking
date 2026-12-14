@@ -29,6 +29,7 @@ import {
 } from '../../../../shared/validators/amount.validator';
 import { ACCOUNT_TYPE_KEYS } from '../../../accounts/account-labels';
 import { AccountsService } from '../../../accounts/services/accounts.service';
+import { isAmountGreater } from '../../../fixed-deposits/amount-compare';
 import { categoryKey, groupBillers, matchesReferencePattern } from '../../biller-helpers';
 import { PaymentsService } from '../../services/payments.service';
 
@@ -157,6 +158,13 @@ export class NewPaymentComponent {
   );
 
   readonly normalizedAmount = computed(() => normalizeAmount(this.formValue().amount ?? '', this.language.active()));
+
+  /** The amount is above the selected account's balance: a warning in the confirmation, never a block. */
+  readonly amountExceedsBalance = computed(() => {
+    const account = this.selectedAccount();
+    const amount = this.normalizedAmount();
+    return !!account && !!amount && isAmountGreater(amount, account.balance);
+  });
 
   /** The reference as it is sent: trimmed. */
   readonly trimmedReference = computed(() => (this.formValue().customerReference ?? '').trim());

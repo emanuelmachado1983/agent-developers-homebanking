@@ -561,6 +561,7 @@
       "sent": "Payment requested",
       "ambiguousSubmit": "We couldn't confirm whether the payment was sent. Check your payments list before trying again.",
       "viewMine": "View my payments",
+      "exceedsBalance": "The amount is more than the available balance of the account. The payment may be rejected.",
       "fixFields": "Fix the marked fields."
     },
     "detail": {
