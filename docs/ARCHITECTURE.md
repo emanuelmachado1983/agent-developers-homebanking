@@ -92,8 +92,8 @@ Shared code for 1–3 lives in `libs/messaging`, so each service doesn't reimple
 ## Sagas
 Business processes that span services are **orchestrated sagas**: one service owns the process, keeps its state in its DB,
 sends commands and reacts to replies (including compensation). Simple notifications (`UserRegistered`) are plain events,
-not sagas. Sagas: the transfer (SPEC-004, SPEC-008), the fixed deposit constitution and payout (SPEC-010) the bill payment (SPEC-012) and the loan disbursement and installments (SPEC-014); see
-EVENTS.md.
+not sagas. Sagas: the transfer (SPEC-004, SPEC-008), the fixed deposit constitution and payout (SPEC-010),
+the bill payment (SPEC-012) and the loan disbursement and installments (SPEC-014); see EVENTS.md.
 
 ## Security
 - users-service issues JWTs (HS256, secret `JWT_SECRET`). The gateway validates them with the same secret.
