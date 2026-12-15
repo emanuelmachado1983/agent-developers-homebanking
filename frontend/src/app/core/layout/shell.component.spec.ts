@@ -225,6 +225,42 @@ describe('ShellComponent navigation', () => {
     expect(el().querySelector('[role="menu"]')).toBeNull();
   });
 
+  it('the menu is inside the bottom bar, aria-controls exists only while open, Home/End move the focus', async () => {
+    setMobile(true);
+    expect(moreButton().hasAttribute('aria-controls')).toBeFalse();
+    moreButton().click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const menu = el().querySelector('nav.hb-bottom-nav #hb-more-menu');
+    expect(menu).not.toBeNull();
+    expect(moreButton().getAttribute('aria-controls')).toBe('hb-more-menu');
+    const items = Array.from(el().querySelectorAll<HTMLAnchorElement>('[role="menuitem"]'));
+    items[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    expect(document.activeElement).toBe(items[items.length - 1]);
+    items[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    expect(document.activeElement).toBe(items[0]);
+  });
+
+  it('the menu closes on any navigation, for example browser Back', async () => {
+    setMobile(true);
+    const router = TestBed.inject(Router);
+    moreButton().click();
+    fixture.detectChanges();
+    expect(el().querySelector('[role="menu"]')).not.toBeNull();
+
+    await router.navigateByUrl('/accounts');
+    fixture.detectChanges();
+    expect(el().querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it('"Más" carries aria-current while a section of its menu is open', async () => {
+    setMobile(true);
+    await TestBed.inject(Router).navigateByUrl('/loans');
+    fixture.detectChanges();
+    expect(moreButton().getAttribute('aria-current')).toBe('page');
+  });
+
   // AC-015-01
   it('mobile: "Más" is highlighted on /fixed-deposits and /loans/..., and the menu marks the current item', async () => {
     setMobile(true);

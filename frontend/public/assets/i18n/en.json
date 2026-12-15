@@ -676,7 +676,8 @@
       "account": {
         "label": "Account",
         "hint": "The money goes here and the installments are debited from here",
-        "required": "Choose the account."
+        "required": "Choose the account.",
+        "summary": "Available balance:"
       },
       "quote": {
         "title": "Simulation",

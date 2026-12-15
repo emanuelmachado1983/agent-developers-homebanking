@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, ElementRef, computed, effect, inject, signal, viewChild, viewChildren } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild, viewChildren } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -139,7 +139,8 @@ export function activeNavPath(url: string, mobile = false): string | null {
           @if (item.path === morePath) {
             <button type="button" class="hb-bottom-nav__item hb-bottom-nav__more" #moreButton
               [class.hb-bottom-nav__item--active]="activePath() === item.path" aria-haspopup="menu"
-              [attr.aria-expanded]="moreOpen()" aria-controls="hb-more-menu" (click)="toggleMore()">
+              [attr.aria-current]="activePath() === item.path ? 'page' : null"
+              [attr.aria-expanded]="moreOpen()" [attr.aria-controls]="moreOpen() ? 'hb-more-menu' : null" (click)="toggleMore()">
               <span class="hb-bottom-nav__indicator">
                 <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
               </span>
@@ -155,21 +156,21 @@ export function activeNavPath(url: string, mobile = false): string | null {
           </a>
           }
         }
+        @if (moreOpen()) {
+          <div class="hb-more-backdrop" (click)="closeMore(false)" aria-hidden="true"></div>
+          <div id="hb-more-menu" class="hb-more-menu" role="menu" [attr.aria-label]="'layout.nav.moreMenu' | transloco"
+            (keydown)="onMoreKeydown($event)">
+            @for (item of moreItems; track item.path) {
+              <a #moreItem role="menuitem" class="hb-more-item" [routerLink]="item.path"
+                [attr.aria-current]="sectionPath() === item.path ? 'page' : null"
+                [class.hb-more-active]="sectionPath() === item.path" (click)="closeMore(false)">
+                <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+                <span>{{ item.labelKey | transloco }}</span>
+              </a>
+            }
+          </div>
+        }
       </nav>
-      @if (moreOpen()) {
-        <div class="hb-more-backdrop" (click)="closeMore(false)" aria-hidden="true"></div>
-        <div id="hb-more-menu" class="hb-more-menu" role="menu" [attr.aria-label]="'layout.nav.moreMenu' | transloco"
-          (keydown)="onMoreKeydown($event)">
-          @for (item of moreItems; track item.path) {
-            <a #moreItem role="menuitem" class="hb-more-item" [routerLink]="item.path"
-              [attr.aria-current]="sectionPath() === item.path ? 'page' : null"
-              [class.hb-more-active]="sectionPath() === item.path" (click)="closeMore(false)">
-              <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
-              <span>{{ item.labelKey | transloco }}</span>
-            </a>
-          }
-        </div>
-      }
     }
   `,
   styles: `
@@ -430,6 +431,11 @@ export class ShellComponent {
         this.moreItemLinks()[0]?.nativeElement.focus();
       }
     });
+    // Any navigation (links, browser Back) closes the menu.
+    effect(() => {
+      this.currentUrl();
+      untracked(() => this.moreOpen.set(false));
+    });
   }
 
   toggleMore(): void {
@@ -453,6 +459,12 @@ export class ShellComponent {
     } else if (event.key === 'ArrowDown') {
       event.preventDefault();
       links[(index + 1) % links.length]?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      links[0]?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      links[links.length - 1]?.focus();
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       links[(index - 1 + links.length) % links.length]?.focus();

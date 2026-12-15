@@ -38,7 +38,7 @@ import {
 } from '../../../../shared/validators/amount.validator';
 import { ACCOUNT_TYPE_KEYS } from '../../../accounts/account-labels';
 import { AccountsService } from '../../../accounts/services/accounts.service';
-import { isAmountGreater } from '../../../fixed-deposits/amount-compare';
+import { isAmountGreater } from '../../../../shared/validators/amount-compare';
 import { isActiveLoan } from '../../loan-helpers';
 import { LoansService } from '../../services/loans.service';
 
@@ -279,6 +279,10 @@ export class NewLoanComponent {
     if (params.get('term') && this.termOptions().some((rate) => rate.termMonths === term)) {
       this.form.controls.termMonths.setValue(term);
     }
+    // Exactly one ARS account and none chosen: preselect it.
+    if (!this.form.controls.accountNumber.value && this.arsAccounts().length === 1) {
+      this.form.controls.accountNumber.setValue(this.arsAccounts()[0].accountNumber);
+    }
   }
 
   private buildRequest(): QuoteRequest | null {
@@ -300,6 +304,12 @@ export class NewLoanComponent {
     this.returnReason.set(null);
     this.submitError.set(null);
     const request = this.buildRequest();
+    const previous = this.currentRequest();
+    const state = this.quote();
+    // Same amount and term (account change, language switch): keep the quote on screen, don't ask again.
+    if (request && sameRequest(request, previous) && (state.kind === 'ok' || state.kind === 'loading')) {
+      return;
+    }
     this.currentRequest.set(request);
     this.quote.set(request ? { kind: 'loading' } : { kind: 'idle' });
     this.requests$.next(request);

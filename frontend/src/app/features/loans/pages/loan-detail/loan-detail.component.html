@@ -165,7 +165,7 @@
           </mat-card-content>
         </mat-card>
 
-        @if (l.installments?.length; as count) {
+        @if (l.installments?.length) {
           <section class="hb-schedule-section">
             <h2>{{ (withProgress() ? 'loans.detail.schedule' : 'loans.detail.plan') | transloco }}</h2>
             <app-loan-schedule [rows]="l.installments ?? []" [currency]="l.currency" [withStatus]="withProgress()" />

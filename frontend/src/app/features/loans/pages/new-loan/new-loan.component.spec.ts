@@ -7,6 +7,7 @@ import { CreateLoanResponse, LoanQuoteResponse, Page, LoanResponse } from '../..
 import { provideI18nTesting } from '../../../../../testing/i18n-testing';
 import { ARS_ACCOUNT, OFFER, USD_ACCOUNT, loan, problem, quoteFor } from '../../../../../testing/loan-fixtures';
 import { AccountsService } from '../../../accounts/services/accounts.service';
+import { LanguageService } from '../../../../core/i18n/language.service';
 import { LoansService } from '../../services/loans.service';
 import { NewLoanComponent, QUOTE_DEBOUNCE_MS } from './new-loan.component';
 
@@ -151,10 +152,58 @@ describe('NewLoanComponent', () => {
     query = { account: '0000000002', term: '7', amount: 'abc' };
     create();
 
-    expect(component.form.controls.accountNumber.value).toBe('');
+    // The only ARS account is preselected when ?account= is not usable.
+    expect(component.form.controls.accountNumber.value).toBe('0000000001');
     expect(component.form.controls.termMonths.value).toBeNull();
     expect(component.form.controls.amount.value).toBe('');
   });
+
+  it('preselects the only ARS account and shows its available balance', () => {
+    create();
+
+    expect(component.form.controls.accountNumber.value).toBe('0000000001');
+    expect(root().querySelector('.hb-available-balance')?.textContent).toContain('Saldo disponible');
+    expect(root().querySelector('.hb-available-balance')?.textContent).toContain('500.000,00');
+  });
+
+  it('does not preselect when there are two ARS accounts', () => {
+    accounts.list.and.returnValue(of([ARS_ACCOUNT, { ...ARS_ACCOUNT, accountNumber: '0000000009' }]));
+    create();
+
+    expect(component.form.controls.accountNumber.value).toBe('');
+  });
+
+  it('keeps the quote and does not ask again when only the account changes', fakeAsync(() => {
+    accounts.list.and.returnValue(of([ARS_ACCOUNT, { ...ARS_ACCOUNT, accountNumber: '0000000009' }]));
+    create();
+    fillAndQuote();
+    expect(service.quote).toHaveBeenCalledTimes(1);
+    expect(component.canContinue()).toBeTrue();
+
+    fill('0000000009', '10000,00', 6);
+    expect(component.quote().kind).toBe('ok');
+    tick(QUOTE_DEBOUNCE_MS);
+    expect(service.quote).toHaveBeenCalledTimes(1);
+    expect(component.canContinue()).toBeTrue();
+  }));
+
+  it('a language switch on the confirmation step keeps the summary and does not ask for a new quote', fakeAsync(() => {
+    create();
+    fillAndQuote();
+    continueButton().click();
+    fixture.detectChanges();
+
+    TestBed.inject(LanguageService).set('en');
+    tick(QUOTE_DEBOUNCE_MS);
+    fixture.detectChanges();
+
+    expect(component.step()).toBe('confirm');
+    expect(service.quote).toHaveBeenCalledTimes(1);
+    expect(component.matchingQuote()).not.toBeNull();
+    expect(confirmButton().disabled).toBeFalse();
+    expect(root().querySelector('.hb-confirmation-list')).not.toBeNull();
+    expect(service.create).not.toHaveBeenCalled();
+  }));
 
   // AC-015-02
   it('requests the quote ~400 ms after the last change, once, with the normalized amount', fakeAsync(() => {

@@ -7,6 +7,7 @@ import {
   isAmbiguousFailure,
   keyForErrorCode,
   keyForFieldError,
+  keyForLoanFailureReason,
   keyForProblemDetail,
   keyForFixedDepositFailureReason,
   keyForPaymentFailureReason,
@@ -32,6 +33,14 @@ describe('error-messages', () => {
       expect(keyForErrorCode(code)).toBe(`errors.${code}`);
     }
     expect(KNOWN_ERROR_CODES.length).toBe(31);
+  });
+
+  it('keyForLoanFailureReason maps known reasons and has fallbacks that say loan', () => {
+    expect(keyForLoanFailureReason('ACCOUNT_NOT_FOUND')).toEqual({ key: 'errors.ACCOUNT_NOT_FOUND' });
+    expect(keyForLoanFailureReason(null)).toEqual({ key: 'errors.loan.default' });
+    expect(keyForLoanFailureReason(undefined)).toEqual({ key: 'errors.loan.default' });
+    expect(keyForLoanFailureReason('')).toEqual({ key: 'errors.loan.default' });
+    expect(keyForLoanFailureReason('X')).toEqual({ key: 'errors.loan.unknownReason', params: { reason: 'X' } });
   });
 
   // AC-009-05
@@ -95,9 +104,12 @@ describe('error-messages', () => {
           expect(text).withContext(code).not.toBe(`errors.${code}`);
           expect(text.trim()).withContext(code).not.toBe('');
         }
-        for (const key of ['errors.default', 'errors.transfer.default', 'errors.field.default', 'errors.payment.default']) {
+        for (const key of ['errors.default', 'errors.transfer.default', 'errors.field.default', 'errors.payment.default', 'errors.loan.default']) {
           expect(transloco.translate(key)).withContext(key).not.toBe(key);
         }
+        const unknown = transloco.translate('errors.loan.unknownReason', { reason: 'X' });
+        expect(unknown).not.toBe('errors.loan.unknownReason');
+        expect(unknown).toContain('X');
       });
 
       it('has a message for every backend field', () => {

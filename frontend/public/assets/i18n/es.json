@@ -676,7 +676,8 @@
       "account": {
         "label": "Cuenta",
         "hint": "Acá vas a recibir el dinero y se debitarán las cuotas",
-        "required": "Elegí la cuenta."
+        "required": "Elegí la cuenta.",
+        "summary": "Saldo disponible:"
       },
       "quote": {
         "title": "Simulación",

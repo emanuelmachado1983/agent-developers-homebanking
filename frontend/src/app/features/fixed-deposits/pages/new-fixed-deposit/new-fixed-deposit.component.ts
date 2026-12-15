@@ -41,7 +41,7 @@ import {
 } from '../../../../shared/validators/amount.validator';
 import { ACCOUNT_TYPE_KEYS } from '../../../accounts/account-labels';
 import { AccountsService } from '../../../accounts/services/accounts.service';
-import { isAmountGreater } from '../../amount-compare';
+import { isAmountGreater } from '../../../../shared/validators/amount-compare';
 import { FixedDepositsService } from '../../services/fixed-deposits.service';
 
 const MAX_AMOUNT = 1_000_000;
