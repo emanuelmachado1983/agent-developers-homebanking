@@ -90,7 +90,9 @@ export type LedgerEntryType =
   | 'TRANSFER_REVERSAL'
   | 'FIXED_DEPOSIT_DEBIT'
   | 'FIXED_DEPOSIT_PAYOUT'
-  | 'PAYMENT_DEBIT';
+  | 'PAYMENT_DEBIT'
+  | 'LOAN_DISBURSEMENT'
+  | 'LOAN_INSTALLMENT';
 
 export interface LedgerEntryResponse {
   id: string;
@@ -168,6 +170,8 @@ export interface MovementResponse {
   fixedDepositId: string | null;
   /** Id of the payment for PAYMENT_DEBIT entries, `null` otherwise. */
   paymentId: string | null;
+  /** Id of the loan for LOAN_* entries, `null` otherwise. */
+  loanId: string | null;
 }
 
 export interface MovementCurrencyTotals {
@@ -297,4 +301,101 @@ export interface PaymentResponse {
   createdAt: string;
   completedAt: string | null;
   updatedAt: string;
+}
+
+// ---------- Loans (SPEC-014) ----------
+
+export type LoanStatus = 'PENDING' | 'ACTIVE' | 'PAID_OFF' | 'FAILED' | 'REQUIRES_ATTENTION';
+
+/** Statuses in which progress (paid installments, outstanding principal, next installment) is shown (D-015-03). */
+export const LOAN_PROGRESS_STATES: readonly LoanStatus[] = ['ACTIVE', 'PAID_OFF', 'REQUIRES_ATTENTION'];
+
+/** Statuses of a loan that block taking another one (SPEC-014 rule 6). */
+export const LOAN_ACTIVE_STATES: readonly LoanStatus[] = ['PENDING', 'ACTIVE', 'REQUIRES_ATTENTION'];
+
+export type InstallmentStatus = 'SCHEDULED' | 'COLLECTING' | 'OVERDUE' | 'PAID';
+
+export interface LoanRate {
+  termMonths: number;
+  /** TNA in percent, a string with 2 decimals (for example "65.00"). */
+  annualRate: string;
+}
+
+export interface LoanOfferResponse {
+  currency: Currency;
+  terms: number[];
+  rates: LoanRate[];
+  minimumAmount: string;
+  maximumAmount: string;
+}
+
+/** A row of the simulated schedule (`GET /api/loans/quote`). */
+export interface LoanQuoteInstallment {
+  number: number;
+  amount: string;
+  principal: string;
+  interest: string;
+  balanceAfter: string;
+}
+
+export interface LoanQuoteResponse {
+  currency: Currency;
+  amount: string;
+  termMonths: number;
+  annualRate: string;
+  installmentAmount: string;
+  totalInterest: string;
+  totalAmount: string;
+  installments: LoanQuoteInstallment[];
+}
+
+export interface CreateLoanRequest {
+  accountNumber: string;
+  amount: string;
+  termMonths: number;
+}
+
+export interface CreateLoanResponse {
+  id: string;
+  status: LoanStatus;
+}
+
+export interface LoanInstallment {
+  number: number;
+  amount: string;
+  principal: string;
+  interest: string;
+  balanceAfter: string;
+  /** `null` until the loan is disbursed. */
+  dueAt: string | null;
+  status: InstallmentStatus;
+  /** `true` when `OVERDUE`, or not `PAID` and past its due date. */
+  overdue: boolean;
+  attempts: number;
+  lastFailureReason: string | null;
+  paidAt: string | null;
+}
+
+export interface LoanResponse {
+  id: string;
+  accountNumber: string;
+  currency: Currency;
+  /** The principal. */
+  amount: string;
+  termMonths: number;
+  annualRate: string;
+  installmentAmount: string;
+  totalInterest: string;
+  totalAmount: string;
+  status: LoanStatus;
+  failureReason: string | null;
+  createdAt: string;
+  disbursedAt: string | null;
+  paidOffAt: string | null;
+  updatedAt: string;
+  paidInstallments: number;
+  outstandingPrincipal: string;
+  nextInstallment: LoanInstallment | null;
+  /** Absent in the items of the list. */
+  installments?: LoanInstallment[];
 }

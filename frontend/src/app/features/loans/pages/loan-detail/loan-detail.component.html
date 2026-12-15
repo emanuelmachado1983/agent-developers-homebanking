@@ -1,0 +1,177 @@
+<div class="hb-page hb-loan-detail-page">
+  <a routerLink="/loans" class="hb-back-link">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    {{ 'loans.detail.viewAll' | transloco }}
+  </a>
+
+  <h1>{{ 'loans.detail.title' | transloco }}</h1>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="hb-loading" role="status">
+        <mat-spinner diameter="40" />
+        <p>{{ 'loans.detail.loading' | transloco }}</p>
+      </div>
+      <div class="hb-skeleton hb-skeleton--card" aria-hidden="true"></div>
+    }
+    @case ('notFound') {
+      <app-empty-state messageKey="loans.detail.notFound" icon="search_off">
+        <a routerLink="/loans" mat-flat-button color="primary">{{ 'loans.detail.viewAll' | transloco }}</a>
+      </app-empty-state>
+    }
+    @case ('error') {
+      <p class="hb-form-error" role="alert">{{ errorMessage() ?? 'errors.default' | transloco }}</p>
+      <div class="hb-status-actions">
+        <button mat-flat-button color="primary" type="button" (click)="startPolling()">{{ 'common.actions.retry' | transloco }}</button>
+        <a routerLink="/loans" mat-stroked-button color="primary">{{ 'loans.detail.viewAll' | transloco }}</a>
+      </div>
+    }
+    @case ('loaded') {
+      @if (loan(); as l) {
+        <mat-card class="hb-status-card" aria-live="polite">
+          <mat-card-content>
+            <div class="hb-status-header">
+              <app-loan-status-chip [status]="l.status" />
+              @if (polling()) {
+                <mat-spinner diameter="24" [attr.aria-label]="'common.loading' | transloco" />
+              }
+            </div>
+
+            <dl class="hb-loan-detail">
+              <dt>{{ 'loans.detail.amount' | transloco }}</dt>
+              <dd class="hb-amount">{{ l.amount | money: l.currency }}</dd>
+              <dt>{{ 'loans.detail.term' | transloco }}</dt>
+              <dd>{{ 'loans.termRate' | transloco: { months: l.termMonths, rate: (l.annualRate | rate) } }}</dd>
+              <dt>{{ 'loans.detail.installment' | transloco }}</dt>
+              <dd class="hb-amount">{{ l.installmentAmount | money: l.currency }}</dd>
+              <dt>{{ 'loans.detail.interest' | transloco }}</dt>
+              <dd class="hb-amount">{{ l.totalInterest | money: l.currency }}</dd>
+              <dt>{{ 'loans.detail.total' | transloco }}</dt>
+              <dd class="hb-amount">{{ l.totalAmount | money: l.currency }}</dd>
+              <dt>{{ 'loans.detail.account' | transloco }}</dt>
+              <dd>
+                @if (accountType(); as type) {
+                  {{ 'loans.accountLabel' | transloco: { type: (typeKeys[type] | transloco), currency: l.currency, number: (l.accountNumber | accountNumber) } }}
+                } @else {
+                  {{ 'loans.accountLabelNoType' | transloco: { currency: l.currency, number: (l.accountNumber | accountNumber) } }}
+                }
+              </dd>
+              <dt>{{ 'loans.detail.created' | transloco }}</dt>
+              <dd>{{ l.createdAt | dateTime }}</dd>
+              @if (l.disbursedAt) {
+                <dt>{{ 'loans.detail.disbursed' | transloco }}</dt>
+                <dd>{{ l.disbursedAt | dateTime }}</dd>
+              }
+              @if (l.paidOffAt) {
+                <dt>{{ 'loans.detail.paidOff' | transloco }}</dt>
+                <dd>{{ l.paidOffAt | dateTime }}</dd>
+              }
+            </dl>
+
+            @if (withProgress()) {
+              <section class="hb-progress" [attr.aria-label]="'loans.detail.progressTitle' | transloco">
+                <p class="hb-progress__label">
+                  {{ 'loans.detail.paidCount' | transloco: { paid: l.paidInstallments, total: l.termMonths } }}
+                </p>
+                <mat-progress-bar mode="determinate" [value]="progressPercent()"
+                  [attr.aria-label]="'loans.detail.paidCount' | transloco: { paid: l.paidInstallments, total: l.termMonths }" />
+                <p class="hb-progress__outstanding">
+                  <span>{{ 'loans.detail.outstanding' | transloco }}</span>
+                  <strong class="hb-amount">{{ l.outstandingPrincipal | money: l.currency }}</strong>
+                </p>
+
+                @if (l.nextInstallment; as next) {
+                  <div class="hb-next" [class.hb-next--overdue]="next.overdue">
+                    <h2 class="hb-next__title">
+                      {{ 'loans.detail.nextInstallment' | transloco }}
+                      @if (next.overdue) {
+                        <span class="hb-overdue-badge">
+                          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">warning</mat-icon>
+                          {{ 'loans.installment.OVERDUE' | transloco }}
+                        </span>
+                      }
+                    </h2>
+                    <dl class="hb-next__list">
+                      <dt>{{ 'loans.detail.nextNumber' | transloco }}</dt>
+                      <dd>{{ 'loans.detail.nextNumberOf' | transloco: { number: next.number, total: l.termMonths } }}</dd>
+                      <dt>{{ 'loans.detail.nextAmount' | transloco }}</dt>
+                      <dd class="hb-amount">{{ next.amount | money: l.currency }}</dd>
+                      <dt>{{ 'loans.detail.nextDue' | transloco }}</dt>
+                      <dd>{{ next.dueAt | dateTime: 'date' }}</dd>
+                    </dl>
+                    @if (next.overdue) {
+                      <p class="hb-next__message" role="status">
+                        @if (overdueReason; as reason) {
+                          @if (next.lastFailureReason === 'INSUFFICIENT_FUNDS') {
+                            {{ 'loans.detail.overdueInsufficient' | transloco }}
+                          } @else {
+                            {{ 'loans.detail.overdueReason' | transloco: { reason: (reason.key | transloco: reason.params) } }}
+                          }
+                        } @else {
+                          {{ 'loans.detail.overdueGeneric' | transloco }}
+                        }
+                      </p>
+                    }
+                  </div>
+                }
+              </section>
+            }
+
+            @if (pollError()) {
+              <p class="hb-form-error" role="alert">
+                {{ pollError() | transloco }} {{ 'loans.detail.pollFailed' | transloco }}
+              </p>
+              <button mat-stroked-button type="button" (click)="startPolling()">{{ 'common.actions.retry' | transloco }}</button>
+            }
+            @if (timedOut()) {
+              <p class="hb-warning" role="status">{{ 'loans.detail.stillProcessing' | transloco }}</p>
+            }
+
+            @switch (l.status) {
+              @case ('PAID_OFF') {
+                <p class="hb-success-message">{{ 'loans.detail.paidOffMessage' | transloco }}</p>
+              }
+              @case ('FAILED') {
+                <p class="hb-form-error">{{ failure.key | transloco: failure.params }}</p>
+                @if (l.failureReason === 'INSUFFICIENT_FUNDS') {
+                  <p>{{ 'loans.detail.insufficientHint' | transloco }}</p>
+                }
+                <p>{{ 'loans.detail.failedNextStep' | transloco }}</p>
+              }
+              @case ('REQUIRES_ATTENTION') {
+                <p class="hb-notice">{{ 'loans.detail.requiresAttention' | transloco }}</p>
+              }
+            }
+
+            <div class="hb-status-actions">
+              @if (timedOut()) {
+                <button mat-stroked-button color="primary" type="button" (click)="startPolling()">
+                  <mat-icon aria-hidden="true">refresh</mat-icon>
+                  {{ 'common.actions.refresh' | transloco }}
+                </button>
+              }
+              @if (l.status === 'FAILED') {
+                <a routerLink="/loans/new" [queryParams]="{ account: l.accountNumber, amount: l.amount, term: l.termMonths }"
+                  mat-flat-button color="primary">
+                  {{ 'loans.detail.tryAgain' | transloco }}
+                </a>
+              }
+              @if (l.status === 'PAID_OFF') {
+                <a routerLink="/loans/new" mat-stroked-button color="primary">
+                  {{ 'loans.detail.takeAnother' | transloco }}
+                </a>
+              }
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        @if (l.installments?.length; as count) {
+          <section class="hb-schedule-section">
+            <h2>{{ (withProgress() ? 'loans.detail.schedule' : 'loans.detail.plan') | transloco }}</h2>
+            <app-loan-schedule [rows]="l.installments ?? []" [currency]="l.currency" [withStatus]="withProgress()" />
+          </section>
+        }
+      }
+    }
+  }
+</div>

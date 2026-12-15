@@ -43,6 +43,7 @@ function movement(overrides: Partial<MovementResponse> = {}): MovementResponse {
     transfer: null,
     fixedDepositId: null,
     paymentId: null,
+    loanId: null,
     ...overrides
   };
 }
@@ -282,6 +283,40 @@ describe('MovementsComponent', () => {
 
     expect(component().typeOptions).toContain('PAYMENT_DEBIT');
     expect(lastListQuery().entryTypes).toEqual(['PAYMENT_DEBIT']);
+  });
+
+  // AC-015-07
+  it('shows the loan labels and the backend description, with a link to the loan only on its movements', async () => {
+    movements.list.and.returnValue(
+      of(
+        page([
+          movement({ entryId: 'l1', entryType: 'LOAN_DISBURSEMENT', direction: 'CREDIT', description: 'Loan disbursement', loanId: 'loan-1' }),
+          movement({ entryId: 'l2', entryType: 'LOAN_INSTALLMENT', direction: 'DEBIT', description: 'Loan installment 1 of 6', loanId: 'loan-1' }),
+          movement({ entryId: 'd', entryType: 'DEPOSIT' })
+        ])
+      )
+    );
+    await open('/movements');
+
+    const infos = Array.from(root().querySelectorAll('.hb-movements-table .hb-movement-info')).map((e) =>
+      (e.textContent ?? '').replace(/\s+/g, ' ')
+    );
+    expect(infos[0]).toContain('Acreditación de préstamo');
+    expect(infos[0]).toContain('Loan disbursement');
+    expect(infos[0]).toContain('Ver préstamo');
+    expect(infos[1]).toContain('Cuota de préstamo');
+    expect(infos[2]).not.toContain('Ver préstamo');
+    const links = Array.from(root().querySelectorAll('.hb-movements-table a.hb-transfer-link')).map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/loans/loan-1', '/loans/loan-1']);
+  });
+
+  // AC-015-07
+  it('offers the two loan entry types in the type filter and reads them from the URL', async () => {
+    await open('/movements?type=LOAN_INSTALLMENT&type=LOAN_DISBURSEMENT');
+
+    expect(component().typeOptions).toContain('LOAN_DISBURSEMENT');
+    expect(component().typeOptions).toContain('LOAN_INSTALLMENT');
+    expect(lastListQuery().entryTypes).toEqual(['LOAN_DISBURSEMENT', 'LOAN_INSTALLMENT']);
   });
 
   // AC-011-07

@@ -10,7 +10,9 @@ export const MOVEMENT_TYPE_ORDER: readonly LedgerEntryType[] = [
   'TRANSFER_REVERSAL',
   'FIXED_DEPOSIT_DEBIT',
   'FIXED_DEPOSIT_PAYOUT',
-  'PAYMENT_DEBIT'
+  'PAYMENT_DEBIT',
+  'LOAN_DISBURSEMENT',
+  'LOAN_INSTALLMENT'
 ];
 
 export interface DayPeriod {

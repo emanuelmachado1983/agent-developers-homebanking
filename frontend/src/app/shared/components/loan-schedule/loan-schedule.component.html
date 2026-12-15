@@ -1,0 +1,76 @@
+<table class="hb-schedule-table">
+  <thead>
+    <tr>
+      <th scope="col">{{ 'loans.schedule.columns.number' | transloco }}</th>
+      @if (withStatus()) {
+        <th scope="col">{{ 'loans.schedule.columns.dueDate' | transloco }}</th>
+      }
+      <th scope="col" class="hb-num">{{ 'loans.schedule.columns.amount' | transloco }}</th>
+      <th scope="col" class="hb-num">{{ 'loans.schedule.columns.principal' | transloco }}</th>
+      <th scope="col" class="hb-num">{{ 'loans.schedule.columns.interest' | transloco }}</th>
+      <th scope="col" class="hb-num">{{ 'loans.schedule.columns.balance' | transloco }}</th>
+      @if (withStatus()) {
+        <th scope="col">{{ 'loans.schedule.columns.status' | transloco }}</th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (item of items(); track item.row.number) {
+      <tr>
+        <th scope="row">{{ item.row.number }}</th>
+        @if (withStatus()) {
+          <td>{{ item.row.dueAt | dateTime: 'date' }}</td>
+        }
+        <td class="hb-num">{{ item.row.amount | money: currency() }}</td>
+        <td class="hb-num">{{ item.row.principal | money: currency() }}</td>
+        <td class="hb-num">{{ item.row.interest | money: currency() }}</td>
+        <td class="hb-num">{{ item.row.balanceAfter | money: currency() }}</td>
+        @if (withStatus()) {
+          <td>
+            <span class="hb-inst-chip" [class]="'hb-inst-chip hb-inst-chip--' + item.view">
+              <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</mat-icon>
+              {{ item.labelKey | transloco }}
+            </span>
+            @if (item.row.paidAt) {
+              <span class="hb-inst-paid-at">{{ 'loans.installment.paidAt' | transloco: { date: (item.row.paidAt | dateTime: 'date') } }}</span>
+            }
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>
+
+<ol class="hb-schedule-cards">
+  @for (item of items(); track item.row.number) {
+    <li class="hb-schedule-card">
+      <div class="hb-schedule-card__head">
+        <strong>{{ 'loans.schedule.installmentNumber' | transloco: { number: item.row.number } }}</strong>
+        @if (withStatus()) {
+          <span [class]="'hb-inst-chip hb-inst-chip--' + item.view">
+            <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</mat-icon>
+            {{ item.labelKey | transloco }}
+          </span>
+        }
+      </div>
+      <dl class="hb-schedule-card__list">
+        @if (withStatus()) {
+          <dt>{{ 'loans.schedule.columns.dueDate' | transloco }}</dt>
+          <dd>{{ item.row.dueAt | dateTime: 'date' }}</dd>
+        }
+        <dt>{{ 'loans.schedule.columns.amount' | transloco }}</dt>
+        <dd class="hb-num">{{ item.row.amount | money: currency() }}</dd>
+        <dt>{{ 'loans.schedule.columns.principal' | transloco }}</dt>
+        <dd class="hb-num">{{ item.row.principal | money: currency() }}</dd>
+        <dt>{{ 'loans.schedule.columns.interest' | transloco }}</dt>
+        <dd class="hb-num">{{ item.row.interest | money: currency() }}</dd>
+        <dt>{{ 'loans.schedule.columns.balance' | transloco }}</dt>
+        <dd class="hb-num">{{ item.row.balanceAfter | money: currency() }}</dd>
+        @if (item.row.paidAt) {
+          <dt>{{ 'loans.installment.PAID' | transloco }}</dt>
+          <dd>{{ item.row.paidAt | dateTime: 'date' }}</dd>
+        }
+      </dl>
+    </li>
+  }
+</ol>

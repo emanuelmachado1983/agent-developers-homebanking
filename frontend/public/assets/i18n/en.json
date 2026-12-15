@@ -30,7 +30,10 @@
       "transfers": "Transfers",
       "newTransfer": "New transfer",
       "fixedDeposits": "Fixed deposits",
-      "payments": "Payments"
+      "payments": "Payments",
+      "loans": "Loans",
+      "more": "More",
+      "moreMenu": "More sections"
     },
     "logout": "Log out"
   },
@@ -86,7 +89,9 @@
       "FIXED_DEPOSIT_DEBIT": "Fixed deposit",
       "FIXED_DEPOSIT_PAYOUT": "Fixed deposit payout",
       "default": "Movement",
-      "PAYMENT_DEBIT": "Bill payment"
+      "PAYMENT_DEBIT": "Bill payment",
+      "LOAN_DISBURSEMENT": "Loan disbursement",
+      "LOAN_INSTALLMENT": "Loan installment"
     },
     "currency": {
       "ARS": "Argentine pesos (ARS)",
@@ -136,7 +141,8 @@
       "depositDone": "Deposit completed",
       "withdrawalDone": "Withdrawal completed",
       "newFixedDeposit": "New fixed deposit",
-      "payBill": "Pay a bill"
+      "payBill": "Pay a bill",
+      "takeLoan": "Take a loan"
     }
   },
   "transfers": {
@@ -273,7 +279,9 @@
     "viewFixedDeposit": "View fixed deposit",
     "viewFixedDepositFrom": "View fixed deposit from {{date}}",
     "viewPayment": "View payment",
-    "viewPaymentFrom": "View payment from {{date}}"
+    "viewPaymentFrom": "View payment from {{date}}",
+    "viewLoan": "View loan",
+    "viewLoanFrom": "View loan from {{date}}"
   },
   "shared": {
     "accountNumber": {
@@ -302,7 +310,8 @@
       "range": "{{start}} – {{end}} of {{length}}",
       "rangeEmpty": "0 of {{length}}",
       "itemsPerPageFixedDeposits": "Fixed deposits per page:",
-      "itemsPerPagePayments": "Payments per page:"
+      "itemsPerPagePayments": "Payments per page:",
+      "itemsPerPageLoans": "Loans per page:"
     },
     "stepper": {
       "optional": "Optional",
@@ -365,7 +374,8 @@
       "accountNumber": "Choose a valid account.",
       "termDays": "Choose a valid term.",
       "billerId": "Choose a valid biller.",
-      "customerReference": "Enter a valid customer number."
+      "customerReference": "Enter a valid customer number.",
+      "termMonths": "Choose a valid term."
     },
     "transfer": {
       "default": "The transfer couldn't be completed.",
@@ -381,6 +391,14 @@
     "payment": {
       "default": "The payment couldn't be completed.",
       "unknownReason": "The payment couldn't be completed ({{reason}})."
+    },
+    "AMOUNT_ABOVE_MAXIMUM": "The amount is above the maximum allowed.",
+    "CURRENCY_NOT_SUPPORTED": "Loans are only available for ARS accounts.",
+    "ACTIVE_LOAN_EXISTS": "You already have a loan in progress.",
+    "LOAN_NOT_FOUND": "We couldn't find that loan.",
+    "loan": {
+      "default": "The loan couldn't be granted.",
+      "unknownReason": "The loan couldn't be granted ({{reason}})."
     }
   },
   "fixedDeposits": {
@@ -583,6 +601,148 @@
       "tryAgain": "Try again",
       "payAnother": "Pay another bill",
       "requiresAttention": "We're reviewing this payment. Your money is safe. We'll contact you if we need anything from you."
+    }
+  },
+  "loans": {
+    "title": "Loans",
+    "newTitle": "Take a loan",
+    "takeLoan": "Take a loan",
+    "termRate": "{{months}} months · {{rate}} APR",
+    "months": "{{count}} months",
+    "accountLabel": "{{type}} · {{currency}} · {{number}}",
+    "accountLabelNoType": "{{currency}} · {{number}}",
+    "status": {
+      "PENDING": "Processing…",
+      "ACTIVE": "Active",
+      "PAID_OFF": "Paid off",
+      "FAILED": "Rejected",
+      "REQUIRES_ATTENTION": "Under review"
+    },
+    "installment": {
+      "PAID": "Paid",
+      "SCHEDULED": "Upcoming",
+      "COLLECTING": "Collecting…",
+      "OVERDUE": "Overdue",
+      "paidAt": "Paid on {{date}}"
+    },
+    "schedule": {
+      "installmentNumber": "Installment {{number}}",
+      "columns": {
+        "number": "No.",
+        "dueDate": "Due date",
+        "amount": "Installment",
+        "principal": "Principal",
+        "interest": "Interest",
+        "balance": "Balance after",
+        "status": "Status"
+      }
+    },
+    "list": {
+      "loading": "Loading loans",
+      "empty": "You haven't taken any loans yet",
+      "columns": {
+        "date": "Requested",
+        "amount": "Amount",
+        "term": "Term",
+        "installment": "Installment",
+        "account": "Account",
+        "progress": "Progress",
+        "status": "Status"
+      },
+      "paidCount": "{{paid}}/{{total}} installments paid",
+      "nextDue": "Next due: {{date}}",
+      "viewFrom": "View loan of {{amount}}, requested on {{date}}",
+      "pagination": "Loans pagination"
+    },
+    "form": {
+      "loading": "Loading the loan offer and your accounts",
+      "steps": {
+        "data": "Simulate your loan"
+      },
+      "activeLoan": "You already have a loan in progress",
+      "viewLoan": "View loan",
+      "viewLoans": "View my loans",
+      "noArsAccount": "You need an ARS account to take a loan",
+      "goToAccounts": "Go to my accounts",
+      "amount": {
+        "label": "Amount",
+        "hint": "Between {{min}} and {{max}}",
+        "range": "The amount must be between {{min}} and {{max}}"
+      },
+      "term": {
+        "label": "Term",
+        "required": "Choose the term."
+      },
+      "account": {
+        "label": "Account",
+        "hint": "The money goes here and the installments are debited from here",
+        "required": "Choose the account."
+      },
+      "quote": {
+        "title": "Simulation",
+        "loading": "Calculating the simulation…",
+        "hint": "Enter the amount and the term to see the simulation.",
+        "retry": "We couldn't calculate the simulation.",
+        "installment": "Monthly installment",
+        "rate": "Annual rate (APR)",
+        "interest": "Total interest",
+        "total": "Total to repay",
+        "lastInstallmentNote": "The last installment may differ by a few cents.",
+        "showSchedule": "See schedule",
+        "hideSchedule": "Hide schedule",
+        "scheduleTitle": "Schedule"
+      }
+    },
+    "confirm": {
+      "heading": "Review the details",
+      "amount": "Amount",
+      "term": "Term",
+      "installment": "Monthly installment",
+      "interest": "Total interest",
+      "total": "Total to repay",
+      "account": "Account",
+      "autoDebit": "Installments are debited automatically from this account every 30 days from the credit. If there is not enough balance, the installment becomes overdue and we try again every day, with no late fees.",
+      "button": "Confirm",
+      "sent": "Loan requested",
+      "ambiguousSubmit": "We couldn't confirm whether the loan was requested. Check your loans list before trying again.",
+      "viewMine": "View my loans",
+      "fixFields": "Fix the marked fields."
+    },
+    "detail": {
+      "title": "Loan",
+      "loading": "Looking for your loan…",
+      "notFound": "We couldn't find that loan",
+      "viewAll": "View all loans",
+      "amount": "Amount",
+      "term": "Term",
+      "installment": "Monthly installment",
+      "interest": "Total interest",
+      "total": "Total to repay",
+      "account": "Account",
+      "created": "Requested",
+      "disbursed": "Credited on",
+      "paidOff": "Paid off on",
+      "progressTitle": "Loan progress",
+      "paidCount": "Installments paid: {{paid}} of {{total}}",
+      "outstanding": "Outstanding principal",
+      "nextInstallment": "Next installment",
+      "nextNumber": "Installment",
+      "nextNumberOf": "{{number}} of {{total}}",
+      "nextAmount": "Amount",
+      "nextDue": "Due date",
+      "overdueInsufficient": "We couldn't debit the installment because of insufficient funds. We'll try again automatically; deposit into your account to pay it.",
+      "overdueReason": "We couldn't debit the installment: {{reason}} We'll try again automatically.",
+      "overdueGeneric": "We couldn't debit the installment. We'll try again automatically; make sure your account has enough balance.",
+      "pollFailed": "We couldn't update the status.",
+      "stillProcessing": "This is taking longer than usual. Check again in a moment.",
+      "paidOffMessage": "You've paid off this loan!",
+      "insufficientHint": "Check the balance of the account.",
+      "failedNextStep": "You can try again with another amount, term or account.",
+      "tryAgain": "Try again",
+      "takeAnother": "Take another loan",
+      "requiresAttention": "We're reviewing this loan. Your money is safe. We'll contact you if we need anything from you.",
+      "schedule": "Schedule",
+      "plan": "Repayment plan"
     }
   }
 }

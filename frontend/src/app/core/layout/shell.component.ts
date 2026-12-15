@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, computed, inject } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, viewChild, viewChildren } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -29,11 +29,26 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/transfers', labelKey: 'layout.nav.transfers', icon: 'sync_alt' },
   { path: '/transfers/new', labelKey: 'layout.nav.newTransfer', icon: 'add_circle' },
   { path: '/payments', labelKey: 'layout.nav.payments', icon: 'receipt' },
-  { path: '/fixed-deposits', labelKey: 'layout.nav.fixedDeposits', icon: 'savings' }
+  { path: '/fixed-deposits', labelKey: 'layout.nav.fixedDeposits', icon: 'savings' },
+  { path: '/loans', labelKey: 'layout.nav.loans', icon: 'request_quote' }
 ];
 
-/** Bottom bar (mobile): five items. "New transfer" is reached from the transfers list (D-013-01). */
-export const BOTTOM_NAV_ITEMS: readonly NavItem[] = NAV_ITEMS.filter((item) => item.path !== '/transfers/new');
+/** Path used for the "More" entry of the bottom bar: it stands for the items in its menu (D-015-01). */
+export const MORE_PATH = '/more';
+
+/** Items that live in the "More" menu of the bottom bar (mobile). */
+export const MORE_NAV_ITEMS: readonly NavItem[] = NAV_ITEMS.filter((item) => item.path === '/fixed-deposits' || item.path === '/loans');
+
+export const MORE_NAV_ITEM: NavItem = { path: MORE_PATH, labelKey: 'layout.nav.more', icon: 'more_horiz' };
+
+/**
+ * Bottom bar (mobile): five items. "New transfer" is reached from the transfers list (D-013-01); fixed deposits and
+ * loans are in the "More" menu (D-015-01).
+ */
+export const BOTTOM_NAV_ITEMS: readonly NavItem[] = [
+  ...NAV_ITEMS.filter((item) => item.path !== '/transfers/new' && !MORE_NAV_ITEMS.includes(item)),
+  MORE_NAV_ITEM
+];
 
 /** Path of the nav item that represents `url` (query string and fragment ignored), or null. */
 export function activeNavPath(url: string, mobile = false): string | null {
@@ -49,7 +64,10 @@ export function activeNavPath(url: string, mobile = false): string | null {
     return '/transfers';
   }
   if (path === '/fixed-deposits' || path.startsWith('/fixed-deposits/')) {
-    return '/fixed-deposits';
+    return mobile ? MORE_PATH : '/fixed-deposits';
+  }
+  if (path === '/loans' || path.startsWith('/loans/')) {
+    return mobile ? MORE_PATH : '/loans';
   }
   if (path === '/movements' || path.startsWith('/movements/')) {
     return '/movements';
@@ -118,6 +136,16 @@ export function activeNavPath(url: string, mobile = false): string | null {
     @if (isMobile()) {
       <nav class="hb-bottom-nav" [attr.aria-label]="'layout.nav.label' | transloco">
         @for (item of bottomNavItems; track item.path) {
+          @if (item.path === morePath) {
+            <button type="button" class="hb-bottom-nav__item hb-bottom-nav__more" #moreButton
+              [class.hb-bottom-nav__item--active]="activePath() === item.path" aria-haspopup="menu"
+              [attr.aria-expanded]="moreOpen()" aria-controls="hb-more-menu" (click)="toggleMore()">
+              <span class="hb-bottom-nav__indicator">
+                <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+              </span>
+              <span class="hb-bottom-nav__label">{{ item.labelKey | transloco }}</span>
+            </button>
+          } @else {
           <a class="hb-bottom-nav__item" [routerLink]="item.path" [class.hb-bottom-nav__item--active]="activePath() === item.path"
             [attr.aria-current]="activePath() === item.path ? 'page' : null">
             <span class="hb-bottom-nav__indicator">
@@ -125,8 +153,23 @@ export function activeNavPath(url: string, mobile = false): string | null {
             </span>
             <span class="hb-bottom-nav__label">{{ item.labelKey | transloco }}</span>
           </a>
+          }
         }
       </nav>
+      @if (moreOpen()) {
+        <div class="hb-more-backdrop" (click)="closeMore(false)" aria-hidden="true"></div>
+        <div id="hb-more-menu" class="hb-more-menu" role="menu" [attr.aria-label]="'layout.nav.moreMenu' | transloco"
+          (keydown)="onMoreKeydown($event)">
+          @for (item of moreItems; track item.path) {
+            <a #moreItem role="menuitem" class="hb-more-item" [routerLink]="item.path"
+              [attr.aria-current]="sectionPath() === item.path ? 'page' : null"
+              [class.hb-more-active]="sectionPath() === item.path" (click)="closeMore(false)">
+              <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+              <span>{{ item.labelKey | transloco }}</span>
+            </a>
+          }
+        </div>
+      }
     }
   `,
   styles: `
@@ -242,6 +285,59 @@ export function activeNavPath(url: string, mobile = false): string | null {
       text-align: center;
     }
 
+    button.hb-bottom-nav__item {
+      border: 0;
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .hb-bottom-nav {
+      position: relative;
+    }
+
+    .hb-more-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 19;
+    }
+
+    .hb-more-menu {
+      position: absolute;
+      right: 8px;
+      bottom: 100%;
+      z-index: 20;
+      min-width: 200px;
+      padding: 8px 0;
+      border-radius: 12px;
+      background: var(--mat-sys-surface-container, #eef0f6);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .hb-more-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-height: 48px;
+      padding: 0 16px;
+      color: var(--mat-sys-on-surface, #1a1b20);
+      text-decoration: none;
+    }
+
+    .hb-more-item:hover {
+      background: var(--mat-sys-surface-container-high, #e2e4ea);
+    }
+
+    .hb-more-item:focus-visible {
+      outline: 3px solid var(--mat-sys-primary, #1f4e8c);
+      outline-offset: -3px;
+    }
+
+    .hb-more-active {
+      font-weight: 700;
+      background: var(--mat-sys-secondary-container, #dae2f9);
+    }
+
     .hb-bottom-nav__item:focus-visible {
       outline: 3px solid var(--mat-sys-primary, #1f4e8c);
       outline-offset: -3px;
@@ -304,6 +400,8 @@ export class ShellComponent {
   readonly session = inject(SessionService);
   readonly navItems = NAV_ITEMS;
   readonly bottomNavItems = BOTTOM_NAV_ITEMS;
+  readonly moreItems = MORE_NAV_ITEMS;
+  readonly morePath = MORE_PATH;
 
   readonly isMobile = toSignal(
     inject(BreakpointObserver).observe(MOBILE_NAV_QUERY).pipe(map((state) => state.matches)),
@@ -320,6 +418,49 @@ export class ShellComponent {
 
   /** Nav item marked as current page: the status screen /transfers/:id belongs to the transfers item. */
   readonly activePath = computed(() => activeNavPath(this.currentUrl(), this.isMobile()));
+
+  readonly moreOpen = signal(false);
+  private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('moreButton');
+  private readonly moreItemLinks = viewChildren<ElementRef<HTMLAnchorElement>>('moreItem');
+
+  constructor() {
+    // Opening the menu puts the focus on its first item.
+    effect(() => {
+      if (this.moreOpen()) {
+        this.moreItemLinks()[0]?.nativeElement.focus();
+      }
+    });
+  }
+
+  toggleMore(): void {
+    this.moreOpen.update((open) => !open);
+  }
+
+  /** Closes the menu; `restoreFocus` returns the focus to the "More" button (Escape). */
+  closeMore(restoreFocus: boolean): void {
+    this.moreOpen.set(false);
+    if (restoreFocus) {
+      this.moreButton()?.nativeElement.focus();
+    }
+  }
+
+  onMoreKeydown(event: KeyboardEvent): void {
+    const links = this.moreItemLinks().map((ref) => ref.nativeElement);
+    const index = links.indexOf(document.activeElement as HTMLAnchorElement);
+    if (event.key === 'Escape' || event.key === 'Tab') {
+      event.preventDefault();
+      this.closeMore(true);
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      links[(index + 1) % links.length]?.focus();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      links[(index - 1 + links.length) % links.length]?.focus();
+    }
+  }
+
+  /** The section of the current page as on desktop (used to mark the item in the "More" menu). */
+  readonly sectionPath = computed(() => activeNavPath(this.currentUrl(), false));
 
   logout(): void {
     this.authService.logout();

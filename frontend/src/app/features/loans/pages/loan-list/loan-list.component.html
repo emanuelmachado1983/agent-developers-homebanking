@@ -1,0 +1,151 @@
+<div class="hb-page">
+  <div class="hb-page-header">
+    <h1>{{ 'loans.title' | transloco }}</h1>
+    <a routerLink="/loans/new" mat-flat-button color="primary">
+      <mat-icon aria-hidden="true">add</mat-icon>
+      {{ 'loans.takeLoan' | transloco }}
+    </a>
+  </div>
+
+  @switch (state()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'loans.list.loading' | transloco" />
+      <div class="hb-skeleton-list" aria-hidden="true">
+        @for (row of [1, 2, 3]; track row) {
+          <div class="hb-skeleton hb-skeleton--row"></div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [messageKey]="errorMessage() ?? 'errors.default'" (retry)="load()" />
+    }
+    @case ('empty') {
+      <app-empty-state messageKey="loans.list.empty" icon="request_quote">
+        <a routerLink="/loans/new" mat-flat-button color="primary">{{ 'loans.takeLoan' | transloco }}</a>
+      </app-empty-state>
+    }
+    @case ('loaded') {
+      <div class="hb-loan-wrapper">
+        <table mat-table [dataSource]="items()" class="hb-loan-table">
+          <ng-container matColumnDef="createdAt">
+            <th mat-header-cell *matHeaderCellDef>{{ 'loans.list.columns.date' | transloco }}</th>
+            <td mat-cell *matCellDef="let l">{{ l.createdAt | dateTime }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="amount">
+            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">{{ 'loans.list.columns.amount' | transloco }}</th>
+            <td mat-cell *matCellDef="let l" class="hb-amount-col hb-amount">{{ l.amount | money: l.currency }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="term">
+            <th mat-header-cell *matHeaderCellDef>{{ 'loans.list.columns.term' | transloco }}</th>
+            <td mat-cell *matCellDef="let l">{{ 'loans.months' | transloco: { count: l.termMonths } }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="installment">
+            <th mat-header-cell *matHeaderCellDef class="hb-amount-col">{{ 'loans.list.columns.installment' | transloco }}</th>
+            <td mat-cell *matCellDef="let l" class="hb-amount-col hb-amount">{{ l.installmentAmount | money: l.currency }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="account">
+            <th mat-header-cell *matHeaderCellDef>{{ 'loans.list.columns.account' | transloco }}</th>
+            <td mat-cell *matCellDef="let l">
+              <ng-container *ngTemplateOutlet="accountLabel; context: { $implicit: l }" />
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="progress">
+            <th mat-header-cell *matHeaderCellDef>{{ 'loans.list.columns.progress' | transloco }}</th>
+            <td mat-cell *matCellDef="let l">
+              <ng-container *ngTemplateOutlet="progress; context: { $implicit: l }" />
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>{{ 'loans.list.columns.status' | transloco }}</th>
+            <td mat-cell *matCellDef="let l"><app-loan-status-chip [status]="l.status" /></td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr
+            mat-row
+            *matRowDef="let row; columns: displayedColumns;"
+            class="hb-loan-row"
+            tabindex="0"
+            role="link"
+            [attr.aria-label]="'loans.list.viewFrom' | transloco: { amount: (row.amount | money: row.currency), date: (row.createdAt | dateTime: 'date') }"
+            (click)="view(row.id)"
+            (keyup.enter)="view(row.id)"
+          ></tr>
+        </table>
+
+        <div class="hb-loan-cards">
+          @for (l of items(); track l.id) {
+            <mat-card
+              class="hb-loan-card"
+              tabindex="0"
+              role="link"
+              [attr.aria-label]="'loans.list.viewFrom' | transloco: { amount: (l.amount | money: l.currency), date: (l.createdAt | dateTime: 'date') }"
+              (click)="view(l.id)"
+              (keyup.enter)="view(l.id)"
+            >
+              <mat-card-content>
+                <div class="hb-loan-card__row">
+                  <span class="hb-loan-card__amount hb-amount">{{ l.amount | money: l.currency }}</span>
+                  <app-loan-status-chip [status]="l.status" />
+                </div>
+                <dl class="hb-loan-card__details">
+                  <dt>{{ 'loans.list.columns.date' | transloco }}</dt>
+                  <dd>{{ l.createdAt | dateTime }}</dd>
+                  <dt>{{ 'loans.list.columns.term' | transloco }}</dt>
+                  <dd>{{ 'loans.months' | transloco: { count: l.termMonths } }}</dd>
+                  <dt>{{ 'loans.list.columns.installment' | transloco }}</dt>
+                  <dd class="hb-amount">{{ l.installmentAmount | money: l.currency }}</dd>
+                  <dt>{{ 'loans.list.columns.account' | transloco }}</dt>
+                  <dd><ng-container *ngTemplateOutlet="accountLabel; context: { $implicit: l }" /></dd>
+                  @if (l.status === 'ACTIVE') {
+                    <dt>{{ 'loans.list.columns.progress' | transloco }}</dt>
+                    <dd><ng-container *ngTemplateOutlet="progress; context: { $implicit: l }" /></dd>
+                  }
+                </dl>
+              </mat-card-content>
+            </mat-card>
+          }
+        </div>
+      </div>
+
+      <mat-paginator
+        [length]="totalElements()"
+        [pageSize]="pageSize()"
+        [pageIndex]="pageIndex()"
+        [pageSizeOptions]="pageSizeOptions"
+        (page)="onPageChange($event)"
+        [attr.aria-label]="'loans.list.pagination' | transloco"
+      />
+    }
+  }
+</div>
+
+<ng-template #accountLabel let-l>
+  @if (accountTypes().get(l.accountNumber); as type) {
+    <span class="hb-nowrap">{{ 'loans.accountLabel' | transloco: { type: (typeKeys[type] | transloco), currency: l.currency, number: (l.accountNumber | accountNumber) } }}</span>
+  } @else {
+    <span class="hb-nowrap">{{ 'loans.accountLabelNoType' | transloco: { currency: l.currency, number: (l.accountNumber | accountNumber) } }}</span>
+  }
+</ng-template>
+
+<ng-template #progress let-l>
+  @if (l.status === 'ACTIVE') {
+    <span class="hb-progress-count">{{ 'loans.list.paidCount' | transloco: { paid: l.paidInstallments, total: l.termMonths } }}</span>
+    @if (l.nextInstallment; as next) {
+      <span class="hb-progress-next">
+        {{ 'loans.list.nextDue' | transloco: { date: (next.dueAt | dateTime: 'date') } }}
+        @if (next.overdue) {
+          <span class="hb-overdue-badge">{{ 'loans.installment.OVERDUE' | transloco }}</span>
+        }
+      </span>
+    }
+  } @else {
+    <span aria-hidden="true">—</span>
+  }
+</ng-template>

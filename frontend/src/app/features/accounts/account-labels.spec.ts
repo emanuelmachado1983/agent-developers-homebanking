@@ -19,6 +19,12 @@ describe('entryTypeKey', () => {
     expect(entryTypeKey('PAYMENT_DEBIT')).toBe('accounts.entryType.PAYMENT_DEBIT');
   });
 
+  // AC-015-07
+  it('has the labels of the two loan entry types', () => {
+    expect(entryTypeKey('LOAN_DISBURSEMENT')).toBe('accounts.entryType.LOAN_DISBURSEMENT');
+    expect(entryTypeKey('LOAN_INSTALLMENT')).toBe('accounts.entryType.LOAN_INSTALLMENT');
+  });
+
   it('never leaks an unknown raw value', () => {
     expect(entryTypeKey('SOMETHING_NEW')).toBe(UNKNOWN_ENTRY_TYPE_KEY);
   });

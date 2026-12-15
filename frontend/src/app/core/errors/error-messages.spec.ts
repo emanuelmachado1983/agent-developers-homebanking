@@ -31,7 +31,7 @@ describe('error-messages', () => {
     for (const code of KNOWN_ERROR_CODES) {
       expect(keyForErrorCode(code)).toBe(`errors.${code}`);
     }
-    expect(KNOWN_ERROR_CODES.length).toBe(27);
+    expect(KNOWN_ERROR_CODES.length).toBe(31);
   });
 
   // AC-009-05

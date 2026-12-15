@@ -30,7 +30,10 @@
       "transfers": "Transferencias",
       "newTransfer": "Nueva transferencia",
       "fixedDeposits": "Plazos fijos",
-      "payments": "Pagos"
+      "payments": "Pagos",
+      "loans": "Préstamos",
+      "more": "Más",
+      "moreMenu": "Más secciones"
     },
     "logout": "Cerrar sesión"
   },
@@ -86,7 +89,9 @@
       "FIXED_DEPOSIT_DEBIT": "Plazo fijo constituido",
       "FIXED_DEPOSIT_PAYOUT": "Cobro de plazo fijo",
       "default": "Movimiento",
-      "PAYMENT_DEBIT": "Pago de servicio"
+      "PAYMENT_DEBIT": "Pago de servicio",
+      "LOAN_DISBURSEMENT": "Acreditación de préstamo",
+      "LOAN_INSTALLMENT": "Cuota de préstamo"
     },
     "currency": {
       "ARS": "Pesos (ARS)",
@@ -136,7 +141,8 @@
       "depositDone": "Depósito realizado",
       "withdrawalDone": "Retiro realizado",
       "newFixedDeposit": "Constituir plazo fijo",
-      "payBill": "Pagar un servicio"
+      "payBill": "Pagar un servicio",
+      "takeLoan": "Pedir un préstamo"
     }
   },
   "transfers": {
@@ -273,7 +279,9 @@
     "viewFixedDeposit": "Ver plazo fijo",
     "viewFixedDepositFrom": "Ver plazo fijo del {{date}}",
     "viewPayment": "Ver pago",
-    "viewPaymentFrom": "Ver pago del {{date}}"
+    "viewPaymentFrom": "Ver pago del {{date}}",
+    "viewLoan": "Ver préstamo",
+    "viewLoanFrom": "Ver préstamo del {{date}}"
   },
   "shared": {
     "accountNumber": {
@@ -302,7 +310,8 @@
       "range": "{{start}} – {{end}} de {{length}}",
       "rangeEmpty": "0 de {{length}}",
       "itemsPerPageFixedDeposits": "Plazos fijos por página:",
-      "itemsPerPagePayments": "Pagos por página:"
+      "itemsPerPagePayments": "Pagos por página:",
+      "itemsPerPageLoans": "Préstamos por página:"
     },
     "stepper": {
       "optional": "Opcional",
@@ -365,7 +374,8 @@
       "accountNumber": "Elegí una cuenta válida.",
       "termDays": "Elegí un plazo válido.",
       "billerId": "Elegí un servicio válido.",
-      "customerReference": "Ingresá un número de cliente válido."
+      "customerReference": "Ingresá un número de cliente válido.",
+      "termMonths": "Elegí un plazo válido."
     },
     "transfer": {
       "default": "La transferencia no se pudo completar.",
@@ -381,6 +391,14 @@
     "payment": {
       "default": "No se pudo completar el pago.",
       "unknownReason": "No se pudo completar el pago ({{reason}})."
+    },
+    "AMOUNT_ABOVE_MAXIMUM": "El monto supera el máximo permitido.",
+    "CURRENCY_NOT_SUPPORTED": "Los préstamos solo están disponibles para cuentas en pesos.",
+    "ACTIVE_LOAN_EXISTS": "Ya tenés un préstamo en curso.",
+    "LOAN_NOT_FOUND": "No encontramos ese préstamo.",
+    "loan": {
+      "default": "No se pudo otorgar el préstamo.",
+      "unknownReason": "No se pudo otorgar el préstamo ({{reason}})."
     }
   },
   "fixedDeposits": {
@@ -583,6 +601,148 @@
       "tryAgain": "Intentar de nuevo",
       "payAnother": "Pagar otro servicio",
       "requiresAttention": "Estamos revisando este pago; tu dinero está seguro. Te vamos a avisar si necesitamos algo de vos."
+    }
+  },
+  "loans": {
+    "title": "Préstamos",
+    "newTitle": "Pedir un préstamo",
+    "takeLoan": "Pedir un préstamo",
+    "termRate": "{{months}} meses · TNA {{rate}}",
+    "months": "{{count}} meses",
+    "accountLabel": "{{type}} · {{currency}} · {{number}}",
+    "accountLabelNoType": "{{currency}} · {{number}}",
+    "status": {
+      "PENDING": "Procesando…",
+      "ACTIVE": "Activo",
+      "PAID_OFF": "Pagado",
+      "FAILED": "Rechazado",
+      "REQUIRES_ATTENTION": "En revisión"
+    },
+    "installment": {
+      "PAID": "Pagada",
+      "SCHEDULED": "Pendiente",
+      "COLLECTING": "Cobrando…",
+      "OVERDUE": "Vencida",
+      "paidAt": "Pagada el {{date}}"
+    },
+    "schedule": {
+      "installmentNumber": "Cuota {{number}}",
+      "columns": {
+        "number": "N.º",
+        "dueDate": "Vencimiento",
+        "amount": "Cuota",
+        "principal": "Capital",
+        "interest": "Intereses",
+        "balance": "Saldo posterior",
+        "status": "Estado"
+      }
+    },
+    "list": {
+      "loading": "Cargando préstamos",
+      "empty": "Todavía no pediste préstamos",
+      "columns": {
+        "date": "Solicitado",
+        "amount": "Monto",
+        "term": "Plazo",
+        "installment": "Cuota",
+        "account": "Cuenta",
+        "progress": "Avance",
+        "status": "Estado"
+      },
+      "paidCount": "{{paid}}/{{total}} cuotas pagas",
+      "nextDue": "Próximo vencimiento: {{date}}",
+      "viewFrom": "Ver préstamo de {{amount}}, solicitado el {{date}}",
+      "pagination": "Paginado de préstamos"
+    },
+    "form": {
+      "loading": "Cargando la oferta de préstamos y tus cuentas",
+      "steps": {
+        "data": "Simulá tu préstamo"
+      },
+      "activeLoan": "Ya tenés un préstamo en curso",
+      "viewLoan": "Ver préstamo",
+      "viewLoans": "Ver mis préstamos",
+      "noArsAccount": "Necesitás una cuenta en pesos para pedir un préstamo",
+      "goToAccounts": "Ir a mis cuentas",
+      "amount": {
+        "label": "Monto",
+        "hint": "Entre {{min}} y {{max}}",
+        "range": "El monto debe estar entre {{min}} y {{max}}"
+      },
+      "term": {
+        "label": "Plazo",
+        "required": "Elegí el plazo."
+      },
+      "account": {
+        "label": "Cuenta",
+        "hint": "Acá vas a recibir el dinero y se debitarán las cuotas",
+        "required": "Elegí la cuenta."
+      },
+      "quote": {
+        "title": "Simulación",
+        "loading": "Calculando la simulación…",
+        "hint": "Ingresá el monto y el plazo para ver la simulación.",
+        "retry": "No pudimos calcular la simulación.",
+        "installment": "Cuota mensual",
+        "rate": "Tasa anual (TNA)",
+        "interest": "Intereses totales",
+        "total": "Total a devolver",
+        "lastInstallmentNote": "La última cuota puede diferir en unos centavos.",
+        "showSchedule": "Ver cronograma",
+        "hideSchedule": "Ocultar cronograma",
+        "scheduleTitle": "Cronograma"
+      }
+    },
+    "confirm": {
+      "heading": "Revisá los datos",
+      "amount": "Monto",
+      "term": "Plazo",
+      "installment": "Cuota mensual",
+      "interest": "Intereses totales",
+      "total": "Total a devolver",
+      "account": "Cuenta",
+      "autoDebit": "Las cuotas se debitan automáticamente de esta cuenta cada 30 días desde la acreditación. Si no hay saldo, la cuota queda vencida y la reintentamos todos los días, sin recargos.",
+      "button": "Confirmar",
+      "sent": "Préstamo solicitado",
+      "ambiguousSubmit": "No pudimos confirmar si el préstamo se solicitó. Revisá tu lista de préstamos antes de intentar de nuevo.",
+      "viewMine": "Ver mis préstamos",
+      "fixFields": "Corregí los campos marcados."
+    },
+    "detail": {
+      "title": "Préstamo",
+      "loading": "Buscando tu préstamo…",
+      "notFound": "No encontramos ese préstamo",
+      "viewAll": "Ver todos los préstamos",
+      "amount": "Monto",
+      "term": "Plazo",
+      "installment": "Cuota mensual",
+      "interest": "Intereses totales",
+      "total": "Total a devolver",
+      "account": "Cuenta",
+      "created": "Solicitado",
+      "disbursed": "Acreditado el",
+      "paidOff": "Cancelado el",
+      "progressTitle": "Avance del préstamo",
+      "paidCount": "Cuotas pagas: {{paid}} de {{total}}",
+      "outstanding": "Capital pendiente",
+      "nextInstallment": "Próxima cuota",
+      "nextNumber": "Cuota",
+      "nextNumberOf": "{{number}} de {{total}}",
+      "nextAmount": "Monto",
+      "nextDue": "Vencimiento",
+      "overdueInsufficient": "No pudimos debitar la cuota por saldo insuficiente. La vamos a reintentar automáticamente; depositá en tu cuenta para pagarla.",
+      "overdueReason": "No pudimos debitar la cuota: {{reason}} La vamos a reintentar automáticamente.",
+      "overdueGeneric": "No pudimos debitar la cuota. La vamos a reintentar automáticamente; asegurate de tener saldo en tu cuenta.",
+      "pollFailed": "No pudimos actualizar el estado.",
+      "stillProcessing": "Está tardando más de lo normal. Volvé a consultar en un momento.",
+      "paidOffMessage": "¡Terminaste de pagar este préstamo!",
+      "insufficientHint": "Revisá el saldo de la cuenta.",
+      "failedNextStep": "Podés intentar de nuevo con otro monto, plazo o cuenta.",
+      "tryAgain": "Intentar de nuevo",
+      "takeAnother": "Pedir otro préstamo",
+      "requiresAttention": "Estamos revisando este préstamo; tu dinero está seguro. Te vamos a avisar si necesitamos algo de vos.",
+      "schedule": "Cronograma",
+      "plan": "Plan de cuotas"
     }
   }
 }
