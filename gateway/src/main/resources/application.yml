@@ -32,6 +32,10 @@ spring:
               uri: ${PAYMENTS_URL:http://localhost:8086}
               predicates:
                 - Path=/api/payments/**
+            - id: loans-service
+              uri: ${LOANS_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/loans/**
             - id: movements-service
               uri: ${MOVEMENTS_URL:http://localhost:8084}
               predicates:

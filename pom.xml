@@ -27,6 +27,7 @@
         <module>services/movements-service</module>
         <module>services/fixed-deposits-service</module>
         <module>services/payments-service</module>
+        <module>services/loans-service</module>
         <module>gateway</module>
     </modules>
 

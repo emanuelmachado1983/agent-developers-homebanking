@@ -32,4 +32,9 @@ public class KafkaTopicsConfig {
     NewTopic paymentsRepliesTopic() {
         return TopicDefaults.producedTopic(ReplyTopicsProperties.PAYMENTS_REPLIES);
     }
+
+    @Bean
+    NewTopic loansRepliesTopic() {
+        return TopicDefaults.producedTopic(ReplyTopicsProperties.LOANS_REPLIES);
+    }
 }

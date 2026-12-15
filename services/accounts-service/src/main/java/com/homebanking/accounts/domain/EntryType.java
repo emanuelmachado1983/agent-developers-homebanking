@@ -4,9 +4,9 @@ import java.util.Optional;
 
 /**
  * Ledger entry types. Credits: {@code DEPOSIT}, {@code TRANSFER_IN}, {@code TRANSFER_REVERSAL},
- * {@code FIXED_DEPOSIT_PAYOUT}. Debits: {@code WITHDRAWAL}, {@code TRANSFER_OUT}, {@code FIXED_DEPOSIT_DEBIT},
- * {@code PAYMENT_DEBIT}
- * (the fixed deposit types were added in SPEC-010, {@code PAYMENT_DEBIT} in SPEC-012).
+ * {@code FIXED_DEPOSIT_PAYOUT}, {@code LOAN_DISBURSEMENT}. Debits: {@code WITHDRAWAL}, {@code TRANSFER_OUT},
+ * {@code FIXED_DEPOSIT_DEBIT}, {@code PAYMENT_DEBIT}, {@code LOAN_INSTALLMENT}
+ * (the fixed deposit types were added in SPEC-010, {@code PAYMENT_DEBIT} in SPEC-012, the loan types in SPEC-014).
  */
 public enum EntryType {
     DEPOSIT(true),
@@ -16,7 +16,9 @@ public enum EntryType {
     TRANSFER_REVERSAL(true),
     FIXED_DEPOSIT_DEBIT(false),
     FIXED_DEPOSIT_PAYOUT(true),
-    PAYMENT_DEBIT(false);
+    PAYMENT_DEBIT(false),
+    LOAN_DISBURSEMENT(true),
+    LOAN_INSTALLMENT(false);
 
     private final boolean credit;
 
