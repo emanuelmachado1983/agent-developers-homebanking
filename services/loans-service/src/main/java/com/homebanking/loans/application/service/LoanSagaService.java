@@ -95,10 +95,9 @@ public class LoanSagaService implements LoanReplyUseCase {
         try {
             action = transition.apply(loan, clock.instant());
         } catch (InvalidTransitionException e) {
-            if (loan.status() == LoanStatus.REQUIRES_ATTENTION
-                    && loan.attentionReason() != AttentionReason.INSTALLMENT_REJECTED) {
-                // D-008-02: the saga gave up by timeout; this reply tells what accounts-service really did.
-                log.error("{} arrived after the loan gave up by timeout, NOT applied (manual fix needed): "
+            if (loan.status() == LoanStatus.REQUIRES_ATTENTION) {
+                // D-008-02: the loan needs attention (timeout or rejected installment); this reply changes nothing.
+                log.error("{} arrived for a loan in REQUIRES_ATTENTION, NOT applied (manual fix needed): "
                                 + "loanId={} operationId={} attentionReason={} correlationId={}",
                         replyType, loan.id(), reply.operationId(), loan.attentionReason(),
                         MDC.get(CorrelationContext.CORRELATION_ID));
