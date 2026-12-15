@@ -12,13 +12,15 @@
       ├──────────────► transfers-service (8083)
       ├──────────────► movements-service (8084)
       ├──────────────► fixed-deposits-service (8085)
-      └──────────────► payments-service (8086)
+      ├──────────────► payments-service (8086)
+      └──────────────► loans-service (8087)
 
  users ──► accounts ◄──► transfers        (east-west: Kafka only)
               │              │
               ├──► movements ◄┘           (read model: consumes events, publishes nothing)
               ├◄─► fixed-deposits         (constitution and payout sagas)
-              └◄─► payments               (bill payment saga)
+              ├◄─► payments               (bill payment saga)
+              └◄─► loans                  (disbursement and installment sagas)
 ```
 
 ## Communication rules
@@ -41,6 +43,7 @@
 | movements-service | read model (CQRS) of every money movement: unified statement | – | `accounts.events`, `transfers.events` |
 | fixed-deposits-service | fixed deposits, their saga state, rate table, replica of accounts | `accounts.commands` | `accounts.events`, `fixed-deposits.replies` |
 | payments-service | bill payments, their saga state, biller catalog, replica of accounts | `accounts.commands` | `accounts.events`, `payments.replies` |
+| loans-service | loans, installment schedules, their saga state, rate table, replica of accounts | `accounts.commands` | `accounts.events`, `loans.replies` |
 | gateway | routing, authentication at the edge | – | – |
 
 Each service has its **own H2 database** (in-memory, `jdbc:h2:mem:<service>`). No shared tables.
@@ -89,8 +92,8 @@ Shared code for 1–3 lives in `libs/messaging`, so each service doesn't reimple
 ## Sagas
 Business processes that span services are **orchestrated sagas**: one service owns the process, keeps its state in its DB,
 sends commands and reacts to replies (including compensation). Simple notifications (`UserRegistered`) are plain events,
-not sagas. Sagas: the transfer (SPEC-004, SPEC-008), the fixed deposit constitution and payout (SPEC-010) and the bill payment (SPEC-012); see
-EVENTS.md.
+not sagas. Sagas: the transfer (SPEC-004, SPEC-008), the fixed deposit constitution and payout (SPEC-010),
+the bill payment (SPEC-012) and the loan disbursement and installments (SPEC-014); see EVENTS.md.
 
 ## Security
 - users-service issues JWTs (HS256, secret `JWT_SECRET`). The gateway validates them with the same secret.

@@ -29,9 +29,9 @@ import java.util.Set;
  * Invalid messages throw {@link InvalidMessageException} (straight to {@code accounts.commands-dlt}, no reply, no
  * change): no {@code replyTo} or one that is not an allowed reply topic (D-003-04, {@link ReplyTopicsProperties}), an
  * amount that passes the D-15 format but not the business rules ({@code 0.00}, above {@code 1000000.00}) or an unknown
- * currency (D-003-02), an entry type the command does not accept (D-003-06 extended by SPEC-010 and SPEC-012: debits only
- * {@code TRANSFER_OUT} / {@code FIXED_DEPOSIT_DEBIT} / {@code PAYMENT_DEBIT}, credits only {@code TRANSFER_IN} / {@code TRANSFER_REVERSAL} /
- * {@code FIXED_DEPOSIT_PAYOUT}), a description longer than 140 characters (D-003-05), an
+ * currency (D-003-02), an entry type the command does not accept (D-003-06 extended by SPEC-010, SPEC-012 and SPEC-014: debits only
+ * {@code TRANSFER_OUT} / {@code FIXED_DEPOSIT_DEBIT} / {@code PAYMENT_DEBIT} / {@code LOAN_INSTALLMENT}, credits only
+ * {@code TRANSFER_IN} / {@code TRANSFER_REVERSAL} / {@code FIXED_DEPOSIT_PAYOUT} / {@code LOAN_DISBURSEMENT}), a description longer than 140 characters (D-003-05), an
  * accountNumber longer than 255 characters (any shorter one that does not exist is an {@code ACCOUNT_NOT_FOUND}
  * reply), or an operationId already used by a movement of the other direction (D-003-05). Business rejections are
  * replies, sent by the use case.
@@ -39,11 +39,14 @@ import java.util.Set;
 @Component
 class AccountCommandsListener {
 
-    /** D-003-06 (extended by SPEC-010 and SPEC-012): commands only record transfer, fixed deposit and payment entries. */
-    private static final Set<EntryType> DEBIT_ENTRY_TYPES =
-            EnumSet.of(EntryType.TRANSFER_OUT, EntryType.FIXED_DEPOSIT_DEBIT, EntryType.PAYMENT_DEBIT);
-    private static final Set<EntryType> CREDIT_ENTRY_TYPES =
-            EnumSet.of(EntryType.TRANSFER_IN, EntryType.TRANSFER_REVERSAL, EntryType.FIXED_DEPOSIT_PAYOUT);
+    /**
+     * D-003-06 (extended by SPEC-010, SPEC-012 and SPEC-014): commands only record transfer, fixed deposit, payment
+     * and loan entries.
+     */
+    private static final Set<EntryType> DEBIT_ENTRY_TYPES = EnumSet.of(EntryType.TRANSFER_OUT,
+            EntryType.FIXED_DEPOSIT_DEBIT, EntryType.PAYMENT_DEBIT, EntryType.LOAN_INSTALLMENT);
+    private static final Set<EntryType> CREDIT_ENTRY_TYPES = EnumSet.of(EntryType.TRANSFER_IN,
+            EntryType.TRANSFER_REVERSAL, EntryType.FIXED_DEPOSIT_PAYOUT, EntryType.LOAN_DISBURSEMENT);
 
     private final DebitAccountUseCase debitAccountUseCase;
     private final CreditAccountUseCase creditAccountUseCase;

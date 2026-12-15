@@ -23,15 +23,16 @@ All topics: 3 partitions, replication factor 1 (single local broker). Each consu
 | Topic | Producer | Consumers | Key | Messages |
 |---|---|---|---|---|
 | `users.events` | users | accounts | userId | `UserRegistered.v1` |
-| `accounts.events` | accounts | transfers, movements, fixed-deposits, payments | accountNumber | `AccountOpened.v1`, `LedgerEntryRecorded.v1` |
-| `accounts.commands` | transfers, fixed-deposits, payments (later: loans, ...) | accounts | accountNumber | `DebitAccount.v1`, `CreditAccount.v1` |
+| `accounts.events` | accounts | transfers, movements, fixed-deposits, payments, loans | accountNumber | `AccountOpened.v1`, `LedgerEntryRecorded.v1` |
+| `accounts.commands` | transfers, fixed-deposits, payments, loans | accounts | accountNumber | `DebitAccount.v1`, `CreditAccount.v1` |
 | `transfers.replies` | accounts | transfers | sagaId | `AccountDebited.v1`, `AccountDebitRejected.v1`, `AccountCredited.v1`, `AccountCreditRejected.v1` |
 | `transfers.events` | transfers | movements | transferId | `TransferCompleted.v1`, `TransferFailed.v1` |
 | `fixed-deposits.replies` | accounts | fixed-deposits | sagaId | `AccountDebited.v1`, `AccountDebitRejected.v1`, `AccountCredited.v1`, `AccountCreditRejected.v1` |
 | `payments.replies` | accounts | payments | sagaId | `AccountDebited.v1`, `AccountDebitRejected.v1` |
+| `loans.replies` | accounts | loans | sagaId | `AccountDebited.v1`, `AccountDebitRejected.v1`, `AccountCredited.v1`, `AccountCreditRejected.v1` |
 
 accounts-service only sends replies to a known reply topic (allowlist: `transfers.replies`, `fixed-deposits.replies`,
-`payments.replies`).
+`payments.replies`, `loans.replies`).
 
 ## Messages
 
@@ -44,12 +45,14 @@ accounts-service only sends replies to a known reply topic (allowlist: `transfer
 ### `LedgerEntryRecorded.v1`
 `{ entryId, accountNumber, ownerId, entryType, amount, currency, balanceAfter, description, reference, recordedAt }`
 `entryType`: `DEPOSIT`, `WITHDRAWAL`, `TRANSFER_OUT`, `TRANSFER_IN`, `TRANSFER_REVERSAL`, `FIXED_DEPOSIT_DEBIT`,
-`FIXED_DEPOSIT_PAYOUT` (added in SPEC-010, D-010-06), `PAYMENT_DEBIT` (added in SPEC-012, D-012-06). Credits:
-`DEPOSIT`, `TRANSFER_IN`, `TRANSFER_REVERSAL`, `FIXED_DEPOSIT_PAYOUT`; debits: `WITHDRAWAL`, `TRANSFER_OUT`,
-`FIXED_DEPOSIT_DEBIT`, `PAYMENT_DEBIT`.
-`reference`: id of the business operation (transferId, fixed deposit id, payment id), null for deposits/withdrawals.
-Commands may carry: `DebitAccount` → `TRANSFER_OUT`, `FIXED_DEPOSIT_DEBIT`, `PAYMENT_DEBIT`; `CreditAccount` → `TRANSFER_IN`,
-`TRANSFER_REVERSAL`, `FIXED_DEPOSIT_PAYOUT`.
+`FIXED_DEPOSIT_PAYOUT` (added in SPEC-010, D-010-06), `PAYMENT_DEBIT` (added in SPEC-012, D-012-06),
+`LOAN_DISBURSEMENT`, `LOAN_INSTALLMENT` (added in SPEC-014, D-014-08). Credits: `DEPOSIT`, `TRANSFER_IN`,
+`TRANSFER_REVERSAL`, `FIXED_DEPOSIT_PAYOUT`, `LOAN_DISBURSEMENT`; debits: `WITHDRAWAL`, `TRANSFER_OUT`,
+`FIXED_DEPOSIT_DEBIT`, `PAYMENT_DEBIT`, `LOAN_INSTALLMENT`.
+`reference`: id of the business operation (transferId, fixed deposit id, payment id, loan id), null for
+deposits/withdrawals.
+Commands may carry: `DebitAccount` → `TRANSFER_OUT`, `FIXED_DEPOSIT_DEBIT`, `PAYMENT_DEBIT`, `LOAN_INSTALLMENT`;
+`CreditAccount` → `TRANSFER_IN`, `TRANSFER_REVERSAL`, `FIXED_DEPOSIT_PAYOUT`, `LOAN_DISBURSEMENT`.
 
 ### `DebitAccount.v1` (command → accounts)
 `{ operationId, sagaId, accountNumber, requestedBy, amount, currency, entryType, description }`
@@ -135,3 +138,28 @@ Rules: the same as the other sagas (state + outbox in one transaction; determini
 payment id; duplicate or late replies ignored; unknown sagaId → `payments.replies-dlt`; timeouts re-send the same
 command and never decide an outcome). Replies go to `payments.replies`. No event is published by payments-service: the
 statement shows a payment through its ledger entry.
+
+## Loan sagas (orchestrated by loans-service, SPEC-014)
+```
+POST /api/loans
+   │ (sync validation against the accounts replica: ownership; ARS account; term offered; limits;
+   │  no other active loan of the user)
+   ▼
+PENDING ──send CreditAccount(account, principal, LOAN_DISBURSEMENT)──►
+   ├─ AccountCreditRejected ─────────────────────────────► FAILED (reason)
+   ├─ timeouts exhausted ────────────────────────────────► REQUIRES_ATTENTION (DISBURSEMENT_TIMEOUT)
+   └─ AccountCredited ─► ACTIVE (dueAt_k = disbursedAt + k × 30 × day-length)
+          │ collection job: oldest unpaid installment, dueAt ≤ now (or overdue retry due)
+          ▼
+       installment COLLECTING ──send DebitAccount(same account, installment amount, LOAN_INSTALLMENT)──►
+          ├─ AccountDebited ─────────────────────────────► installment PAID (last one → loan PAID_OFF)
+          ├─ AccountDebitRejected(INSUFFICIENT_FUNDS) ───► installment OVERDUE (new attempt after 1 × day-length)
+          ├─ AccountDebitRejected(other) ────────────────► loan REQUIRES_ATTENTION (INSTALLMENT_REJECTED)
+          └─ timeouts exhausted ─────────────────────────► loan REQUIRES_ATTENTION (INSTALLMENT_TIMEOUT)
+```
+Rules: the same as the other sagas (state + outbox in one transaction; duplicate or late replies ignored; unknown
+sagaId → `loans.replies-dlt`; timeouts re-send the same command and never decide an outcome). Deterministic
+operationIds: `disbursement` and `installment:<n>:attempt:<a>` from the loan id; each new attempt of an overdue
+installment has a new operationId, a timeout re-send keeps it. Installments are collected oldest first, one at a time.
+Replies go to `loans.replies`. No event is published by loans-service: the statement shows a loan through its ledger
+entries.

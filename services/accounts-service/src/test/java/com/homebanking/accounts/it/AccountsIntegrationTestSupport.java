@@ -75,7 +75,7 @@ abstract class AccountsIntegrationTestSupport {
     void assertLedgerInvariantHolds() {
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 select a.account_number, a.balance,
-                  coalesce(sum(case when l.entry_type in ('DEPOSIT','TRANSFER_IN','TRANSFER_REVERSAL','FIXED_DEPOSIT_PAYOUT')
+                  coalesce(sum(case when l.entry_type in ('DEPOSIT','TRANSFER_IN','TRANSFER_REVERSAL','FIXED_DEPOSIT_PAYOUT','LOAN_DISBURSEMENT')
                                     then l.amount else -l.amount end), 0) as net,
                   count(l.seq) as entries
                 from account a left join ledger_entry l on l.account_number = a.account_number

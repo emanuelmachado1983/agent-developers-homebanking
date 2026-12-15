@@ -19,7 +19,7 @@ in `.claude/agents/`. A human reviews and merges every PR.
 ```
 libs/contracts  libs/messaging  libs/testing
 services/users-service  services/accounts-service  services/transfers-service  services/movements-service
-services/fixed-deposits-service  services/payments-service
+services/fixed-deposits-service  services/payments-service  services/loans-service
 gateway/  frontend/  docs/  docker-compose.yml
 ```
 
@@ -42,6 +42,7 @@ gateway/  frontend/  docs/  docker-compose.yml
 | movements-service | 8084 | `./mvnw -pl services/movements-service spring-boot:run` (from SPEC-006 on) |
 | fixed-deposits-service | 8085 | `./mvnw -pl services/fixed-deposits-service spring-boot:run` (from SPEC-010 on; add `-Dspring-boot.run.profiles=dev` for 1 day = 1 minute) |
 | payments-service | 8086 | `./mvnw -pl services/payments-service spring-boot:run` (from SPEC-012 on) |
+| loans-service | 8087 | `./mvnw -pl services/loans-service spring-boot:run` (from SPEC-014 on; add `-Dspring-boot.run.profiles=dev` for 1 day = 1 minute, an installment every 30 minutes) |
 | gateway | **8088** (8080 is taken on the dev machine) | `./mvnw -pl gateway spring-boot:run` (same `JWT_SECRET`) |
 | frontend | 4200 | `cd frontend && npm start` (`environment.ts` points to `http://localhost:8088/api`) |
 

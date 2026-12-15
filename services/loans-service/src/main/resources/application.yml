@@ -1,0 +1,77 @@
+server:
+  port: 8087
+
+spring:
+  application:
+    name: loans-service
+  datasource:
+    url: jdbc:h2:mem:loans
+    hikari:
+      # Row locks (pessimistic write on the loan) wait up to 10 s instead of H2 default 1 s, so concurrent replies
+      # and jobs on the same loan queue up instead of failing. NOTE: SET LOCK_TIMEOUT is H2 syntax; another database
+      # needs its own statement (e.g. PostgreSQL: SET lock_timeout = 10s).
+      connection-init-sql: SET LOCK_TIMEOUT 10000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+
+loans:
+  # D-014-09: how long one "day" lasts. A month is 30 days: installment k is due at disbursedAt + k * 30 * day-length,
+  # an overdue retry waits 1 * day-length. Only changes WHEN things happen, never the amounts.
+  # Must be > 0 (the service does not start otherwise). The dev profile (below) uses 1 minute.
+  day-length: 1d
+  # D-014-01: offered terms in months, TNA (annual nominal rate, percent) per term, ARS only, amount limits.
+  # Values are strings (never floating point). The maximum can't be above 1000000.00 (accounts-service command limit).
+  terms: [6, 12, 18, 24, 36]
+  rates: { 6: "60.00", 12: "65.00", 18: "68.00", 24: "70.00", 36: "75.00" }
+  minimum-amount: "10000.00"
+  maximum-amount: "1000000.00"
+  collection:
+    scan-interval: 5s
+    batch-size: 100
+    scheduling-enabled: true
+  # SPEC-008 rules: a step without reply is re-sent (same operationId); after max-attempts the loan goes to
+  # REQUIRES_ATTENTION. timeout(n) = min(first * multiplier^(n-1), max). They do not depend on day-length.
+  saga:
+    max-attempts: 4
+    timeout:
+      first: 30s
+      multiplier: 2
+      max: 5m
+      scan-interval: 5s
+      batch-size: 100
+      scheduling-enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      # H-12: shows the outbox component and its details (blocked row) on /actuator/health
+      show-details: always
+
+logging:
+  pattern:
+    correlation: "[%X{correlationId:-},%X{messageId:-}] "
+  level:
+    # No personal data in logs: the JDBC loggers of Hibernate 7 can carry bound values (owner ids, account numbers).
+    org.hibernate.orm.jdbc: "OFF"
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
+
+---
+# Demo time (D-014-09): one day lasts one minute, so an installment is due every 30 minutes and an overdue one is
+# retried every minute.
+spring:
+  config:
+    activate:
+      on-profile: dev
+loans:
+  day-length: 1m
