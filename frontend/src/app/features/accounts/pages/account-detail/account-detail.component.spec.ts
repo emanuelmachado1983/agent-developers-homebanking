@@ -108,6 +108,46 @@ describe('AccountDetailComponent', () => {
     expect(action?.getAttribute('href')).toBe(`/payments/new?account=${ACCOUNT.accountNumber}`);
   });
 
+  // AC-015-07
+  it('has a secondary action to take a loan from an ARS account', () => {
+    setup();
+
+    const action = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).find((a) =>
+      (a.textContent ?? '').includes('Pedir un préstamo')
+    );
+    expect(action?.getAttribute('href')).toBe(`/loans/new?account=${ACCOUNT.accountNumber}`);
+  });
+
+  // AC-015-07
+  it('does not offer a loan from a USD account', () => {
+    accounts.get.and.returnValue(of({ ...ACCOUNT, currency: 'USD' }));
+    setup();
+
+    const hasLoan = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).some((a) =>
+      (a.textContent ?? '').includes('Pedir un préstamo')
+    );
+    expect(hasLoan).toBeFalse();
+  });
+
+  // AC-015-07
+  it('shows the loan disbursement and installment labels and the backend description as is', () => {
+    accounts.entries.and.returnValue(
+      of(
+        page([
+          { ...entry('LOAN_DISBURSEMENT', '10000.00', '12000.00'), description: 'Loan disbursement' },
+          { ...entry('LOAN_INSTALLMENT', '1850.50', '10149.50'), id: 'e-2', description: 'Loan installment 1 of 6' }
+        ])
+      )
+    );
+    setup();
+
+    const t = text();
+    expect(t).toContain('Acreditación de préstamo');
+    expect(t).toContain('Cuota de préstamo');
+    expect(t).toContain('Loan disbursement');
+    expect(t).toContain('Loan installment 1 of 6');
+  });
+
   // AC-005-03
   it('a deposit updates the balance shown and reloads the movements without reloading the page', async () => {
     setup();

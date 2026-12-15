@@ -277,5 +277,16 @@
         </a>
       </span>
     }
+    @if (m.loanId) {
+      <span class="hb-movement-info__transfer">
+        <a
+          class="hb-transfer-link"
+          [routerLink]="['/loans', m.loanId]"
+          [attr.aria-label]="'movements.viewLoanFrom' | transloco: { date: (m.recordedAt | dateTime) }"
+        >
+          {{ 'movements.viewLoan' | transloco }}
+        </a>
+      </span>
+    }
   </div>
 </ng-template>

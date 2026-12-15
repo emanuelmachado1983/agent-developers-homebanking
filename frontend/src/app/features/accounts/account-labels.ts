@@ -14,7 +14,9 @@ export const ENTRY_TYPE_KEYS: Record<LedgerEntryType, string> = {
   TRANSFER_REVERSAL: 'accounts.entryType.TRANSFER_REVERSAL',
   FIXED_DEPOSIT_DEBIT: 'accounts.entryType.FIXED_DEPOSIT_DEBIT',
   FIXED_DEPOSIT_PAYOUT: 'accounts.entryType.FIXED_DEPOSIT_PAYOUT',
-  PAYMENT_DEBIT: 'accounts.entryType.PAYMENT_DEBIT'
+  PAYMENT_DEBIT: 'accounts.entryType.PAYMENT_DEBIT',
+  LOAN_DISBURSEMENT: 'accounts.entryType.LOAN_DISBURSEMENT',
+  LOAN_INSTALLMENT: 'accounts.entryType.LOAN_INSTALLMENT'
 };
 
 export const UNKNOWN_ENTRY_TYPE_KEY = 'accounts.entryType.default';

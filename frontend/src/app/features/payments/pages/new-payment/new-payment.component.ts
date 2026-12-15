@@ -29,7 +29,7 @@ import {
 } from '../../../../shared/validators/amount.validator';
 import { ACCOUNT_TYPE_KEYS } from '../../../accounts/account-labels';
 import { AccountsService } from '../../../accounts/services/accounts.service';
-import { isAmountGreater } from '../../../fixed-deposits/amount-compare';
+import { isAmountGreater } from '../../../../shared/validators/amount-compare';
 import { categoryKey, groupBillers, matchesReferencePattern } from '../../biller-helpers';
 import { PaymentsService } from '../../services/payments.service';
 

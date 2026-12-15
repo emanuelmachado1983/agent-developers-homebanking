@@ -31,7 +31,11 @@ export const KNOWN_ERROR_CODES = [
   'FIXED_DEPOSIT_NOT_FOUND',
   'BILLER_NOT_FOUND',
   'INVALID_CUSTOMER_REFERENCE',
-  'PAYMENT_NOT_FOUND'
+  'PAYMENT_NOT_FOUND',
+  'AMOUNT_ABOVE_MAXIMUM',
+  'CURRENCY_NOT_SUPPORTED',
+  'ACTIVE_LOAN_EXISTS',
+  'LOAN_NOT_FOUND'
 ] as const;
 
 export type KnownErrorCode = (typeof KNOWN_ERROR_CODES)[number];
@@ -93,6 +97,17 @@ export function keyForPaymentFailureReason(reason: string | null | undefined): T
   return { key: 'errors.payment.unknownReason', params: { reason } };
 }
 
+/** Maps the rejection reason stored on a failed loan disbursement (e.g. ACCOUNT_NOT_FOUND) to a translation. */
+export function keyForLoanFailureReason(reason: string | null | undefined): TranslationRef {
+  if (!reason) {
+    return { key: 'errors.loan.default' };
+  }
+  if (isKnownErrorCode(reason)) {
+    return { key: `errors.${reason}` };
+  }
+  return { key: 'errors.loan.unknownReason', params: { reason } };
+}
+
 /** Fields the backend reports in `errors[]`; each has `errors.field.<field>`. */
 const FIELD_ERROR_NAMES = [
   'email',
@@ -106,7 +121,8 @@ const FIELD_ERROR_NAMES = [
   'accountNumber',
   'termDays',
   'billerId',
-  'customerReference'
+  'customerReference',
+  'termMonths'
 ] as const;
 
 /**

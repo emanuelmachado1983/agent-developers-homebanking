@@ -6,7 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { TranslocoService } from '@jsverse/transloco';
 import { AuthService } from '../auth/auth.service';
-import { BOTTOM_NAV_ITEMS, MOBILE_NAV_QUERY, NAV_ITEMS, ShellComponent, activeNavPath } from './shell.component';
+import { BOTTOM_NAV_ITEMS, MOBILE_NAV_QUERY, MORE_NAV_ITEMS, NAV_ITEMS, ShellComponent, activeNavPath } from './shell.component';
 import { provideI18nTesting } from '../../../testing/i18n-testing';
 
 @Component({ standalone: true, template: '' })
@@ -28,6 +28,9 @@ describe('activeNavPath', () => {
     expect(activeNavPath('/payments')).toBe('/payments');
     expect(activeNavPath('/payments/new?account=0000000001')).toBe('/payments');
     expect(activeNavPath('/payments/1e9668d7-379d-46e5-89f9-fc09121e918b')).toBe('/payments');
+    expect(activeNavPath('/loans')).toBe('/loans');
+    expect(activeNavPath('/loans/new?account=0000000001')).toBe('/loans');
+    expect(activeNavPath('/loans/1e9668d7-379d-46e5-89f9-fc09121e918b')).toBe('/loans');
     expect(activeNavPath('/login')).toBeNull();
   });
 
@@ -36,6 +39,15 @@ describe('activeNavPath', () => {
     expect(activeNavPath('/transfers/new', true)).toBe('/transfers');
     expect(activeNavPath('/transfers/new', false)).toBe('/transfers/new');
     expect(activeNavPath('/payments/new', true)).toBe('/payments');
+  });
+
+  // AC-015-01
+  it('on mobile, /fixed-deposits/** and /loans/** are highlighted as "More"', () => {
+    expect(activeNavPath('/fixed-deposits', true)).toBe('/more');
+    expect(activeNavPath('/fixed-deposits/new', true)).toBe('/more');
+    expect(activeNavPath('/loans', true)).toBe('/more');
+    expect(activeNavPath('/loans/abc', true)).toBe('/more');
+    expect(activeNavPath('/accounts', true)).toBe('/accounts');
   });
 });
 
@@ -65,7 +77,10 @@ describe('ShellComponent navigation', () => {
           { path: 'transfers', component: BlankComponent },
           { path: 'transfers/new', component: BlankComponent },
           { path: 'transfers/:id', component: BlankComponent },
-          { path: 'payments', component: BlankComponent }
+          { path: 'payments', component: BlankComponent },
+          { path: 'fixed-deposits', component: BlankComponent },
+          { path: 'loans', component: BlankComponent },
+          { path: 'loans/:id', component: BlankComponent }
         ]),
         { provide: BreakpointObserver, useValue: { observe: () => breakpoint.asObservable() } },
         { provide: AuthService, useValue: { logout } }
@@ -83,29 +98,25 @@ describe('ShellComponent navigation', () => {
     expect(el().querySelector('.hb-bottom-nav')).toBeNull();
   });
 
-  // AC-011-01
-  it('has the fixed deposits item last, with its label, in the side navigation and in the bottom bar', () => {
-    expect(NAV_ITEMS.length).toBe(6);
-    expect(NAV_ITEMS[NAV_ITEMS.length - 1]).toEqual({ path: '/fixed-deposits', labelKey: 'layout.nav.fixedDeposits', icon: 'savings' });
+  // AC-015-01
+  it('has the loans item last in the side navigation, with its label and icon', () => {
+    expect(NAV_ITEMS.length).toBe(7);
+    expect(NAV_ITEMS[NAV_ITEMS.length - 1]).toEqual({ path: '/loans', labelKey: 'layout.nav.loans', icon: 'request_quote' });
 
     setMobile(false);
     const side = Array.from(el().querySelectorAll<HTMLAnchorElement>('mat-sidenav a'));
-    expect(side[side.length - 1].getAttribute('href')).toBe('/fixed-deposits');
-    expect(side[side.length - 1].textContent).toContain('Plazos fijos');
-
-    setMobile(true);
-    const bottom = Array.from(el().querySelectorAll<HTMLAnchorElement>('nav.hb-bottom-nav a'));
-    expect(bottom[bottom.length - 1].getAttribute('href')).toBe('/fixed-deposits');
-    expect(bottom[bottom.length - 1].querySelector('.hb-bottom-nav__label')?.textContent?.trim()).toBe('Plazos fijos');
+    expect(side[side.length - 1].getAttribute('href')).toBe('/loans');
+    expect(side[side.length - 1].textContent).toContain('Préstamos');
+    expect(side[side.length - 1].textContent).toContain('request_quote');
   });
 
   it('mobile: replaces the side navigation with a bottom bar with visible labels', () => {
     setMobile(true);
 
     expect(el().querySelector('mat-sidenav')).toBeNull();
-    const links = Array.from(el().querySelectorAll<HTMLAnchorElement>('nav.hb-bottom-nav[aria-label="Navegación principal"] a'));
+    const links = Array.from(el().querySelectorAll<HTMLAnchorElement>('nav.hb-bottom-nav[aria-label="Navegación principal"] a, nav.hb-bottom-nav[aria-label="Navegación principal"] button'));
     expect(links.map((a) => a.querySelector('.hb-bottom-nav__label')?.textContent?.trim())).toEqual(BOTTOM_NAV_ITEMS.map((i) => TestBed.inject(TranslocoService).translate(i.labelKey)));
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(BOTTOM_NAV_ITEMS.map((i) => i.path));
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([...BOTTOM_NAV_ITEMS.slice(0, 4).map((i) => i.path), null]);
   });
 
   it('mobile: marks the current section with aria-current, also on the transfer status screen', async () => {
@@ -126,8 +137,8 @@ describe('ShellComponent navigation', () => {
     expect(current[0].textContent).toContain('Transferencias');
   });
 
-  // AC-013-01
-  it('side navigation has six items with Pagos after Nueva transferencia and before Plazos fijos', () => {
+  // AC-015-01
+  it('side navigation has seven items: Pagos before Plazos fijos, Préstamos last', () => {
     setMobile(false);
 
     const side = Array.from(el().querySelectorAll<HTMLAnchorElement>('mat-sidenav a'));
@@ -137,18 +148,152 @@ describe('ShellComponent navigation', () => {
       '/transfers',
       '/transfers/new',
       '/payments',
-      '/fixed-deposits'
+      '/fixed-deposits',
+      '/loans'
     ]);
     expect(side[4].textContent).toContain('Pagos');
   });
 
-  // AC-013-01
-  it('bottom bar has five items (Cuentas, Movimientos, Transferencias, Pagos, Plazos fijos) without Nueva transferencia', () => {
+  // AC-015-01
+  it('bottom bar has five items (Cuentas, Movimientos, Transferencias, Pagos, Más) without Nueva transferencia', () => {
     setMobile(true);
 
     const labels = Array.from(el().querySelectorAll('nav.hb-bottom-nav .hb-bottom-nav__label')).map((e) => e.textContent?.trim());
-    expect(labels).toEqual(['Cuentas', 'Movimientos', 'Transferencias', 'Pagos', 'Plazos fijos']);
+    expect(labels).toEqual(['Cuentas', 'Movimientos', 'Transferencias', 'Pagos', 'Más']);
     expect(el().querySelector('nav.hb-bottom-nav a[href="/transfers/new"]')).toBeNull();
+    expect(el().querySelector('nav.hb-bottom-nav a[href="/fixed-deposits"]')).toBeNull();
+    expect(BOTTOM_NAV_ITEMS.length).toBe(5);
+    expect(MORE_NAV_ITEMS.map((i) => i.path)).toEqual(['/fixed-deposits', '/loans']);
+  });
+
+  function moreButton(): HTMLButtonElement {
+    return el().querySelector<HTMLButtonElement>('nav.hb-bottom-nav button.hb-bottom-nav__more')!;
+  }
+
+  // AC-015-01
+  it('mobile: "Más" opens a menu with Plazos fijos and Préstamos, with icons', () => {
+    setMobile(true);
+    expect(el().querySelector('[role="menu"]')).toBeNull();
+    expect(moreButton().getAttribute('aria-expanded')).toBe('false');
+    expect(moreButton().textContent).toContain('more_horiz');
+
+    moreButton().click();
+    fixture.detectChanges();
+
+    expect(moreButton().getAttribute('aria-expanded')).toBe('true');
+    const items = Array.from(el().querySelectorAll<HTMLAnchorElement>('[role="menu"] [role="menuitem"]'));
+    expect(items.map((a) => a.getAttribute('href'))).toEqual(['/fixed-deposits', '/loans']);
+    expect(items.map((a) => a.textContent)).toEqual([jasmine.stringContaining('Plazos fijos'), jasmine.stringContaining('Préstamos')]);
+    expect(items[1].textContent).toContain('request_quote');
+  });
+
+  // AC-015-01, AC-015-11
+  it('the menu moves the focus to its first item, closes on Escape and returns the focus to "Más"', async () => {
+    setMobile(true);
+    moreButton().click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const items = Array.from(el().querySelectorAll<HTMLAnchorElement>('[role="menuitem"]'));
+    expect(document.activeElement).toBe(items[0]);
+
+    items[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement).toBe(items[1]);
+    items[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement).toBe(items[0]);
+
+    items[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(el().querySelector('[role="menu"]')).toBeNull();
+    expect(document.activeElement).toBe(moreButton());
+  });
+
+  // AC-015-01
+  it('the menu closes when an item is chosen and when the backdrop is clicked', async () => {
+    setMobile(true);
+    moreButton().click();
+    fixture.detectChanges();
+    el().querySelector<HTMLAnchorElement>('[role="menuitem"][href="/loans"]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el().querySelector('[role="menu"]')).toBeNull();
+
+    moreButton().click();
+    fixture.detectChanges();
+    el().querySelector<HTMLElement>('.hb-more-backdrop')!.click();
+    fixture.detectChanges();
+    expect(el().querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it('the menu is inside the bottom bar, aria-controls exists only while open, Home/End move the focus', async () => {
+    setMobile(true);
+    expect(moreButton().hasAttribute('aria-controls')).toBeFalse();
+    moreButton().click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const menu = el().querySelector('nav.hb-bottom-nav #hb-more-menu');
+    expect(menu).not.toBeNull();
+    expect(moreButton().getAttribute('aria-controls')).toBe('hb-more-menu');
+    const items = Array.from(el().querySelectorAll<HTMLAnchorElement>('[role="menuitem"]'));
+    items[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    expect(document.activeElement).toBe(items[items.length - 1]);
+    items[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    expect(document.activeElement).toBe(items[0]);
+  });
+
+  it('the menu closes on any navigation, for example browser Back', async () => {
+    setMobile(true);
+    const router = TestBed.inject(Router);
+    moreButton().click();
+    fixture.detectChanges();
+    expect(el().querySelector('[role="menu"]')).not.toBeNull();
+
+    await router.navigateByUrl('/accounts');
+    fixture.detectChanges();
+    expect(el().querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it('"Más" carries aria-current while a section of its menu is open', async () => {
+    setMobile(true);
+    await TestBed.inject(Router).navigateByUrl('/loans');
+    fixture.detectChanges();
+    expect(moreButton().getAttribute('aria-current')).toBe('page');
+  });
+
+  // AC-015-01
+  it('mobile: "Más" is highlighted on /fixed-deposits and /loans/..., and the menu marks the current item', async () => {
+    setMobile(true);
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/loans/abc');
+    fixture.detectChanges();
+    expect(moreButton().classList).toContain('hb-bottom-nav__item--active');
+    expect(el().querySelectorAll('.hb-bottom-nav a[aria-current="page"]').length).toBe(0);
+    moreButton().click();
+    fixture.detectChanges();
+    const current = el().querySelectorAll('[role="menu"] [aria-current="page"]');
+    expect(current.length).toBe(1);
+    expect(current[0].getAttribute('href')).toBe('/loans');
+
+    await router.navigateByUrl('/fixed-deposits');
+    fixture.detectChanges();
+    expect(moreButton().classList).toContain('hb-bottom-nav__item--active');
+
+    await router.navigateByUrl('/accounts');
+    fixture.detectChanges();
+    expect(moreButton().classList).not.toContain('hb-bottom-nav__item--active');
+  });
+
+  // AC-015-01
+  it('desktop: Préstamos is highlighted in the side navigation on /loans/...', async () => {
+    setMobile(false);
+    await TestBed.inject(Router).navigateByUrl('/loans/abc');
+    fixture.detectChanges();
+
+    const current = el().querySelectorAll('mat-sidenav a[aria-current="page"]');
+    expect(current.length).toBe(1);
+    expect(current[0].textContent).toContain('Préstamos');
   });
 
   it('desktop: marks the current section in the side navigation with aria-current', async () => {

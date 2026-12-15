@@ -35,6 +35,12 @@
                 <mat-icon>receipt</mat-icon>
                 {{ 'accounts.detail.payBill' | transloco }}
               </a>
+              @if (acc.currency === 'ARS') {
+                <a mat-stroked-button color="primary" routerLink="/loans/new" [queryParams]="{ account: acc.accountNumber }">
+                  <mat-icon>request_quote</mat-icon>
+                  {{ 'accounts.detail.takeLoan' | transloco }}
+                </a>
+              }
             </div>
           </mat-card-content>
         </mat-card>
