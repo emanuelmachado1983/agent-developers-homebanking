@@ -1,5 +1,6 @@
 package com.homebanking.cards.domain;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,6 +14,9 @@ import java.util.UUID;
  * statement after it: {@link #billNext} always bills the lowest unbilled installment, so one is never billed twice.
  */
 public final class Purchase {
+
+    /** For n > 1 installments the amount must be at least n x this (coordinator decision on SPEC-016). */
+    static final BigDecimal MINIMUM_PER_INSTALLMENT = new BigDecimal("1.00");
 
     private final UUID id;
     private final UUID cardId;
@@ -37,11 +41,19 @@ public final class Purchase {
         this.rows = new ArrayList<>(rows);
     }
 
-    /** @throws InstallmentsNotOfferedException the policy does not offer that number of installments */
+    /**
+     * @throws InstallmentsNotOfferedException      the policy does not offer that number of installments
+     * @throws AmountTooLowForInstallmentsException n > 1 and the amount is below n x 1.00 (so every installment is
+     *                                              about 1.00 or more and never negative)
+     */
     public static Purchase create(UUID id, UUID cardId, Merchant merchant, Money amount, int installments,
                                   Instant now, CardPolicy policy) {
         if (!policy.offersInstallments(installments)) {
             throw new InstallmentsNotOfferedException();
+        }
+        if (installments > 1 && amount.amount().compareTo(
+                MINIMUM_PER_INSTALLMENT.multiply(BigDecimal.valueOf(installments))) < 0) {
+            throw new AmountTooLowForInstallmentsException();
         }
         List<Money> parts = policy.split(amount, installments);
         List<InstallmentRow> rows = new ArrayList<>();

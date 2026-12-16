@@ -62,7 +62,9 @@ public class CreateCardPaymentService implements CreateCardPaymentUseCase {
     @Transactional
     public CardPayment create(CreateCardPaymentCommand command) {
         Money amount = Money.requested(command.amount(), Currency.ARS);
-        cardPort.findById(command.cardId()).filter(c -> c.ownerId().equals(command.requestedBy()))
+        // Lock first: the card is read once, fresh, under its write lock. Ownership is checked on that copy.
+        Card card = cardPort.findByIdForUpdate(command.cardId())
+                .filter(c -> c.ownerId().equals(command.requestedBy()))
                 .orElseThrow(CardNotFoundException::new);
         AccountReplica account = replicaPort.findByAccountNumber(command.accountNumber())
                 .filter(a -> a.isOwnedBy(command.requestedBy()))
@@ -71,7 +73,6 @@ public class CreateCardPaymentService implements CreateCardPaymentUseCase {
             throw new CurrencyNotSupportedException();
         }
 
-        Card card = cardPort.findByIdForUpdate(command.cardId()).orElseThrow(CardNotFoundException::new);
         if (paymentPort.existsPending(card.id())) {
             throw new PaymentInProgressException();
         }

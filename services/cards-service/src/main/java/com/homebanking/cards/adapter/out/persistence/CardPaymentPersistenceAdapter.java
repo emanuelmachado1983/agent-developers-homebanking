@@ -5,6 +5,7 @@ import com.homebanking.cards.application.port.out.CardPaymentPort;
 import com.homebanking.cards.domain.CardPayment;
 import com.homebanking.cards.domain.CardPaymentStatus;
 import com.homebanking.cards.domain.Money;
+import jakarta.persistence.EntityManager;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -21,9 +22,11 @@ class CardPaymentPersistenceAdapter implements CardPaymentPort {
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
 
     private final SpringDataCardPaymentRepository repository;
+    private final EntityManager entityManager;
 
-    CardPaymentPersistenceAdapter(SpringDataCardPaymentRepository repository) {
+    CardPaymentPersistenceAdapter(SpringDataCardPaymentRepository repository, EntityManager entityManager) {
         this.repository = repository;
+        this.entityManager = entityManager;
     }
 
     @Override
@@ -44,7 +47,11 @@ class CardPaymentPersistenceAdapter implements CardPaymentPort {
 
     @Override
     public Optional<CardPayment> findByIdForUpdate(UUID id) {
-        return repository.findByIdForUpdate(id).map(CardPaymentJpaEntity::toDomain);
+        // Same as CardPersistenceAdapter: refresh under the lock so a copy read earlier in the transaction is never stale.
+        return repository.findByIdForUpdate(id).map(entity -> {
+            entityManager.refresh(entity);
+            return entity.toDomain();
+        });
     }
 
     @Override

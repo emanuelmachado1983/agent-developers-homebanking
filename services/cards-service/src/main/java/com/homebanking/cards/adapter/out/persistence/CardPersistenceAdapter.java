@@ -3,6 +3,7 @@ package com.homebanking.cards.adapter.out.persistence;
 import com.homebanking.cards.application.port.out.CardPort;
 import com.homebanking.cards.domain.Card;
 import com.homebanking.cards.domain.CardAlreadyExistsException;
+import jakarta.persistence.EntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
@@ -16,9 +17,11 @@ import java.util.UUID;
 class CardPersistenceAdapter implements CardPort {
 
     private final SpringDataCardRepository repository;
+    private final EntityManager entityManager;
 
-    CardPersistenceAdapter(SpringDataCardRepository repository) {
+    CardPersistenceAdapter(SpringDataCardRepository repository, EntityManager entityManager) {
         this.repository = repository;
+        this.entityManager = entityManager;
     }
 
     @Override
@@ -43,7 +46,13 @@ class CardPersistenceAdapter implements CardPort {
 
     @Override
     public Optional<Card> findByIdForUpdate(UUID id) {
-        return repository.findByIdForUpdate(id).map(CardJpaEntity::toDomain);
+        // A locking query returns the instance already in the persistence context unchanged when the row was read
+        // earlier in this transaction (stale state = lost update). Refresh it once the lock is held, so the caller
+        // always gets the committed state under the lock. Pending changes were flushed by the query (AUTO flush).
+        return repository.findByIdForUpdate(id).map(entity -> {
+            entityManager.refresh(entity);
+            return entity.toDomain();
+        });
     }
 
     @Override

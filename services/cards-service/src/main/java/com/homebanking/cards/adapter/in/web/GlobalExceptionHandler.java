@@ -3,6 +3,7 @@ package com.homebanking.cards.adapter.in.web;
 import com.homebanking.cards.domain.AccountNotFoundException;
 import com.homebanking.cards.domain.ArsAccountRequiredException;
 import com.homebanking.cards.domain.CardAlreadyExistsException;
+import com.homebanking.cards.domain.AmountTooLowForInstallmentsException;
 import com.homebanking.cards.domain.CardBlockedException;
 import com.homebanking.cards.domain.CardNotFoundException;
 import com.homebanking.cards.domain.CardPaymentNotFoundException;
@@ -102,6 +103,11 @@ class GlobalExceptionHandler {
     @ExceptionHandler(InstallmentsNotOfferedException.class)
     ResponseEntity<ProblemDetail> installmentsNotOfferedException(InstallmentsNotOfferedException e) {
         return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Installments not offered", "The number of installments is not offered", "INSTALLMENTS_NOT_OFFERED");
+    }
+
+    @ExceptionHandler(AmountTooLowForInstallmentsException.class)
+    ResponseEntity<ProblemDetail> amountTooLowForInstallmentsException(AmountTooLowForInstallmentsException e) {
+        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Amount too low for installments", "In installments the amount must be at least 1.00 per installment", "AMOUNT_TOO_LOW_FOR_INSTALLMENTS");
     }
 
     @ExceptionHandler(CardBlockedException.class)
