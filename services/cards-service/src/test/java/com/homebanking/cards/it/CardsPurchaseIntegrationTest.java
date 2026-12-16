@@ -334,26 +334,68 @@ class CardsPurchaseIntegrationTest extends CardsIntegrationTestSupport {
         }
     }
 
-    // AC-016-04: a tiny amount in many installments never yields a 5xx nor a negative installment
+    // AC-016-04: a tiny amount in many installments is rejected (< n x 1.00), never a 5xx nor a negative installment
     @Test
-    void purchase_tinyAmountInManyInstallments_isNeverA5xxOrANegativeInstallment() throws Exception {
-        for (String amount : List.of("0.01", "0.05", "0.07", "0.11")) {
+    void purchase_tinyAmountInManyInstallments_isRejectedAndNeverNegative() throws Exception {
+        for (String amount : List.of("0.01", "0.05", "0.07", "0.11", "11.99")) {
             CardRef card = newCard();
 
             MvcResult result = purchase(card, "urban-market", amount, 12);
 
-            assertThat(status(result)).as(amount).isLessThan(500);
-            if (status(result) == 201) {
-                BigDecimal sum = BigDecimal.ZERO;
-                for (String row : rowAmounts(body(result))) {
-                    assertThat(money(row)).as(amount).isGreaterThanOrEqualTo(BigDecimal.ZERO);
-                    sum = sum.add(money(row));
-                }
-                assertThat(sum).isEqualByComparingTo(amount);
-            } else {
-                assertThat(card(card).get("debt")).isEqualTo("0.00");
-            }
+            assertThat(status(result)).as(amount).isEqualTo(422);
+            assertThat(errorCode(result)).as(amount).isEqualTo("AMOUNT_TOO_LOW_FOR_INSTALLMENTS");
+            assertThat(card(card).get("debt")).isEqualTo("0.00");
+            assertThat(jdbc.queryForObject("select count(*) from purchase where card_id = ?", Integer.class,
+                    card.id())).isZero();
         }
+    }
+
+    // AC-016-04: exactly n x 1.00 is accepted, every installment is 1.00
+    @ParameterizedTest
+    @ValueSource(ints = {3, 6, 12})
+    void purchase_exactlyOneUnitPerInstallment_isAccepted(int n) throws Exception {
+        CardRef card = newCard();
+
+        MvcResult result = purchase(card, "urban-market", n + ".00", n);
+
+        assertThat(status(result)).isEqualTo(201);
+        assertThat(rowAmounts(body(result))).hasSize(n).containsOnly("1.00");
+        assertThat(card(card).get("debt")).isEqualTo(n + ".00");
+    }
+
+    // AC-016-04: one cent less than n x 1.00 -> 422
+    @ParameterizedTest
+    @ValueSource(ints = {3, 6, 12})
+    void purchase_oneCentBelowOneUnitPerInstallment_returns422(int n) throws Exception {
+        CardRef card = newCard();
+        String amount = new BigDecimal(n).subtract(new BigDecimal("0.01")).toPlainString();
+
+        MvcResult result = purchase(card, "urban-market", amount, n);
+
+        assertThat(status(result)).isEqualTo(422);
+        assertThat(errorCode(result)).isEqualTo("AMOUNT_TOO_LOW_FOR_INSTALLMENTS");
+        assertThat(card(card).get("debt")).isEqualTo("0.00");
+    }
+
+    // AC-016-03: a single payment keeps the "> 0" rule
+    @Test
+    void purchase_singlePaymentOfOneCent_isAccepted() throws Exception {
+        CardRef card = newCard();
+
+        assertThat(status(purchase(card, "urban-market", "0.01", 1))).isEqualTo(201);
+    }
+
+    // AC-016-03: AMOUNT_TOO_LOW comes after INSTALLMENTS_NOT_OFFERED and before CARD_BLOCKED
+    @Test
+    void purchase_amountTooLow_orderVersusInstallmentsNotOfferedAndBlocked() throws Exception {
+        CardRef ok = newCard();
+        CardRef blocked = blockedCard();
+
+        assertThat(errorCode(purchase(ok, "urban-market", "1.00", 5))).isEqualTo("INSTALLMENTS_NOT_OFFERED");
+        MvcResult tooLow = purchase(blocked, "urban-market", "2.00", 3);
+        assertThat(status(tooLow)).isEqualTo(422);
+        assertThat(errorCode(tooLow)).isEqualTo("AMOUNT_TOO_LOW_FOR_INSTALLMENTS");
+        assertThat(errorCode(purchase(blocked, "urban-market", "3.00", 3))).isEqualTo("CARD_BLOCKED");
     }
 
     // AC-016-03: the merchant name is copied at purchase time
