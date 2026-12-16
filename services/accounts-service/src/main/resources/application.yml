@@ -44,6 +44,6 @@ logging:
     org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
 
 # D-003-04: reply topics a DebitAccount/CreditAccount may name in replyTo (anything else → accounts.commands-dlt).
-# Default (when not set): transfers.replies, fixed-deposits.replies, payments.replies and loans.replies
+# Default (when not set): transfers.replies, fixed-deposits.replies, payments.replies, loans.replies and cards.replies
 # (ReplyTopicsProperties). A later stage can override the whole list:
 # homebanking.accounts.commands.allowed-reply-topics: transfers.replies,<another>.replies

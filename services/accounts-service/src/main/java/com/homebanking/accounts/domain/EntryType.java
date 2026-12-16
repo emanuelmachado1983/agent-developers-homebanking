@@ -18,7 +18,9 @@ public enum EntryType {
     FIXED_DEPOSIT_PAYOUT(true),
     PAYMENT_DEBIT(false),
     LOAN_DISBURSEMENT(true),
-    LOAN_INSTALLMENT(false);
+    LOAN_INSTALLMENT(false),
+    /** Debit of a credit card payment (SPEC-016). */
+    CARD_PAYMENT(false);
 
     private final boolean credit;
 
