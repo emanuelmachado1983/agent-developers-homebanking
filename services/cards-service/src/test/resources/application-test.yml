@@ -1,0 +1,35 @@
+spring:
+  datasource:
+    # unique per Spring context, so a cached context's outbox relay never sees another context's rows
+    url: jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1
+    hikari:
+      connection-init-sql: SET LOCK_TIMEOUT 10000
+  kafka:
+    bootstrap-servers: ${spring.embedded.kafka.brokers}
+    producer:
+      properties:
+        max.block.ms: 5000
+
+logging:
+  level:
+    org.apache.kafka: WARN
+    kafka: WARN
+    state.change.logger: WARN
+
+# Small values. Both jobs are off by default: the tests call the use cases with a controllable Clock.
+# day-length 1h => a statement closes every 30 hours after the card is issued and is due 10 hours later.
+cards:
+  day-length: 1h
+  closing:
+    scan-interval: 200ms
+    batch-size: 1000
+    scheduling-enabled: false
+  saga:
+    max-attempts: 4
+    timeout:
+      first: 10s
+      multiplier: 2
+      max: 30s
+      scan-interval: 200ms
+      batch-size: 1000
+      scheduling-enabled: false
