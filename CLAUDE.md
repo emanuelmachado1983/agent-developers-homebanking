@@ -143,17 +143,36 @@ Rules:
 - **Stage 3 (SPEC-010 and 011) is done and merged**: fixed-deposits-service with constitution and payout sagas,
   maturity job, saga timeouts, rates per currency and term, configurable day length (PR #23), and the frontend
   "Plazos fijos" screens in en/es (PR #24). Only non-cancellable deposits; pre-cancellable ones come later.
-- Next on `docs/ROADMAP.md`: Stage 4 (payments, loans, credit cards) or pre-cancellable fixed deposits. Their specs
-  don't exist yet: the coordinator drafts them and the human approves them before any development.
-- Pending maintenance PR (postponed by the human), candidates:
+- **Stage 4 (SPEC-012 to 017) is done and merged**, each a new service with its saga, `<service>.replies` topic and
+  SPEC-008 timeouts, plus its en/es frontend:
+  - payments-service, bill payments against a configurable biller catalog (PR #26), and the "Pagos" screens (PR #27);
+  - loans-service, ARS personal loans with French amortization and auto-debited installments that go OVERDUE when
+    funds are missing (PR #28), and the "Préstamos" screens with a simulator (PR #29);
+  - cards-service, one ARS credit card per user with simulated purchases in installments, statements, card payments
+    and BLOCKED when the minimum is not covered (PR #30), and the "Tarjetas" screens (PR #31).
+- Next: pre-cancellable fixed deposits (`docs/ROADMAP.md`) or the maintenance PR, as the human decides. A new spec
+  is drafted by the coordinator and approved by the human before any development.
+- Pending technical debt (for a future maintenance PR):
   - open MINOR findings listed in PRs #12, #15, #17 and #19;
   - SPEC-007 says "Extracción" where the app label is "Retiro";
   - SPEC-008 should state that `timeout(stepAttempts)` uses the attempt count after the increment;
   - `GlobalRetrySettingsIntegrationTest` in `libs/messaging` is timing-sensitive and failed once under load.
-  - frontend initial bundle (966 kB after SPEC-011): the budget was raised to 1 MB warning / 2 MB error as a stopgap;
+  - frontend initial bundle (974 kB after SPEC-017): the budget was raised to 1 MB warning / 2 MB error as a stopgap;
     reduce it (more lazy loading, check what goes in the initial chunk) and bring the budget back down;
   - open MINOR findings listed in PR #21 (SPEC-009), PR #23 (SPEC-010) and PR #24 (SPEC-011);
   - `fixed-deposits.replies` is a string in two services: add `Topics.FIXED_DEPOSITS_REPLIES` to `libs/contracts`
     (and update the contracts test that expects 5 constants);
   - the manual end-to-end check of SPEC-010 was not run, and the `PAID` / `MATURING` states and the payout entry
     were never seen on screen: check them with the `dev` profile (a 30-day deposit pays out after 30 minutes).
+  - open MINOR findings listed in PRs #26 to #31 (Stage 4);
+  - the manual end-to-end checks of SPEC-012 and SPEC-016 were not run, nor a whole-repo `./mvnw clean verify` after
+    SPEC-016;
+  - SPEC-017 has a partial UI review (the dev machine lacked memory for the 40-minute wait): the statement detail,
+    pay page, payment detail, BLOCKED banner and the "Ver pago" link on a `CARD_PAYMENT` movement are not verified on
+    screen yet. Check them with the `dev` profile (statement closes 30 minutes after the card is issued, falls due
+    10 minutes later);
+  - cards-service has no test racing statement closing against a purchase or a payment;
+  - loan descriptions from the backend show in English in the Spanish UI.
+- Local memory: Docker's WSL VM (`vmmem`) took about 3.9 GB for Kafka, and Claude Code killed the background stack
+  twice for low memory during the 40-minute SPEC-017 wait. For long waits, start Claude Code with
+  `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1` and/or cap WSL memory in `.wslconfig`.
