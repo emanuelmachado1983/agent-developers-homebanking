@@ -1,0 +1,150 @@
+@use '../../../../../styles/skeleton';
+
+h1 {
+  font-size: 1.5rem;
+  margin: 0 0 24px;
+}
+
+h2 {
+  font-size: 1.125rem;
+  margin: 0 0 16px;
+}
+
+.hb-request {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 480px;
+}
+
+.hb-request__icon {
+  font-size: 48px;
+  width: 48px;
+  height: 48px;
+  color: var(--mat-sys-primary, #1f4e8c);
+}
+
+.hb-request h2 {
+  margin: 0;
+}
+
+.hb-request p {
+  margin: 0 0 8px;
+}
+
+.hb-form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--mat-sys-error, #b3261e);
+}
+
+.hb-request button {
+  min-height: 44px;
+}
+
+.hb-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.hb-figures {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.hb-figure {
+  min-width: 0;
+}
+
+.hb-figure dt {
+  color: var(--mat-sys-on-surface-variant, #555);
+  font-size: 0.875rem;
+}
+
+.hb-figure dd {
+  margin: 4px 0 0;
+  font-size: 1.125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.hb-figure--main dd {
+  font-size: 1.5rem;
+}
+
+.hb-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.hb-card-actions a,
+.hb-card-actions button {
+  min-height: 44px;
+}
+
+.hb-blocked-reason {
+  color: var(--mat-sys-on-surface-variant, #555);
+  min-width: 0;
+}
+
+.hb-last-statement {
+  max-width: 560px;
+  margin-bottom: 32px;
+}
+
+.hb-last-statement__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.hb-statement-list {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 0 0 16px;
+}
+
+.hb-statement-list dt {
+  color: var(--mat-sys-on-surface-variant, #555);
+}
+
+.hb-statement-list dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-amount--strong {
+  font-weight: 700;
+}
+
+.hb-last-statement__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.hb-last-statement__actions a {
+  min-height: 44px;
+}
+
+.hb-tab-body {
+  padding-top: 16px;
+}

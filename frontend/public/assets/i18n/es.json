@@ -33,7 +33,8 @@
       "payments": "Pagos",
       "loans": "Préstamos",
       "more": "Más",
-      "moreMenu": "Más secciones"
+      "moreMenu": "Más secciones",
+      "cards": "Tarjetas"
     },
     "logout": "Cerrar sesión"
   },
@@ -91,7 +92,8 @@
       "default": "Movimiento",
       "PAYMENT_DEBIT": "Pago de servicio",
       "LOAN_DISBURSEMENT": "Acreditación de préstamo",
-      "LOAN_INSTALLMENT": "Cuota de préstamo"
+      "LOAN_INSTALLMENT": "Cuota de préstamo",
+      "CARD_PAYMENT": "Pago de tarjeta"
     },
     "currency": {
       "ARS": "Pesos (ARS)",
@@ -281,7 +283,8 @@
     "viewPayment": "Ver pago",
     "viewPaymentFrom": "Ver pago del {{date}}",
     "viewLoan": "Ver préstamo",
-    "viewLoanFrom": "Ver préstamo del {{date}}"
+    "viewLoanFrom": "Ver préstamo del {{date}}",
+    "viewCardPaymentFrom": "Ver pago de tarjeta del {{date}}"
   },
   "shared": {
     "accountNumber": {
@@ -311,7 +314,8 @@
       "rangeEmpty": "0 de {{length}}",
       "itemsPerPageFixedDeposits": "Plazos fijos por página:",
       "itemsPerPagePayments": "Pagos por página:",
-      "itemsPerPageLoans": "Préstamos por página:"
+      "itemsPerPageLoans": "Préstamos por página:",
+      "itemsPerPageCards": "Elementos por página:"
     },
     "stepper": {
       "optional": "Opcional",
@@ -375,7 +379,9 @@
       "termDays": "Elegí un plazo válido.",
       "billerId": "Elegí un servicio válido.",
       "customerReference": "Ingresá un número de cliente válido.",
-      "termMonths": "Elegí un plazo válido."
+      "termMonths": "Elegí un plazo válido.",
+      "merchantId": "Elegí un comercio.",
+      "installments": "Elegí una cantidad de cuotas válida."
     },
     "transfer": {
       "default": "La transferencia no se pudo completar.",
@@ -399,7 +405,20 @@
     "loan": {
       "default": "No se pudo otorgar el préstamo.",
       "unknownReason": "No se pudo otorgar el préstamo ({{reason}})."
-    }
+    },
+    "ARS_ACCOUNT_REQUIRED": "Necesitás una cuenta en pesos para pedir la tarjeta.",
+    "CARD_ALREADY_EXISTS": "Ya tenés una tarjeta.",
+    "CARD_NOT_FOUND": "No encontramos tu tarjeta.",
+    "MERCHANT_NOT_FOUND": "Ese comercio no está disponible.",
+    "INSTALLMENTS_NOT_OFFERED": "Esa cantidad de cuotas no está disponible.",
+    "AMOUNT_TOO_LOW_FOR_INSTALLMENTS": "El monto es muy bajo para esa cantidad de cuotas: cada una debe ser de al menos 1,00.",
+    "CARD_BLOCKED": "Tu tarjeta está bloqueada para compras hasta que pagues el mínimo del resumen vencido.",
+    "INSUFFICIENT_CREDIT": "El monto supera tu crédito disponible.",
+    "STATEMENT_NOT_FOUND": "No encontramos ese resumen.",
+    "PAYMENT_IN_PROGRESS": "Ya tenés un pago de tarjeta en proceso.",
+    "NOTHING_TO_PAY": "No tenés saldo para pagar en tu tarjeta.",
+    "PAYMENT_EXCEEDS_BALANCE": "El monto no puede superar el saldo a pagar.",
+    "CARD_PAYMENT_NOT_FOUND": "No encontramos ese pago."
   },
   "fixedDeposits": {
     "title": "Plazos fijos",
@@ -744,6 +763,240 @@
       "requiresAttention": "Estamos revisando este préstamo; tu dinero está seguro. Te vamos a avisar si necesitamos algo de vos.",
       "schedule": "Cronograma",
       "plan": "Plan de cuotas"
+    }
+  },
+  "cards": {
+    "title": "Tarjetas",
+    "newPurchase": "Nueva compra",
+    "payButton": "Pagar",
+    "category": {
+      "SUPERMARKET": "Supermercado",
+      "ELECTRONICS": "Electrónica",
+      "FUEL": "Combustible",
+      "RESTAURANT": "Restaurantes",
+      "CLOTHING": "Indumentaria",
+      "TRAVEL": "Viajes",
+      "ENTERTAINMENT": "Entretenimiento",
+      "HEALTH": "Salud",
+      "default": "Otros"
+    },
+    "status": {
+      "ACTIVE": "Activa",
+      "BLOCKED": "Bloqueada"
+    },
+    "statementState": {
+      "PAID": "Pagado",
+      "MINIMUM_COVERED": "Mínimo cubierto",
+      "OVERDUE": "Vencido",
+      "DUE": "Pendiente"
+    },
+    "paymentStatus": {
+      "PENDING": "Procesando…",
+      "COMPLETED": "Acreditado",
+      "FAILED": "Rechazado",
+      "REQUIRES_ATTENTION": "En revisión"
+    },
+    "installments": {
+      "single": "1 pago",
+      "count": "{{count}} cuotas",
+      "each": "{{count}} cuotas de {{amount}}"
+    },
+    "card": {
+      "credit": "Crédito",
+      "ariaLabel": "Tarjeta de crédito terminada en {{last4}}, {{status}}"
+    },
+    "home": {
+      "loading": "Cargando tu tarjeta…"
+    },
+    "request": {
+      "title": "Pedí tu tarjeta de crédito",
+      "description": "Tarjeta de crédito en pesos, sin costo de emisión, aprobada al instante. Compras en 1, 3, 6 o 12 cuotas sin interés.",
+      "button": "Pedir mi tarjeta",
+      "goToAccounts": "Ir a mis cuentas"
+    },
+    "figures": {
+      "creditLimit": "Límite de crédito",
+      "availableCredit": "Crédito disponible",
+      "debt": "Deuda total",
+      "unbilled": "Cuotas a facturar",
+      "nextClosing": "Próximo cierre"
+    },
+    "lastStatement": {
+      "title": "Último resumen",
+      "none": "Tu primer resumen cierra el {{date}}",
+      "view": "Ver resumen",
+      "paidSinceClosing": "Pagado desde el cierre",
+      "outstanding": "Saldo a pagar"
+    },
+    "blocked": {
+      "region": "Tarjeta bloqueada",
+      "message": "Tu tarjeta está bloqueada para compras porque no pagaste el mínimo del resumen vencido. Pagá al menos el mínimo para volver a usarla.",
+      "payNow": "Pagar ahora",
+      "reason": "Bloqueada hasta que pagues el mínimo"
+    },
+    "tabs": {
+      "label": "Actividad de la tarjeta",
+      "purchases": "Compras",
+      "statements": "Resúmenes"
+    },
+    "purchases": {
+      "loading": "Cargando compras…",
+      "empty": "Todavía no hiciste compras",
+      "pagination": "Paginación de compras",
+      "billed": "{{billed}}/{{total}} facturadas",
+      "columns": {
+        "date": "Fecha",
+        "merchant": "Comercio",
+        "category": "Rubro",
+        "amount": "Monto",
+        "installments": "Cuotas",
+        "billed": "Facturación"
+      }
+    },
+    "statements": {
+      "loading": "Cargando resúmenes…",
+      "empty": "Todavía no cerró ningún resumen",
+      "nextClosing": "Próximo cierre: {{date}}",
+      "pagination": "Paginación de resúmenes",
+      "numberLabel": "Resumen {{number}}",
+      "columns": {
+        "number": "Resumen",
+        "closing": "Fecha de cierre",
+        "due": "Vencimiento",
+        "total": "Saldo total",
+        "minimum": "Pago mínimo"
+      }
+    },
+    "purchase": {
+      "title": "Nueva compra",
+      "loading": "Cargando…",
+      "backToCard": "Volver a mi tarjeta",
+      "merchantOption": "{{name}} · {{category}}",
+      "steps": {
+        "data": "Datos de la compra"
+      },
+      "form": {
+        "merchant": {
+          "label": "Comercio",
+          "required": "Elegí un comercio"
+        },
+        "amount": {
+          "label": "Monto",
+          "available": "Disponible: {{amount}}",
+          "exceedsCredit": "Supera tu disponible"
+        },
+        "installments": {
+          "label": "Cuotas",
+          "interestFree": "Sin interés",
+          "each": "{{count}} × {{amount}}",
+          "summary": "{{count}} cuotas de {{amount}}",
+          "lastNote": "La última cuota es de {{amount}}",
+          "tooLow": "Con {{count}} cuotas el monto mínimo es {{minimum}}"
+        }
+      },
+      "confirm": {
+        "heading": "Confirmá tu compra",
+        "merchant": "Comercio",
+        "amount": "Monto",
+        "installments": "Cuotas",
+        "billedFrom": "Se factura a partir del resumen que cierra el {{date}}",
+        "button": "Confirmar compra",
+        "fixFields": "Revisá los campos marcados.",
+        "ambiguousSubmit": "No pudimos confirmar si la compra se hizo. Revisá tus compras antes de intentar de nuevo.",
+        "viewMine": "Ver mis compras"
+      },
+      "result": {
+        "heading": "Compra realizada",
+        "date": "Fecha",
+        "rows": "Cuotas",
+        "installment": "Cuota {{number}} de {{total}}",
+        "billedIn": "Se factura en el resumen {{number}}",
+        "notBilled": "Pendiente de facturar",
+        "viewCard": "Ver mi tarjeta",
+        "another": "Otra compra"
+      }
+    },
+    "statement": {
+      "title": "Resumen {{number}}",
+      "backToList": "Volver a resúmenes",
+      "loading": "Cargando resumen…",
+      "notFound": "No encontramos ese resumen",
+      "summary": "Resumen del período",
+      "period": "Período",
+      "periodRange": "{{from}} – {{to}}",
+      "previousBalance": "Saldo anterior",
+      "payments": "Pagos",
+      "interest": "Intereses",
+      "charges": "Cargos",
+      "state": "Estado",
+      "lines": "Movimientos",
+      "noLines": "Sin movimientos en este período",
+      "installmentOf": "Cuota {{number}} de {{total}}",
+      "paymentReceived": "Pago recibido",
+      "viewPayment": "Ver pago",
+      "interestLine": "Intereses de financiación",
+      "minusSign": "menos"
+    },
+    "pay": {
+      "title": "Pagar tarjeta",
+      "loading": "Cargando…",
+      "nothingToPay": "No tenés saldo para pagar",
+      "inProgress": "Ya tenés un pago en proceso",
+      "viewPayment": "Ver pago",
+      "backToCard": "Volver a mi tarjeta",
+      "context": "Resumen a pagar",
+      "statement": "Resumen",
+      "whatToPay": "¿Qué querés pagar?",
+      "option": {
+        "total": "Saldo total",
+        "minimum": "Pago mínimo",
+        "other": "Otro monto"
+      },
+      "otherAmount": {
+        "label": "Monto a pagar",
+        "hint": "Hasta {{amount}}",
+        "exceeds": "No puede superar el saldo a pagar"
+      },
+      "noArsAccount": "Necesitás una cuenta en pesos para pagar tu tarjeta.",
+      "goToAccounts": "Ir a mis cuentas",
+      "account": {
+        "label": "Pagar desde",
+        "required": "Elegí una cuenta",
+        "balance": "Saldo disponible:"
+      },
+      "lowBalance": "El saldo de la cuenta puede no alcanzar",
+      "confirm": {
+        "heading": "Confirmá tu pago",
+        "what": "Pagás",
+        "amount": "Monto",
+        "account": "Desde la cuenta",
+        "button": "Pagar {{amount}}",
+        "buttonShort": "Confirmar pago",
+        "fixFields": "Revisá los campos marcados.",
+        "ambiguousSubmit": "No pudimos confirmar si el pago se envió. Revisá tu tarjeta antes de intentar de nuevo.",
+        "viewCard": "Ver mi tarjeta"
+      }
+    },
+    "payment": {
+      "title": "Pago de tarjeta",
+      "backToCard": "Volver a mi tarjeta",
+      "loading": "Buscando tu pago…",
+      "notFound": "No encontramos ese pago",
+      "amount": "Monto",
+      "account": "Cuenta",
+      "accountLabel": "{{type}} · {{currency}} · {{number}}",
+      "accountLabelNoType": "{{currency}} · {{number}}",
+      "created": "Solicitado",
+      "completed": "Acreditado el",
+      "pollFailed": "No pudimos actualizar el estado.",
+      "stillProcessing": "Está tardando más de lo normal. Volvé a consultar en un momento.",
+      "completedMessage": "¡Listo! Registramos tu pago.",
+      "unblocked": "Tu tarjeta ya está habilitada para compras",
+      "insufficientHint": "Revisá el saldo de la cuenta o pagá un monto menor.",
+      "failedNextStep": "Podés intentar de nuevo con otro monto u otra cuenta.",
+      "requiresAttention": "Estamos revisando este pago. Tu dinero está seguro. Te vamos a avisar si necesitamos algo de vos.",
+      "tryAgain": "Intentar de nuevo",
+      "viewCard": "Ver mi tarjeta"
     }
   }
 }

@@ -32,7 +32,7 @@ describe('error-messages', () => {
     for (const code of KNOWN_ERROR_CODES) {
       expect(keyForErrorCode(code)).toBe(`errors.${code}`);
     }
-    expect(KNOWN_ERROR_CODES.length).toBe(31);
+    expect(KNOWN_ERROR_CODES.length).toBe(44);
   });
 
   it('keyForLoanFailureReason maps known reasons and has fallbacks that say loan', () => {

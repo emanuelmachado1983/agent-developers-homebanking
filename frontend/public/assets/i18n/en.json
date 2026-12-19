@@ -33,7 +33,8 @@
       "payments": "Payments",
       "loans": "Loans",
       "more": "More",
-      "moreMenu": "More sections"
+      "moreMenu": "More sections",
+      "cards": "Cards"
     },
     "logout": "Log out"
   },
@@ -91,7 +92,8 @@
       "default": "Movement",
       "PAYMENT_DEBIT": "Bill payment",
       "LOAN_DISBURSEMENT": "Loan disbursement",
-      "LOAN_INSTALLMENT": "Loan installment"
+      "LOAN_INSTALLMENT": "Loan installment",
+      "CARD_PAYMENT": "Card payment"
     },
     "currency": {
       "ARS": "Argentine pesos (ARS)",
@@ -281,7 +283,8 @@
     "viewPayment": "View payment",
     "viewPaymentFrom": "View payment from {{date}}",
     "viewLoan": "View loan",
-    "viewLoanFrom": "View loan from {{date}}"
+    "viewLoanFrom": "View loan from {{date}}",
+    "viewCardPaymentFrom": "View card payment from {{date}}"
   },
   "shared": {
     "accountNumber": {
@@ -311,7 +314,8 @@
       "rangeEmpty": "0 of {{length}}",
       "itemsPerPageFixedDeposits": "Fixed deposits per page:",
       "itemsPerPagePayments": "Payments per page:",
-      "itemsPerPageLoans": "Loans per page:"
+      "itemsPerPageLoans": "Loans per page:",
+      "itemsPerPageCards": "Items per page:"
     },
     "stepper": {
       "optional": "Optional",
@@ -375,7 +379,9 @@
       "termDays": "Choose a valid term.",
       "billerId": "Choose a valid biller.",
       "customerReference": "Enter a valid customer number.",
-      "termMonths": "Choose a valid term."
+      "termMonths": "Choose a valid term.",
+      "merchantId": "Choose a merchant.",
+      "installments": "Choose a valid number of installments."
     },
     "transfer": {
       "default": "The transfer couldn't be completed.",
@@ -399,7 +405,20 @@
     "loan": {
       "default": "The loan couldn't be granted.",
       "unknownReason": "The loan couldn't be granted ({{reason}})."
-    }
+    },
+    "ARS_ACCOUNT_REQUIRED": "You need an ARS account to get the card.",
+    "CARD_ALREADY_EXISTS": "You already have a card.",
+    "CARD_NOT_FOUND": "We couldn't find your card.",
+    "MERCHANT_NOT_FOUND": "That merchant is not available.",
+    "INSTALLMENTS_NOT_OFFERED": "That number of installments isn't offered.",
+    "AMOUNT_TOO_LOW_FOR_INSTALLMENTS": "The amount is too low for that number of installments: each one must be at least 1.00.",
+    "CARD_BLOCKED": "Your card is blocked for purchases until you pay the minimum of the overdue statement.",
+    "INSUFFICIENT_CREDIT": "The amount is above your available credit.",
+    "STATEMENT_NOT_FOUND": "We couldn't find that statement.",
+    "PAYMENT_IN_PROGRESS": "You already have a card payment in progress.",
+    "NOTHING_TO_PAY": "You have nothing to pay on your card.",
+    "PAYMENT_EXCEEDS_BALANCE": "The amount can't be more than the amount due.",
+    "CARD_PAYMENT_NOT_FOUND": "We couldn't find that payment."
   },
   "fixedDeposits": {
     "title": "Fixed deposits",
@@ -744,6 +763,240 @@
       "requiresAttention": "We're reviewing this loan. Your money is safe. We'll contact you if we need anything from you.",
       "schedule": "Schedule",
       "plan": "Repayment plan"
+    }
+  },
+  "cards": {
+    "title": "Cards",
+    "newPurchase": "New purchase",
+    "payButton": "Pay",
+    "category": {
+      "SUPERMARKET": "Supermarket",
+      "ELECTRONICS": "Electronics",
+      "FUEL": "Fuel",
+      "RESTAURANT": "Restaurants",
+      "CLOTHING": "Clothing",
+      "TRAVEL": "Travel",
+      "ENTERTAINMENT": "Entertainment",
+      "HEALTH": "Health",
+      "default": "Other"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "BLOCKED": "Blocked"
+    },
+    "statementState": {
+      "PAID": "Paid",
+      "MINIMUM_COVERED": "Minimum paid",
+      "OVERDUE": "Overdue",
+      "DUE": "Due"
+    },
+    "paymentStatus": {
+      "PENDING": "Processing…",
+      "COMPLETED": "Completed",
+      "FAILED": "Rejected",
+      "REQUIRES_ATTENTION": "Under review"
+    },
+    "installments": {
+      "single": "Single payment",
+      "count": "{{count}} installments",
+      "each": "{{count}} installments of {{amount}}"
+    },
+    "card": {
+      "credit": "Credit",
+      "ariaLabel": "Credit card ending in {{last4}}, {{status}}"
+    },
+    "home": {
+      "loading": "Loading your card…"
+    },
+    "request": {
+      "title": "Get your credit card",
+      "description": "Credit card in pesos, with no issuing fee, approved instantly. Buy in 1, 3, 6 or 12 interest-free installments.",
+      "button": "Get my card",
+      "goToAccounts": "Go to my accounts"
+    },
+    "figures": {
+      "creditLimit": "Credit limit",
+      "availableCredit": "Available credit",
+      "debt": "Total debt",
+      "unbilled": "Upcoming installments",
+      "nextClosing": "Next closing"
+    },
+    "lastStatement": {
+      "title": "Last statement",
+      "none": "Your first statement closes on {{date}}",
+      "view": "View statement",
+      "paidSinceClosing": "Paid since closing",
+      "outstanding": "Amount due"
+    },
+    "blocked": {
+      "region": "Card blocked",
+      "message": "Your card is blocked for purchases because you didn't pay the minimum of the overdue statement. Pay at least the minimum to use it again.",
+      "payNow": "Pay now",
+      "reason": "Blocked until you pay the minimum"
+    },
+    "tabs": {
+      "label": "Card activity",
+      "purchases": "Purchases",
+      "statements": "Statements"
+    },
+    "purchases": {
+      "loading": "Loading purchases…",
+      "empty": "You haven't made any purchases yet",
+      "pagination": "Purchases pagination",
+      "billed": "{{billed}}/{{total}} billed",
+      "columns": {
+        "date": "Date",
+        "merchant": "Merchant",
+        "category": "Category",
+        "amount": "Amount",
+        "installments": "Installments",
+        "billed": "Billed"
+      }
+    },
+    "statements": {
+      "loading": "Loading statements…",
+      "empty": "No statement has closed yet",
+      "nextClosing": "Next closing: {{date}}",
+      "pagination": "Statements pagination",
+      "numberLabel": "Statement {{number}}",
+      "columns": {
+        "number": "Statement",
+        "closing": "Closing date",
+        "due": "Due date",
+        "total": "Total balance",
+        "minimum": "Minimum payment"
+      }
+    },
+    "purchase": {
+      "title": "New purchase",
+      "loading": "Loading…",
+      "backToCard": "Back to my card",
+      "merchantOption": "{{name}} · {{category}}",
+      "steps": {
+        "data": "Purchase details"
+      },
+      "form": {
+        "merchant": {
+          "label": "Merchant",
+          "required": "Choose a merchant"
+        },
+        "amount": {
+          "label": "Amount",
+          "available": "Available: {{amount}}",
+          "exceedsCredit": "Exceeds your available credit"
+        },
+        "installments": {
+          "label": "Installments",
+          "interestFree": "Interest-free",
+          "each": "{{count}} × {{amount}}",
+          "summary": "{{count}} installments of {{amount}}",
+          "lastNote": "The last installment is {{amount}}",
+          "tooLow": "With {{count}} installments the minimum amount is {{minimum}}"
+        }
+      },
+      "confirm": {
+        "heading": "Confirm your purchase",
+        "merchant": "Merchant",
+        "amount": "Amount",
+        "installments": "Installments",
+        "billedFrom": "It is billed from the statement that closes on {{date}}",
+        "button": "Confirm purchase",
+        "fixFields": "Review the highlighted fields.",
+        "ambiguousSubmit": "We couldn't confirm whether the purchase was made. Check your purchases before trying again.",
+        "viewMine": "View my purchases"
+      },
+      "result": {
+        "heading": "Purchase made",
+        "date": "Date",
+        "rows": "Installments",
+        "installment": "Installment {{number}} of {{total}}",
+        "billedIn": "Billed in statement {{number}}",
+        "notBilled": "Pending billing",
+        "viewCard": "View my card",
+        "another": "Another purchase"
+      }
+    },
+    "statement": {
+      "title": "Statement {{number}}",
+      "backToList": "Back to statements",
+      "loading": "Loading statement…",
+      "notFound": "We couldn't find that statement",
+      "summary": "Statement summary",
+      "period": "Period",
+      "periodRange": "{{from}} – {{to}}",
+      "previousBalance": "Previous balance",
+      "payments": "Payments",
+      "interest": "Interest",
+      "charges": "Charges",
+      "state": "Status",
+      "lines": "Activity",
+      "noLines": "No activity in this period",
+      "installmentOf": "Installment {{number}} of {{total}}",
+      "paymentReceived": "Payment received",
+      "viewPayment": "View payment",
+      "interestLine": "Financing interest",
+      "minusSign": "minus"
+    },
+    "pay": {
+      "title": "Pay card",
+      "loading": "Loading…",
+      "nothingToPay": "You have nothing to pay",
+      "inProgress": "You already have a payment in progress",
+      "viewPayment": "View payment",
+      "backToCard": "Back to my card",
+      "context": "Statement to pay",
+      "statement": "Statement",
+      "whatToPay": "What do you want to pay?",
+      "option": {
+        "total": "Total balance",
+        "minimum": "Minimum payment",
+        "other": "Other amount"
+      },
+      "otherAmount": {
+        "label": "Amount to pay",
+        "hint": "Up to {{amount}}",
+        "exceeds": "Can't exceed the amount due"
+      },
+      "noArsAccount": "You need an ARS account to pay your card.",
+      "goToAccounts": "Go to my accounts",
+      "account": {
+        "label": "Pay from",
+        "required": "Choose an account",
+        "balance": "Available balance:"
+      },
+      "lowBalance": "The account balance may not be enough",
+      "confirm": {
+        "heading": "Confirm your payment",
+        "what": "You pay",
+        "amount": "Amount",
+        "account": "From account",
+        "button": "Pay {{amount}}",
+        "buttonShort": "Confirm payment",
+        "fixFields": "Review the highlighted fields.",
+        "ambiguousSubmit": "We couldn't confirm whether the payment was sent. Check your card before trying again.",
+        "viewCard": "View my card"
+      }
+    },
+    "payment": {
+      "title": "Card payment",
+      "backToCard": "Back to my card",
+      "loading": "Looking for your payment…",
+      "notFound": "We couldn't find that payment",
+      "amount": "Amount",
+      "account": "Account",
+      "accountLabel": "{{type}} · {{currency}} · {{number}}",
+      "accountLabelNoType": "{{currency}} · {{number}}",
+      "created": "Requested",
+      "completed": "Completed on",
+      "pollFailed": "We couldn't update the status.",
+      "stillProcessing": "This is taking longer than usual. Check again in a moment.",
+      "completedMessage": "Done! We registered your payment.",
+      "unblocked": "Your card can be used for purchases again",
+      "insufficientHint": "Check the balance of the account or pay a lower amount.",
+      "failedNextStep": "You can try again with another amount or account.",
+      "requiresAttention": "We're reviewing this payment. Your money is safe. We'll contact you if we need anything from you.",
+      "tryAgain": "Try again",
+      "viewCard": "View my card"
     }
   }
 }

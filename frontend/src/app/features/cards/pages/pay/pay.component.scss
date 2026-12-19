@@ -1,0 +1,164 @@
+@use '../../../../../styles/skeleton';
+
+h1 {
+  font-size: 1.5rem;
+  margin: 0 0 24px;
+}
+
+h2 {
+  font-size: 1.125rem;
+}
+
+.hb-step-title {
+  margin: 0 0 16px;
+}
+
+:host {
+  display: block;
+  max-width: 100%;
+}
+
+.hb-context,
+.hb-confirmation-list {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 0 0 24px;
+  max-width: 480px;
+}
+
+.hb-confirmation-list {
+  margin: 16px 0;
+}
+
+.hb-context dt,
+.hb-confirmation-list dt {
+  color: var(--mat-sys-on-surface-variant, #555);
+}
+
+.hb-context dd,
+.hb-confirmation-list dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.hb-pay-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  max-width: 480px;
+}
+
+.hb-field {
+  width: 100%;
+}
+
+.hb-options {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.hb-options legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.hb-options__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hb-options__option {
+  display: block;
+  min-height: 48px;
+  border: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+  border-radius: 8px;
+  padding-right: 8px;
+}
+
+.hb-options__option ::ng-deep .mdc-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+.hb-options__title {
+  font-weight: 500;
+}
+
+.hb-options__amount {
+  font-variant-numeric: tabular-nums;
+  color: var(--mat-sys-on-surface-variant, #555);
+}
+
+.hb-other {
+  margin-top: 16px;
+}
+
+.hb-available-balance {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-link-button {
+  align-self: flex-start;
+  min-height: 44px;
+}
+
+.hb-confirmation {
+  max-width: 480px;
+}
+
+h2:focus {
+  outline: none;
+}
+
+.hb-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.hb-step-actions button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.hb-form-error {
+  color: var(--mat-sys-error, #b3261e);
+  margin: 8px 0;
+}
+
+.hb-return-reason,
+.hb-no-account,
+.hb-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.hb-warning {
+  color: var(--hb-warning-color, #8a5300);
+  margin: 0;
+}
+
+.hb-pay-form ::ng-deep .mat-mdc-select-value,
+.hb-pay-form ::ng-deep .mat-mdc-select-value-text,
+.hb-pay-form ::ng-deep .mat-mdc-select-min-line {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}

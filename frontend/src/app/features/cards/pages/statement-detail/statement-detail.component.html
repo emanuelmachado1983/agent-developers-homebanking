@@ -1,0 +1,116 @@
+<div class="hb-page">
+  <a routerLink="/cards" [queryParams]="{ tab: 'statements' }" class="hb-back-link">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    {{ 'cards.statement.backToList' | transloco }}
+  </a>
+
+  <h1>{{ 'cards.statement.title' | transloco: { number: number } }}</h1>
+
+  @switch (state()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'cards.statement.loading' | transloco" />
+      <div class="hb-skeleton-list" aria-hidden="true">
+        <div class="hb-skeleton hb-skeleton--card"></div>
+        <div class="hb-skeleton hb-skeleton--row"></div>
+      </div>
+    }
+    @case ('notFound') {
+      <app-empty-state messageKey="cards.statement.notFound" icon="search_off">
+        <a routerLink="/cards" [queryParams]="{ tab: 'statements' }" mat-flat-button color="primary">
+          {{ 'cards.statement.backToList' | transloco }}
+        </a>
+      </app-empty-state>
+    }
+    @case ('error') {
+      <app-error-state [messageKey]="errorMessage() ?? 'errors.default'" (retry)="load()" />
+    }
+    @case ('loaded') {
+      @if (statement(); as s) {
+        <section class="hb-header" [attr.aria-label]="'cards.statement.summary' | transloco">
+          <dl class="hb-summary">
+            <dt>{{ 'cards.statement.period' | transloco }}</dt>
+            <dd>{{ 'cards.statement.periodRange' | transloco: { from: (s.periodStart | dateTime: 'date'), to: (s.closingAt | dateTime: 'date') } }}</dd>
+            <dt>{{ 'cards.statements.columns.due' | transloco }}</dt>
+            <dd>{{ s.dueAt | dateTime: 'date' }}</dd>
+            <dt>{{ 'cards.statement.previousBalance' | transloco }}</dt>
+            <dd class="hb-amount">{{ s.previousBalance | money: 'ARS' }}</dd>
+            <dt>{{ 'cards.statement.payments' | transloco }}</dt>
+            <dd class="hb-amount">
+              @if (!isZero(s.payments)) {<span aria-hidden="true">−</span><span class="hb-visually-hidden">{{ 'cards.statement.minusSign' | transloco }}</span>}{{ s.payments | money: 'ARS' }}
+            </dd>
+            <dt>{{ 'cards.statement.interest' | transloco }}</dt>
+            <dd class="hb-amount">{{ s.interest | money: 'ARS' }}</dd>
+            <dt>{{ 'cards.statement.charges' | transloco }}</dt>
+            <dd class="hb-amount">{{ s.charges | money: 'ARS' }}</dd>
+            <dt class="hb-total">{{ 'cards.statements.columns.total' | transloco }}</dt>
+            <dd class="hb-amount hb-total">{{ s.totalBalance | money: 'ARS' }}</dd>
+            <dt>{{ 'cards.statements.columns.minimum' | transloco }}</dt>
+            <dd class="hb-amount">{{ s.minimumPayment | money: 'ARS' }}</dd>
+            @if (last(); as l) {
+              <dt>{{ 'cards.lastStatement.outstanding' | transloco }}</dt>
+              <dd class="hb-amount hb-total">{{ l.outstanding | money: 'ARS' }}</dd>
+              <dt>{{ 'cards.statement.state' | transloco }}</dt>
+              <dd>
+                @if (lastState(); as st) {
+                  <app-statement-state-chip [state]="st" />
+                }
+              </dd>
+            }
+          </dl>
+          @if (canPay()) {
+            <a mat-flat-button color="primary" routerLink="/cards/pay" class="hb-pay">{{ 'cards.payButton' | transloco }}</a>
+          }
+        </section>
+
+        <h2>{{ 'cards.statement.lines' | transloco }}</h2>
+        @if (!s.lines || s.lines.length === 0) {
+          <app-empty-state messageKey="cards.statement.noLines" icon="receipt_long" />
+        } @else {
+          <ul class="hb-lines">
+            @for (line of s.lines; track trackLine($index, line)) {
+              <li class="hb-line" [class.hb-line--payment]="line.type === 'PAYMENT'">
+                <span class="hb-line__date">{{ line.date | dateTime: 'date' }}</span>
+                <span class="hb-line__what">
+                  @switch (line.type) {
+                    @case ('INSTALLMENT') {
+                      <span class="hb-line__title">
+                        <mat-icon aria-hidden="true">{{ categoryIcon(line.merchantCategory) }}</mat-icon>
+                        {{ line.merchantName }}
+                      </span>
+                      <span class="hb-line__sub">
+                        {{ categoryKey(line.merchantCategory) | transloco }} ·
+                        @if (line.installments === 1) {
+                          {{ 'cards.installments.single' | transloco }}
+                        } @else {
+                          {{ 'cards.statement.installmentOf' | transloco: { number: line.installmentNumber, total: line.installments } }}
+                        }
+                      </span>
+                    }
+                    @case ('PAYMENT') {
+                      <span class="hb-line__title">
+                        <mat-icon aria-hidden="true">payments</mat-icon>
+                        {{ 'cards.statement.paymentReceived' | transloco }}
+                      </span>
+                      @if (line.paymentId) {
+                        <a class="hb-line__sub" [routerLink]="['/cards/payments', line.paymentId]">{{ 'cards.statement.viewPayment' | transloco }}</a>
+                      }
+                    }
+                    @case ('INTEREST') {
+                      <span class="hb-line__title">
+                        <mat-icon aria-hidden="true">percent</mat-icon>
+                        {{ 'cards.statement.interestLine' | transloco }}
+                      </span>
+                    }
+                  }
+                </span>
+                <span class="hb-line__amount hb-amount" [class.hb-amount--credit]="line.type === 'PAYMENT'">
+                  @if (line.type === 'PAYMENT') {<span aria-hidden="true">−</span><span class="hb-visually-hidden">{{ 'cards.statement.minusSign' | transloco }}</span>}{{ line.amount | money: 'ARS' }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  }
+</div>

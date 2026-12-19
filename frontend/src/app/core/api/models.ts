@@ -92,7 +92,8 @@ export type LedgerEntryType =
   | 'FIXED_DEPOSIT_PAYOUT'
   | 'PAYMENT_DEBIT'
   | 'LOAN_DISBURSEMENT'
-  | 'LOAN_INSTALLMENT';
+  | 'LOAN_INSTALLMENT'
+  | 'CARD_PAYMENT';
 
 export interface LedgerEntryResponse {
   id: string;
@@ -172,6 +173,8 @@ export interface MovementResponse {
   paymentId: string | null;
   /** Id of the loan for LOAN_* entries, `null` otherwise. */
   loanId: string | null;
+  /** Id of the card payment for CARD_PAYMENT entries, `null` otherwise. */
+  cardPaymentId: string | null;
 }
 
 export interface MovementCurrencyTotals {
@@ -398,4 +401,145 @@ export interface LoanResponse {
   nextInstallment: LoanInstallment | null;
   /** Absent in the items of the list. */
   installments?: LoanInstallment[];
+}
+
+// ---------- Cards (SPEC-016) ----------
+
+export type CardStatus = 'ACTIVE' | 'BLOCKED';
+
+export interface CardLastStatement {
+  number: number;
+  closingAt: string;
+  dueAt: string;
+  totalBalance: string;
+  minimumPayment: string;
+  paidSinceClosing: string;
+  outstanding: string;
+  minimumCovered: boolean;
+}
+
+export interface CardResponse {
+  id: string;
+  last4: string;
+  currency: 'ARS';
+  status: CardStatus;
+  creditLimit: string;
+  debt: string;
+  availableCredit: string;
+  unbilledAmount: string;
+  issuedAt: string;
+  currentPeriodStart: string;
+  nextClosingAt: string;
+  /** `null` before the first closing. */
+  lastStatement: CardLastStatement | null;
+}
+
+export interface CardsListResponse {
+  items: CardResponse[];
+}
+
+/** Normally a `MerchantCategory`; typed as string because the frontend must survive a category it doesn't know. */
+export type MerchantCategory =
+  | 'SUPERMARKET'
+  | 'ELECTRONICS'
+  | 'FUEL'
+  | 'RESTAURANT'
+  | 'CLOTHING'
+  | 'TRAVEL'
+  | 'ENTERTAINMENT'
+  | 'HEALTH';
+
+export interface Merchant {
+  id: string;
+  /** A proper noun: never translated. */
+  name: string;
+  category: string;
+}
+
+export interface MerchantsResponse {
+  merchants: Merchant[];
+}
+
+export interface CreatePurchaseRequest {
+  merchantId: string;
+  amount: string;
+  installments: number;
+}
+
+export interface PurchaseInstallmentRow {
+  number: number;
+  amount: string;
+  /** `null` until the installment is billed in a statement. */
+  statementNumber: number | null;
+}
+
+export interface PurchaseResponse {
+  id: string;
+  merchantId: string;
+  merchantName: string;
+  merchantCategory: string;
+  amount: string;
+  installments: number;
+  createdAt: string;
+  installmentRows: PurchaseInstallmentRow[];
+}
+
+export interface PurchaseListItem extends PurchaseResponse {
+  billedInstallments: number;
+}
+
+export type StatementLineType = 'INSTALLMENT' | 'PAYMENT' | 'INTEREST';
+
+export interface StatementLine {
+  type: StatementLineType;
+  date: string;
+  amount: string;
+  purchaseId: string | null;
+  merchantName: string | null;
+  merchantCategory: string | null;
+  installmentNumber: number | null;
+  installments: number | null;
+  paymentId: string | null;
+}
+
+export interface StatementResponse {
+  cardId: string;
+  number: number;
+  periodStart: string;
+  closingAt: string;
+  dueAt: string;
+  previousBalance: string;
+  payments: string;
+  interest: string;
+  charges: string;
+  totalBalance: string;
+  minimumPayment: string;
+  /** Present in the detail, absent in the list. */
+  lines?: StatementLine[];
+}
+
+export type CardPaymentStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'REQUIRES_ATTENTION';
+
+/** Statuses that change on their own within seconds: the detail screen polls while it is one of these. */
+export const CARD_PAYMENT_IN_PROGRESS_STATES: readonly CardPaymentStatus[] = ['PENDING'];
+
+export interface CreateCardPaymentRequest {
+  accountNumber: string;
+  amount: string;
+}
+
+export interface CreateCardPaymentResponse {
+  id: string;
+  status: CardPaymentStatus;
+}
+
+export interface CardPaymentResponse {
+  id: string;
+  cardId: string;
+  accountNumber: string;
+  amount: string;
+  status: CardPaymentStatus;
+  failureReason: string | null;
+  createdAt: string;
+  completedAt: string | null;
 }

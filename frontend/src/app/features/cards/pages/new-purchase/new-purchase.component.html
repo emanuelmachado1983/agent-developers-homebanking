@@ -1,0 +1,240 @@
+<div class="hb-page">
+  <h1>{{ 'cards.purchase.title' | transloco }}</h1>
+
+  @switch (loadState()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'cards.purchase.loading' | transloco" />
+      <div class="hb-skeleton-list" aria-hidden="true">
+        @for (row of [1, 2, 3]; track row) {
+          <div class="hb-skeleton hb-skeleton--row"></div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [messageKey]="loadError() ?? 'errors.default'" (retry)="load()" />
+    }
+    @case ('blocked') {
+      <app-card-blocked-banner [announce]="announceBlocked()" />
+      <a routerLink="/cards" mat-stroked-button color="primary">{{ 'cards.purchase.backToCard' | transloco }}</a>
+    }
+    @case ('ready') {
+      @switch (step()) {
+        @case ('form') {
+          <h2 class="hb-step-title">{{ 'cards.purchase.steps.data' | transloco }}</h2>
+
+          @if (returnReason(); as reason) {
+            <p class="hb-form-error hb-return-reason" role="alert">
+              <mat-icon aria-hidden="true">error</mat-icon>
+              <span>{{ reason | transloco }} {{ 'cards.purchase.confirm.fixFields' | transloco }}</span>
+            </p>
+          }
+
+          <form [formGroup]="form" novalidate class="hb-purchase-form" (ngSubmit)="goToConfirmation()">
+            <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
+              <mat-label>{{ 'cards.purchase.form.merchant.label' | transloco }}</mat-label>
+              <mat-select formControlName="merchantId" required #merchantSelect>
+                @for (merchant of merchants(); track merchant.id) {
+                  <mat-option [value]="merchant.id">
+                    <mat-icon aria-hidden="true">{{ categoryIcon(merchant.category) }}</mat-icon>
+                    {{ 'cards.purchase.merchantOption' | transloco: { name: merchant.name, category: (categoryKey(merchant.category) | transloco) } }}
+                  </mat-option>
+                }
+                <mat-select-trigger>
+                  @if (selectedMerchant(); as merchant) {
+                    {{ 'cards.purchase.merchantOption' | transloco: { name: merchant.name, category: (categoryKey(merchant.category) | transloco) } }}
+                  }
+                </mat-select-trigger>
+              </mat-select>
+              @if (form.controls.merchantId.invalid && form.controls.merchantId.touched) {
+                <mat-error>
+                  @if (serverError('merchantId'); as key) {
+                    {{ key | transloco }}
+                  } @else {
+                    {{ 'cards.purchase.form.merchant.required' | transloco }}
+                  }
+                </mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
+              <mat-label>{{ 'cards.purchase.form.amount.label' | transloco }}</mat-label>
+              <input matInput type="text" inputmode="decimal" formControlName="amount" required autocomplete="off"
+                [placeholder]="'common.amount.placeholder' | transloco" #amountInput />
+              @if (card(); as c) {
+                <mat-hint>{{ 'cards.purchase.form.amount.available' | transloco: { amount: (c.availableCredit | money: 'ARS') } }}</mat-hint>
+              }
+              @if (form.controls.amount.invalid && form.controls.amount.touched) {
+                <mat-error>
+                  @if (serverError('amount'); as key) {
+                    {{ key | transloco }}
+                  } @else if (form.controls.amount.errors?.['required']) {
+                    {{ 'validation.amountRequired' | transloco }}
+                  } @else if (form.controls.amount.errors?.['amountFormat']) {
+                    {{ 'validation.amountFormat' | transloco }}
+                  } @else if (form.controls.amount.errors?.['amountNotPositive']) {
+                    {{ 'validation.amountNotPositive' | transloco }}
+                  } @else if (form.controls.amount.errors?.['exceedsCredit']) {
+                    {{ 'cards.purchase.form.amount.exceedsCredit' | transloco }}
+                  }
+                </mat-error>
+              }
+            </mat-form-field>
+
+            <fieldset class="hb-installments" #installmentsGroup>
+              <legend>{{ 'cards.purchase.form.installments.label' | transloco }}</legend>
+              <p class="hb-installments__hint">{{ 'cards.purchase.form.installments.interestFree' | transloco }}</p>
+              <mat-radio-group formControlName="installments" class="hb-installments__options"
+                [attr.aria-label]="'cards.purchase.form.installments.label' | transloco">
+                @for (n of options; track n) {
+                  <mat-radio-button [value]="n" class="hb-installments__option">
+                    <span class="hb-installments__title">
+                      @if (n === 1) {
+                        {{ 'cards.installments.single' | transloco }}
+                      } @else {
+                        {{ 'cards.installments.count' | transloco: { count: n } }}
+                      }
+                    </span>
+                    @if (previews()?.get(n); as preview) {
+                      <span class="hb-installments__amount hb-amount">
+                        @if (n === 1) {
+                          {{ preview.share | money: 'ARS' }}
+                        } @else {
+                          {{ 'cards.purchase.form.installments.each' | transloco: { count: n, amount: (preview.share | money: 'ARS') } }}
+                        }
+                      </span>
+                    }
+                  </mat-radio-button>
+                }
+              </mat-radio-group>
+
+              <div class="hb-installments__live" aria-live="polite">
+                @if (form.controls.installments.errors?.['server']) {
+                  <p class="hb-form-error">{{ serverError('installments') | transloco }}</p>
+                } @else if (form.controls.installments.errors?.['minPerInstallment']) {
+                  <p class="hb-form-error">
+                    {{ 'cards.purchase.form.installments.tooLow' | transloco: { count: installmentCount(), minimum: (installmentMinimumAmount() | money: 'ARS') } }}
+                  </p>
+                } @else if (selectedPreview()) {
+                  @let preview = selectedPreview()!;
+                  @if (preview.count > 1) {
+                    <p>{{ 'cards.purchase.form.installments.summary' | transloco: { count: preview.count, amount: (preview.share | money: 'ARS') } }}</p>
+                  }
+                  @if (preview.lastDiffers) {
+                    <p class="hb-installments__note">{{ 'cards.purchase.form.installments.lastNote' | transloco: { amount: (preview.last | money: 'ARS') } }}</p>
+                  }
+                }
+              </div>
+            </fieldset>
+
+            <div class="hb-step-actions">
+              <button mat-flat-button color="primary" type="submit" [disabled]="!canContinue()">
+                {{ 'common.actions.continue' | transloco }}
+              </button>
+            </div>
+          </form>
+        }
+        @case ('confirm') {
+          <section class="hb-confirmation">
+            <h2 tabindex="-1" #confirmHeading>{{ 'cards.purchase.confirm.heading' | transloco }}</h2>
+            <dl class="hb-confirmation-list">
+              <dt>{{ 'cards.purchase.confirm.merchant' | transloco }}</dt>
+              <dd>
+                @if (selectedMerchant(); as merchant) {
+                  {{ 'cards.purchase.merchantOption' | transloco: { name: merchant.name, category: (categoryKey(merchant.category) | transloco) } }}
+                }
+              </dd>
+              <dt>{{ 'cards.purchase.confirm.amount' | transloco }}</dt>
+              <dd class="hb-amount">
+                @if (normalizedAmount(); as amount) {
+                  {{ amount | money: 'ARS' }}
+                }
+              </dd>
+              <dt>{{ 'cards.purchase.confirm.installments' | transloco }}</dt>
+              <dd>
+                @if (installmentCount() === 1) {
+                  {{ 'cards.installments.single' | transloco }}
+                } @else if (selectedPreview()) {
+                  @let preview = selectedPreview()!;
+                  {{ 'cards.installments.each' | transloco: { count: preview.count, amount: (preview.share | money: 'ARS') } }}
+                }
+                @if (selectedPreview(); as preview) {
+                  @if (preview.lastDiffers) {
+                    <span class="hb-installments__note">{{ 'cards.purchase.form.installments.lastNote' | transloco: { amount: (preview.last | money: 'ARS') } }}</span>
+                  }
+                }
+              </dd>
+            </dl>
+            <p class="hb-notice" role="note">
+              <mat-icon aria-hidden="true">info</mat-icon>
+              <span>{{ 'cards.purchase.confirm.billedFrom' | transloco: { date: ((card()?.nextClosingAt ?? '') | dateTime: 'date') } }}</span>
+            </p>
+
+            @if (submitError(); as key) {
+              <p class="hb-form-error" role="alert">{{ key | transloco }}</p>
+            }
+            @if (ambiguousSubmit()) {
+              <p><a routerLink="/cards" [queryParams]="{ tab: 'purchases' }">{{ 'cards.purchase.confirm.viewMine' | transloco }}</a></p>
+            }
+
+            <div class="hb-step-actions">
+              <button mat-stroked-button type="button" [disabled]="submitting()" (click)="backToForm()">
+                {{ 'common.actions.back' | transloco }}
+              </button>
+              <button mat-flat-button color="primary" type="button" [disabled]="submitting()" (click)="confirm()">
+                @if (submitting()) {
+                  <mat-spinner diameter="20" [attr.aria-label]="'common.loading' | transloco" />
+                } @else {
+                  {{ 'cards.purchase.confirm.button' | transloco }}
+                }
+              </button>
+            </div>
+          </section>
+        }
+        @case ('result') {
+          @if (result(); as purchase) {
+            <section class="hb-result">
+              <h2 tabindex="-1" #resultHeading class="hb-success-heading">
+                <mat-icon aria-hidden="true">check_circle</mat-icon>
+                {{ 'cards.purchase.result.heading' | transloco }}
+              </h2>
+              <dl class="hb-confirmation-list">
+                <dt>{{ 'cards.purchase.confirm.merchant' | transloco }}</dt>
+                <dd>
+                  {{ 'cards.purchase.merchantOption' | transloco: { name: purchase.merchantName, category: (categoryKey(purchase.merchantCategory) | transloco) } }}
+                </dd>
+                <dt>{{ 'cards.purchase.confirm.amount' | transloco }}</dt>
+                <dd class="hb-amount">{{ purchase.amount | money: 'ARS' }}</dd>
+                <dt>{{ 'cards.purchase.result.date' | transloco }}</dt>
+                <dd>{{ purchase.createdAt | dateTime }}</dd>
+              </dl>
+
+              <h3>{{ 'cards.purchase.result.rows' | transloco }}</h3>
+              <ul class="hb-rows">
+                @for (row of purchase.installmentRows; track row.number) {
+                  <li>
+                    <span>{{ 'cards.purchase.result.installment' | transloco: { number: row.number, total: purchase.installments } }}</span>
+                    <span class="hb-amount">{{ row.amount | money: 'ARS' }}</span>
+                    <span class="hb-rows__billing">
+                      @if (row.statementNumber !== null) {
+                        {{ 'cards.purchase.result.billedIn' | transloco: { number: row.statementNumber } }}
+                      } @else {
+                        {{ 'cards.purchase.result.notBilled' | transloco }}
+                      }
+                    </span>
+                  </li>
+                }
+              </ul>
+
+              <div class="hb-step-actions">
+                <a mat-flat-button color="primary" routerLink="/cards" [queryParams]="{ tab: 'purchases' }">
+                  {{ 'cards.purchase.result.viewCard' | transloco }}
+                </a>
+                <button mat-stroked-button type="button" (click)="another()">{{ 'cards.purchase.result.another' | transloco }}</button>
+              </div>
+            </section>
+          }
+        }
+      }
+    }
+  }
+</div>

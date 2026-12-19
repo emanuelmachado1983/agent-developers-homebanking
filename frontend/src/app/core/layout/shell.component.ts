@@ -30,14 +30,15 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/transfers/new', labelKey: 'layout.nav.newTransfer', icon: 'add_circle' },
   { path: '/payments', labelKey: 'layout.nav.payments', icon: 'receipt' },
   { path: '/fixed-deposits', labelKey: 'layout.nav.fixedDeposits', icon: 'savings' },
-  { path: '/loans', labelKey: 'layout.nav.loans', icon: 'request_quote' }
+  { path: '/loans', labelKey: 'layout.nav.loans', icon: 'request_quote' },
+  { path: '/cards', labelKey: 'layout.nav.cards', icon: 'credit_card' }
 ];
 
 /** Path used for the "More" entry of the bottom bar: it stands for the items in its menu (D-015-01). */
 export const MORE_PATH = '/more';
 
 /** Items that live in the "More" menu of the bottom bar (mobile). */
-export const MORE_NAV_ITEMS: readonly NavItem[] = NAV_ITEMS.filter((item) => item.path === '/fixed-deposits' || item.path === '/loans');
+export const MORE_NAV_ITEMS: readonly NavItem[] = NAV_ITEMS.filter((item) => item.path === '/fixed-deposits' || item.path === '/loans' || item.path === '/cards');
 
 export const MORE_NAV_ITEM: NavItem = { path: MORE_PATH, labelKey: 'layout.nav.more', icon: 'more_horiz' };
 
@@ -68,6 +69,9 @@ export function activeNavPath(url: string, mobile = false): string | null {
   }
   if (path === '/loans' || path.startsWith('/loans/')) {
     return mobile ? MORE_PATH : '/loans';
+  }
+  if (path === '/cards' || path.startsWith('/cards/')) {
+    return mobile ? MORE_PATH : '/cards';
   }
   if (path === '/movements' || path.startsWith('/movements/')) {
     return '/movements';

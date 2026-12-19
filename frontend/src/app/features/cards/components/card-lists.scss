@@ -1,0 +1,111 @@
+@use '../../../../styles/skeleton';
+
+.hb-purchases-wrapper {
+  width: 100%;
+}
+
+.hb-purchases-table {
+  width: 100%;
+}
+
+.hb-amount-col {
+  text-align: right;
+}
+
+.hb-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-row-link {
+  cursor: pointer;
+}
+
+.hb-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hb-category mat-icon {
+  flex: none;
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.hb-purchase-cards {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Six columns next to the side navigation need about 1100 px of window; below that, cards. */
+@media (max-width: 1100px) {
+  .hb-purchases-table {
+    display: none;
+  }
+
+  .hb-purchase-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .hb-purchase-card__row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .hb-purchase-card__merchant {
+    font-weight: 500;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .hb-purchase-card__amount {
+    font-size: 1.125rem;
+    font-weight: 500;
+  }
+
+  .hb-purchase-card__details {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 16px;
+    margin: 8px 0 0;
+  }
+
+  .hb-purchase-card__details dt {
+    color: var(--mat-sys-on-surface-variant, #555);
+  }
+
+  .hb-purchase-card__details dd {
+    margin: 0;
+    min-width: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .hb-purchase-card__details dd .hb-category {
+    justify-content: flex-end;
+  }
+
+  @media (max-width: 400px) {
+    .hb-purchase-card__details {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+
+    .hb-purchase-card__details dd {
+      text-align: left;
+      margin-bottom: 8px;
+    }
+
+    .hb-purchase-card__details dd .hb-category {
+      justify-content: flex-start;
+    }
+  }
+}
