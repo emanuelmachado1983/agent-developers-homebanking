@@ -167,9 +167,10 @@ Rules:
   - open MINOR findings listed in PRs #26 to #31 (Stage 4);
   - the manual end-to-end checks of SPEC-012 and SPEC-016 were not run, nor a whole-repo `./mvnw clean verify` after
     SPEC-016;
-  - SPEC-017 has a partial UI review (the dev machine lacked memory for the 40-minute wait): the statement detail, pay page, payment
-    detail, BLOCKED banner and the "Ver pago" link on a `CARD_PAYMENT` movement are not verified on screen yet. Check them
-    with the `dev` profile (statement closes 30 minutes after the card is issued, falls due 10 minutes later);
+  - SPEC-017 has a partial UI review (the dev machine lacked memory for the 40-minute wait): the statement detail,
+    pay page, payment detail, BLOCKED banner and the "Ver pago" link on a `CARD_PAYMENT` movement are not verified on
+    screen yet. Check them with the `dev` profile (statement closes 30 minutes after the card is issued, falls due
+    10 minutes later);
   - cards-service has no test racing statement closing against a purchase or a payment;
   - loan descriptions from the backend show in English in the Spanish UI.
 - Local memory: Docker's WSL VM (`vmmem`) took about 3.9 GB for Kafka, and Claude Code killed the background stack
