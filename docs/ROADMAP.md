@@ -33,7 +33,10 @@ Reuse the "debit account and then do X" saga pattern. Order: payments, then loan
 - Loans: SPEC-014 loans-service (backend): personal ARS loans, French amortization, automatic approval (one active
   loan per user), disbursement saga, installments debited automatically on due date with daily overdue retries
   (oldest first), configurable day length. SPEC-015 frontend.
-- Cards: statement and payment. Spec to be drafted.
+- Cards: SPEC-016 cards-service (backend): one ARS credit card per user (automatic approval, fixed limit), simulated
+  purchases in 1/3/6/12 interest-free installments, statement every 30 days due 10 days later, manual payment saga
+  (total, minimum or other amount), financing interest on the unpaid balance, purchases blocked if the minimum is
+  not paid, configurable day length. SPEC-017 frontend.
 
 ## Later
 PostgreSQL per service, Dockerfiles for every service and full docker-compose, RS256 + JWKS instead of HS256,

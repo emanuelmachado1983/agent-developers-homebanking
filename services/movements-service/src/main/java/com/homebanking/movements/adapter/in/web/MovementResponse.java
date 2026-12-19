@@ -13,7 +13,7 @@ import java.util.UUID;
 record MovementResponse(UUID entryId, String accountNumber, String accountType, String currency, String entryType,
                         String direction, String amount, String balanceAfter, String description,
                         Instant recordedAt, TransferRef transfer, UUID fixedDepositId,
-                        UUID paymentId, UUID loanId) {
+                        UUID paymentId, UUID loanId, UUID cardPaymentId) {
 
     record TransferRef(UUID transferId, String counterpartyAccountNumber, String status) {
 
@@ -28,7 +28,7 @@ record MovementResponse(UUID entryId, String accountNumber, String accountType, 
         return new MovementResponse(m.entryId(), m.accountNumber(), detail.accountType(),
                 m.amount().currency().name(), m.entryType().name(), m.direction().name(), plain(m.amount().amount()),
                 plain(m.balanceAfter().amount()), m.description(), m.recordedAt(), TransferRef.from(detail.transfer()),
-                m.fixedDepositId(), m.paymentId(), m.loanId());
+                m.fixedDepositId(), m.paymentId(), m.loanId(), m.cardPaymentId());
     }
 
     static String plain(BigDecimal amount) {

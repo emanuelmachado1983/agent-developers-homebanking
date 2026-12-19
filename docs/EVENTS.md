@@ -23,16 +23,17 @@ All topics: 3 partitions, replication factor 1 (single local broker). Each consu
 | Topic | Producer | Consumers | Key | Messages |
 |---|---|---|---|---|
 | `users.events` | users | accounts | userId | `UserRegistered.v1` |
-| `accounts.events` | accounts | transfers, movements, fixed-deposits, payments, loans | accountNumber | `AccountOpened.v1`, `LedgerEntryRecorded.v1` |
-| `accounts.commands` | transfers, fixed-deposits, payments, loans | accounts | accountNumber | `DebitAccount.v1`, `CreditAccount.v1` |
+| `accounts.events` | accounts | transfers, movements, fixed-deposits, payments, loans, cards | accountNumber | `AccountOpened.v1`, `LedgerEntryRecorded.v1` |
+| `accounts.commands` | transfers, fixed-deposits, payments, loans, cards | accounts | accountNumber | `DebitAccount.v1`, `CreditAccount.v1` |
 | `transfers.replies` | accounts | transfers | sagaId | `AccountDebited.v1`, `AccountDebitRejected.v1`, `AccountCredited.v1`, `AccountCreditRejected.v1` |
 | `transfers.events` | transfers | movements | transferId | `TransferCompleted.v1`, `TransferFailed.v1` |
 | `fixed-deposits.replies` | accounts | fixed-deposits | sagaId | `AccountDebited.v1`, `AccountDebitRejected.v1`, `AccountCredited.v1`, `AccountCreditRejected.v1` |
 | `payments.replies` | accounts | payments | sagaId | `AccountDebited.v1`, `AccountDebitRejected.v1` |
 | `loans.replies` | accounts | loans | sagaId | `AccountDebited.v1`, `AccountDebitRejected.v1`, `AccountCredited.v1`, `AccountCreditRejected.v1` |
+| `cards.replies` | accounts | cards | sagaId | `AccountDebited.v1`, `AccountDebitRejected.v1` |
 
 accounts-service only sends replies to a known reply topic (allowlist: `transfers.replies`, `fixed-deposits.replies`,
-`payments.replies`, `loans.replies`).
+`payments.replies`, `loans.replies`, `cards.replies`).
 
 ## Messages
 
@@ -46,12 +47,13 @@ accounts-service only sends replies to a known reply topic (allowlist: `transfer
 `{ entryId, accountNumber, ownerId, entryType, amount, currency, balanceAfter, description, reference, recordedAt }`
 `entryType`: `DEPOSIT`, `WITHDRAWAL`, `TRANSFER_OUT`, `TRANSFER_IN`, `TRANSFER_REVERSAL`, `FIXED_DEPOSIT_DEBIT`,
 `FIXED_DEPOSIT_PAYOUT` (added in SPEC-010, D-010-06), `PAYMENT_DEBIT` (added in SPEC-012, D-012-06),
-`LOAN_DISBURSEMENT`, `LOAN_INSTALLMENT` (added in SPEC-014, D-014-08). Credits: `DEPOSIT`, `TRANSFER_IN`,
-`TRANSFER_REVERSAL`, `FIXED_DEPOSIT_PAYOUT`, `LOAN_DISBURSEMENT`; debits: `WITHDRAWAL`, `TRANSFER_OUT`,
-`FIXED_DEPOSIT_DEBIT`, `PAYMENT_DEBIT`, `LOAN_INSTALLMENT`.
-`reference`: id of the business operation (transferId, fixed deposit id, payment id, loan id), null for
+`LOAN_DISBURSEMENT`, `LOAN_INSTALLMENT` (added in SPEC-014, D-014-08), `CARD_PAYMENT` (added in SPEC-016, D-016-07).
+Credits: `DEPOSIT`, `TRANSFER_IN`, `TRANSFER_REVERSAL`, `FIXED_DEPOSIT_PAYOUT`, `LOAN_DISBURSEMENT`; debits: `WITHDRAWAL`, `TRANSFER_OUT`,
+`FIXED_DEPOSIT_DEBIT`, `PAYMENT_DEBIT`, `LOAN_INSTALLMENT`, `CARD_PAYMENT`.
+`reference`: id of the business operation (transferId, fixed deposit id, payment id, loan id, card payment id), null for
 deposits/withdrawals.
-Commands may carry: `DebitAccount` → `TRANSFER_OUT`, `FIXED_DEPOSIT_DEBIT`, `PAYMENT_DEBIT`, `LOAN_INSTALLMENT`;
+Commands may carry: `DebitAccount` → `TRANSFER_OUT`, `FIXED_DEPOSIT_DEBIT`, `PAYMENT_DEBIT`, `LOAN_INSTALLMENT`,
+`CARD_PAYMENT`;
 `CreditAccount` → `TRANSFER_IN`, `TRANSFER_REVERSAL`, `FIXED_DEPOSIT_PAYOUT`, `LOAN_DISBURSEMENT`.
 
 ### `DebitAccount.v1` (command → accounts)
@@ -163,3 +165,18 @@ operationIds: `disbursement` and `installment:<n>:attempt:<a>` from the loan id;
 installment has a new operationId, a timeout re-send keeps it. Installments are collected oldest first, one at a time.
 Replies go to `loans.replies`. No event is published by loans-service: the statement shows a loan through its ledger
 entries.
+
+## Card payment saga (orchestrated by cards-service, SPEC-016)
+```
+POST /api/cards/{cardId}/payments
+   │ (sync validation: ownership of card and account via the accounts replica; ARS account; no payment in flight;
+   │  amount ≤ outstanding of the last statement)
+   ▼
+PENDING ──send DebitAccount(account, amount, CARD_PAYMENT)──►
+   ├─ AccountDebited ─────────► COMPLETED (card debt −= amount)
+   ├─ AccountDebitRejected ───► FAILED (reason)
+   └─ timeouts exhausted ─────► REQUIRES_ATTENTION (DEBIT_TIMEOUT)
+```
+Rules: the same as the other sagas. Deterministic operationId `debit` from the payment id. Replies go to
+`cards.replies`. Purchases, statements and interest are local to cards-service and produce no message or ledger entry.
+No event is published by cards-service.

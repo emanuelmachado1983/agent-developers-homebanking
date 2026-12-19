@@ -1,0 +1,93 @@
+server:
+  port: 8089
+
+spring:
+  application:
+    name: cards-service
+  datasource:
+    url: jdbc:h2:mem:cards
+    hikari:
+      # Row locks (pessimistic write on the card and on the payment) wait up to 10 s instead of H2 default 1 s, so
+      # concurrent purchases, replies and jobs on the same card queue up instead of failing. NOTE: SET LOCK_TIMEOUT is H2
+      # syntax; another database needs its own statement (e.g. PostgreSQL: SET lock_timeout = 10s).
+      connection-init-sql: SET LOCK_TIMEOUT 10000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+
+cards:
+  # D-016-01: the fixed credit limit (ARS), copied to the card when it is issued. > 0 and at most 1000000.00
+  # (accounts-service command limit). The service does not start with an invalid value below.
+  # Amounts, rates and percentages are strings (never floating point).
+  credit-limit: "500000.00"
+  # D-016-02: installments offered (interest-free). Must contain 1; each 1..24; no repeats.
+  installment-options: [1, 3, 6, 12]
+  # D-016-04: TNA in percent; one month of interest = unpaid balance x rate / 1200. > 0 and at most 200.00.
+  financing-rate: "80.00"
+  # Minimum payment: min(total, max(total x percent / 100, floor)).
+  minimum-payment-percent: "10.00"
+  minimum-payment-floor: "1000.00"
+  # D-016-03: a statement closes every cycle-days and is due due-days later (due-days < cycle-days).
+  cycle-days: 30
+  due-days: 10
+  # How long one "day" lasts. Only changes WHEN things happen, never the amounts. The dev profile (below) uses 1 minute.
+  day-length: 1d
+  # D-016-02: fictional merchants. id [a-z0-9-]{3,40} unique; name 1-60 chars (a proper noun, never translated);
+  # category: SUPERMARKET, ELECTRONICS, FUEL, RESTAURANT, CLOTHING, TRAVEL, ENTERTAINMENT, HEALTH.
+  merchants:
+    - { id: urban-market,   name: "Urban Market",   category: SUPERMARKET }
+    - { id: pixel-store,    name: "Pixel Store",    category: ELECTRONICS }
+    - { id: north-fuel,     name: "North Fuel",     category: FUEL }
+    - { id: casa-bistro,    name: "Casa Bistro",    category: RESTAURANT }
+    - { id: thread-and-co,  name: "Thread & Co.",   category: CLOTHING }
+    - { id: skyway-travel,  name: "Skyway Travel",  category: TRAVEL }
+    - { id: streamly,       name: "Streamly",       category: ENTERTAINMENT }
+    - { id: green-pharmacy, name: "Green Pharmacy", category: HEALTH }
+  closing:
+    scan-interval: 5s
+    batch-size: 100
+    scheduling-enabled: true
+  # SPEC-008 rules: a PENDING payment without reply is re-sent (same operationId); after max-attempts it goes to
+  # REQUIRES_ATTENTION. timeout(n) = min(first * multiplier^(n-1), max). They do not depend on day-length.
+  saga:
+    max-attempts: 4
+    timeout:
+      first: 30s
+      multiplier: 2
+      max: 5m
+      scan-interval: 5s
+      batch-size: 100
+      scheduling-enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      # H-12: shows the outbox component and its details (blocked row) on /actuator/health
+      show-details: always
+
+logging:
+  pattern:
+    correlation: "[%X{correlationId:-},%X{messageId:-}] "
+  level:
+    # No personal data in logs: the JDBC loggers of Hibernate 7 can carry bound values (owner ids, account numbers).
+    org.hibernate.orm.jdbc: "OFF"
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
+
+---
+# Demo time: one day lasts one minute, so a statement closes every 30 minutes and is due 10 minutes later.
+spring:
+  config:
+    activate:
+      on-profile: dev
+cards:
+  day-length: 1m

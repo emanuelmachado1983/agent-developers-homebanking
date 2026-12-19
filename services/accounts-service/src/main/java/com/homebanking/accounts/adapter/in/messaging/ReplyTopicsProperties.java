@@ -26,9 +26,13 @@ public record ReplyTopicsProperties(List<String> allowedReplyTopics) {
     /** Reply topic of loans-service (docs/EVENTS.md, SPEC-014). */
     public static final String LOANS_REPLIES = "loans.replies";
 
+    /** Reply topic of cards-service (docs/EVENTS.md, SPEC-016). */
+    public static final String CARDS_REPLIES = "cards.replies";
+
     public ReplyTopicsProperties {
         allowedReplyTopics = allowedReplyTopics == null || allowedReplyTopics.isEmpty()
-                ? List.of(Topics.TRANSFERS_REPLIES, FIXED_DEPOSITS_REPLIES, PAYMENTS_REPLIES, LOANS_REPLIES)
+                ? List.of(Topics.TRANSFERS_REPLIES, FIXED_DEPOSITS_REPLIES, PAYMENTS_REPLIES, LOANS_REPLIES,
+                CARDS_REPLIES)
                 : List.copyOf(allowedReplyTopics);
     }
 

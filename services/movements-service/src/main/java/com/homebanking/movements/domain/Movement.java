@@ -55,6 +55,16 @@ public record Movement(UUID entryId, String accountNumber, UUID ownerId, EntryTy
                 throw new InvalidMovementDataException("Invalid movement: the reference is not a loanId");
             }
         }
+        if (entryType.isCardPayment()) {
+            if (reference == null) {
+                throw new InvalidMovementDataException("Invalid movement: a card payment entry needs a reference");
+            }
+            try {
+                UUID.fromString(reference);
+            } catch (IllegalArgumentException e) {
+                throw new InvalidMovementDataException("Invalid movement: the reference is not a cardPaymentId");
+            }
+        }
         if (entryType.isTransfer()) {
             if (reference == null) {
                 throw new InvalidMovementDataException("Invalid movement: a transfer entry needs a reference");
@@ -95,5 +105,10 @@ public record Movement(UUID entryId, String accountNumber, UUID ownerId, EntryTy
     /** @return the loan id for {@code LOAN_*} entries, {@code null} otherwise (SPEC-014) */
     public UUID loanId() {
         return entryType.isLoan() ? UUID.fromString(reference) : null;
+    }
+
+    /** @return the card payment id for {@code CARD_PAYMENT} entries, {@code null} otherwise (SPEC-016) */
+    public UUID cardPaymentId() {
+        return entryType.isCardPayment() ? UUID.fromString(reference) : null;
     }
 }
