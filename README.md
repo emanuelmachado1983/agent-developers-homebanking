@@ -87,12 +87,40 @@ plus a `DebitAccount` in its outbox and answers `202` → `accounts.commands` �
 - Specs: [docs/specs](docs/specs)
 
 ## Run locally
+Requirements: **JDK 25** (`JAVA_HOME` must point to it, also at run time), Docker (only for Kafka), Node ≥ 20.19.
+
 ```bash
-docker compose up -d                      # Kafka (9092) + Kafka UI (http://localhost:8090)
-export JWT_SECRET="$(openssl rand -base64 48)"
-./mvnw -pl services/users-service spring-boot:run
-./mvnw -pl services/accounts-service spring-boot:run
-./mvnw -pl services/transfers-service spring-boot:run
-./mvnw -pl gateway spring-boot:run        # http://localhost:8088
-cd frontend && npm install && npm start   # http://localhost:4200
+docker compose up -d                      # Kafka (9092) + Kafka UI (http://localhost:8090); wait until it is up
+./mvnw -DskipTests install                # once, so the modules resolve libs/*
+export JWT_SECRET="$(openssl rand -hex 32)"   # ≥ 32 chars; users-service and the gateway need the same value
 ```
+
+Then start each piece in its own terminal (the ones that need it with the same `JWT_SECRET`):
+
+| Piece | Port | Command |
+|---|---|---|
+| users-service | 8081 | `./mvnw -pl services/users-service spring-boot:run` |
+| accounts-service | 8082 | `./mvnw -pl services/accounts-service spring-boot:run` |
+| transfers-service | 8083 | `./mvnw -pl services/transfers-service spring-boot:run` |
+| movements-service | 8084 | `./mvnw -pl services/movements-service spring-boot:run` |
+| fixed-deposits-service | 8085 | `./mvnw -pl services/fixed-deposits-service spring-boot:run` |
+| payments-service | 8086 | `./mvnw -pl services/payments-service spring-boot:run` |
+| loans-service | 8087 | `./mvnw -pl services/loans-service spring-boot:run` |
+| cards-service | 8089 | `./mvnw -pl services/cards-service spring-boot:run` |
+| gateway | 8088 | `./mvnw -pl gateway spring-boot:run` |
+| frontend | 4200 | `cd frontend && npm install && npm start` → http://localhost:4200 |
+
+Notes:
+- **Start Kafka first.** A service started before Kafka is ready can't create its topics, and its sagas stay
+  `PENDING`: restart that service.
+- **Faster time for the demo:** add `-Dspring-boot.run.profiles=dev` to fixed-deposits, loans and cards so that one
+  day lasts one minute. A 30-day deposit pays out after 30 minutes, a loan installment is due every 30 minutes, and a
+  card statement closes 30 minutes after the card is issued and falls due 10 minutes later.
+- **Data is in memory:** every service uses its own in-memory H2 database, so restarting a service loses its data.
+- **Low on memory?** Each `spring-boot:run` adds a Maven JVM. After `./mvnw -DskipTests install` you can run the jars
+  with a capped heap instead, for example:
+  `java -Xmx200m -XX:+UseSerialGC -jar services/accounts-service/target/accounts-service-0.0.1-SNAPSHOT.jar`
+  (append `--spring.profiles.active=dev` for the `dev` profile).
+
+Tests: `./mvnw clean verify` runs every backend test with an embedded Kafka (no Docker needed);
+`cd frontend && npx ng test --watch=false` runs the frontend unit tests.
