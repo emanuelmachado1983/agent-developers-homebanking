@@ -152,7 +152,7 @@ Rules:
     and BLOCKED when the minimum is not covered (PR #30), and the "Tarjetas" screens (PR #31).
 - Next: pre-cancellable fixed deposits (`docs/ROADMAP.md`) or the maintenance PR, as the human decides. A new spec
   is drafted by the coordinator and approved by the human before any development.
-- Pending maintenance PR (postponed by the human), candidates:
+- Pending technical debt (for a future maintenance PR):
   - open MINOR findings listed in PRs #12, #15, #17 and #19;
   - SPEC-007 says "Extracción" where the app label is "Retiro";
   - SPEC-008 should state that `timeout(stepAttempts)` uses the attempt count after the increment;
@@ -167,8 +167,8 @@ Rules:
   - open MINOR findings listed in PRs #26 to #31 (Stage 4);
   - the manual end-to-end checks of SPEC-012 and SPEC-016 were not run, nor a whole-repo `./mvnw clean verify` after
     SPEC-016;
-  - SPEC-017 was merged with a partial UI review (accepted by the human): the statement detail, pay page, payment
-    detail, BLOCKED banner and the "Ver pago" link on a `CARD_PAYMENT` movement were never seen on screen. Check them
+  - SPEC-017 has a partial UI review (the dev machine lacked memory for the 40-minute wait): the statement detail, pay page, payment
+    detail, BLOCKED banner and the "Ver pago" link on a `CARD_PAYMENT` movement are not verified on screen yet. Check them
     with the `dev` profile (statement closes 30 minutes after the card is issued, falls due 10 minutes later);
   - cards-service has no test racing statement closing against a purchase or a payment;
   - loan descriptions from the backend show in English in the Spanish UI.
