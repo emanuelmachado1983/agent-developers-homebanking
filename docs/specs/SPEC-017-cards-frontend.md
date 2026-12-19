@@ -257,6 +257,6 @@ Card PIN, freezing the card, more than one card, USD, cancelling a purchase, PDF
   with the installment rows.
 - D-017-04 Payment: radio Total / Mínimo / Otro monto + ARS account → confirmation → detail with polling.
 - D-017-05 BLOCKED: red banner explaining why, with "Pagar ahora"; "Nueva compra" disabled with the reason.
-- D-017-06 (coordinator, to confirm) The live installment preview and the remaining minimum are computed in the
+- D-017-06 The live installment preview and the remaining minimum are computed in the
   frontend with exact integer-cent arithmetic, because SPEC-016 has no quote endpoint and the minimum left to pay is
   not in the card body; the installment options 1/3/6/12 are a frontend constant for the same reason.
