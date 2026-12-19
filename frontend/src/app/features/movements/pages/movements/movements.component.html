@@ -277,6 +277,17 @@
         </a>
       </span>
     }
+    @if (m.cardPaymentId) {
+      <span class="hb-movement-info__transfer">
+        <a
+          class="hb-transfer-link"
+          [routerLink]="['/cards/payments', m.cardPaymentId]"
+          [attr.aria-label]="'movements.viewCardPaymentFrom' | transloco: { date: (m.recordedAt | dateTime) }"
+        >
+          {{ 'movements.viewPayment' | transloco }}
+        </a>
+      </span>
+    }
     @if (m.loanId) {
       <span class="hb-movement-info__transfer">
         <a

@@ -44,6 +44,7 @@ function movement(overrides: Partial<MovementResponse> = {}): MovementResponse {
     fixedDepositId: null,
     paymentId: null,
     loanId: null,
+    cardPaymentId: null,
     ...overrides
   };
 }
@@ -308,6 +309,36 @@ describe('MovementsComponent', () => {
     expect(infos[2]).not.toContain('Ver préstamo');
     const links = Array.from(root().querySelectorAll('.hb-movements-table a.hb-transfer-link')).map((a) => a.getAttribute('href'));
     expect(links).toEqual(['/loans/loan-1', '/loans/loan-1']);
+  });
+
+  // AC-017-09
+  it('shows "Pago de tarjeta" with a link to the card payment only on its movements', async () => {
+    movements.list.and.returnValue(
+      of(
+        page([
+          movement({ entryId: 'c1', entryType: 'CARD_PAYMENT', direction: 'DEBIT', description: 'Card payment', cardPaymentId: 'cp-1' }),
+          movement({ entryId: 'd', entryType: 'DEPOSIT' })
+        ])
+      )
+    );
+    await open('/movements');
+
+    const infos = Array.from(root().querySelectorAll('.hb-movements-table .hb-movement-info')).map((e) =>
+      (e.textContent ?? '').replace(/\s+/g, ' ')
+    );
+    expect(infos[0]).toContain('Pago de tarjeta');
+    expect(infos[0]).toContain('Ver pago');
+    expect(infos[1]).not.toContain('Ver pago');
+    const links = Array.from(root().querySelectorAll('.hb-movements-table a.hb-transfer-link')).map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/cards/payments/cp-1']);
+  });
+
+  // AC-017-09
+  it('offers the card payment entry type in the filter and reads it from the URL', async () => {
+    await open('/movements?type=CARD_PAYMENT');
+
+    expect(component().typeOptions).toContain('CARD_PAYMENT');
+    expect(lastListQuery().entryTypes).toEqual(['CARD_PAYMENT']);
   });
 
   // AC-015-07

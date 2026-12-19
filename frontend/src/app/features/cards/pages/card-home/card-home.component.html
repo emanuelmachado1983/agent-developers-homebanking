@@ -1,0 +1,142 @@
+<div class="hb-page">
+  <h1>{{ 'cards.title' | transloco }}</h1>
+
+  @switch (state()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'cards.home.loading' | transloco" />
+      <div class="hb-skeleton-list" aria-hidden="true">
+        <div class="hb-skeleton hb-skeleton--card"></div>
+        <div class="hb-skeleton hb-skeleton--row"></div>
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [messageKey]="errorMessage() ?? 'errors.default'" (retry)="load()" />
+    }
+    @case ('noCard') {
+      <section class="hb-request" aria-labelledby="hb-request-title">
+        <mat-icon class="hb-request__icon" aria-hidden="true">credit_card</mat-icon>
+        <h2 id="hb-request-title">{{ 'cards.request.title' | transloco }}</h2>
+        <p>{{ 'cards.request.description' | transloco }}</p>
+        @if (requestError(); as key) {
+          <p class="hb-form-error" role="alert">
+            <mat-icon aria-hidden="true">error</mat-icon>
+            <span>{{ key | transloco }}</span>
+          </p>
+          @if (needsArsAccount()) {
+            <p><a routerLink="/accounts">{{ 'cards.request.goToAccounts' | transloco }}</a></p>
+          }
+        }
+        <button mat-flat-button color="primary" type="button" [disabled]="requesting()" (click)="requestCard()">
+          @if (requesting()) {
+            <mat-spinner diameter="20" [attr.aria-label]="'common.loading' | transloco" />
+          } @else {
+            {{ 'cards.request.button' | transloco }}
+          }
+        </button>
+      </section>
+    }
+    @case ('ready') {
+      @if (card(); as c) {
+        @if (blocked()) {
+          <app-card-blocked-banner [announce]="announceBlocked()" />
+        }
+
+        <div class="hb-card-top">
+          <app-card-visual [last4]="c.last4" [status]="c.status" />
+
+          <dl class="hb-figures">
+            <div class="hb-figure">
+              <dt>{{ 'cards.figures.creditLimit' | transloco }}</dt>
+              <dd class="hb-amount">{{ c.creditLimit | money: 'ARS' }}</dd>
+            </div>
+            <div class="hb-figure hb-figure--main">
+              <dt>{{ 'cards.figures.availableCredit' | transloco }}</dt>
+              <dd class="hb-amount">{{ c.availableCredit | money: 'ARS' }}</dd>
+            </div>
+            <div class="hb-figure">
+              <dt>{{ 'cards.figures.debt' | transloco }}</dt>
+              <dd class="hb-amount">{{ c.debt | money: 'ARS' }}</dd>
+            </div>
+            <div class="hb-figure">
+              <dt>{{ 'cards.figures.unbilled' | transloco }}</dt>
+              <dd class="hb-amount">{{ c.unbilledAmount | money: 'ARS' }}</dd>
+            </div>
+            <div class="hb-figure">
+              <dt>{{ 'cards.figures.nextClosing' | transloco }}</dt>
+              <dd>{{ c.nextClosingAt | dateTime: 'date' }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="hb-card-actions">
+          @if (blocked()) {
+            <button mat-flat-button color="primary" type="button" disabled aria-describedby="hb-new-purchase-reason">
+              <mat-icon aria-hidden="true">add</mat-icon>
+              {{ 'cards.newPurchase' | transloco }}
+            </button>
+            <span id="hb-new-purchase-reason" class="hb-blocked-reason">{{ 'cards.blocked.reason' | transloco }}</span>
+          } @else {
+            <a routerLink="/cards/purchases/new" mat-flat-button color="primary">
+              <mat-icon aria-hidden="true">add</mat-icon>
+              {{ 'cards.newPurchase' | transloco }}
+            </a>
+          }
+        </div>
+
+        <section class="hb-last-statement" aria-labelledby="hb-last-statement-title">
+          <h2 id="hb-last-statement-title">{{ 'cards.lastStatement.title' | transloco }}</h2>
+          @if (c.lastStatement; as s) {
+            <div class="hb-last-statement__head">
+              <span>{{ 'cards.statements.numberLabel' | transloco: { number: s.number } }}</span>
+              @if (stateOfLast(); as st) {
+                <app-statement-state-chip [state]="st" />
+              }
+            </div>
+            <dl class="hb-statement-list">
+              <dt>{{ 'cards.statements.columns.closing' | transloco }}</dt>
+              <dd>{{ s.closingAt | dateTime: 'date' }}</dd>
+              <dt>{{ 'cards.statements.columns.due' | transloco }}</dt>
+              <dd>{{ s.dueAt | dateTime: 'date' }}</dd>
+              <dt>{{ 'cards.statements.columns.total' | transloco }}</dt>
+              <dd class="hb-amount">{{ s.totalBalance | money: 'ARS' }}</dd>
+              <dt>{{ 'cards.statements.columns.minimum' | transloco }}</dt>
+              <dd class="hb-amount">{{ s.minimumPayment | money: 'ARS' }}</dd>
+              <dt>{{ 'cards.lastStatement.paidSinceClosing' | transloco }}</dt>
+              <dd class="hb-amount">{{ s.paidSinceClosing | money: 'ARS' }}</dd>
+              <dt>{{ 'cards.lastStatement.outstanding' | transloco }}</dt>
+              <dd class="hb-amount hb-amount--strong">{{ s.outstanding | money: 'ARS' }}</dd>
+            </dl>
+            <div class="hb-last-statement__actions">
+              <a mat-stroked-button color="primary" [routerLink]="['/cards/statements', s.number]">
+                {{ 'cards.lastStatement.view' | transloco }}
+              </a>
+              @if (canPay()) {
+                <a mat-flat-button color="primary" routerLink="/cards/pay">{{ 'cards.payButton' | transloco }}</a>
+              }
+            </div>
+          } @else {
+            <p>{{ 'cards.lastStatement.none' | transloco: { date: (c.nextClosingAt | dateTime: 'date') } }}</p>
+          }
+        </section>
+
+        <mat-tab-group [selectedIndex]="selectedIndex()" (selectedIndexChange)="onTabChange($event)" animationDuration="0ms"
+          mat-stretch-tabs="false" [attr.aria-label]="'cards.tabs.label' | transloco">
+          <mat-tab [label]="'cards.tabs.purchases' | transloco">
+            <ng-template matTabContent>
+              <div class="hb-tab-body">
+                <app-card-purchases-tab [blocked]="blocked()" />
+              </div>
+            </ng-template>
+          </mat-tab>
+          <mat-tab [label]="'cards.tabs.statements' | transloco">
+            <ng-template matTabContent>
+              <div class="hb-tab-body">
+                <app-card-statements-tab [nextClosingAt]="c.nextClosingAt" />
+              </div>
+            </ng-template>
+          </mat-tab>
+        </mat-tab-group>
+      }
+    }
+  }
+</div>

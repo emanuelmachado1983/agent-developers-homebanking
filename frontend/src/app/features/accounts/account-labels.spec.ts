@@ -25,6 +25,11 @@ describe('entryTypeKey', () => {
     expect(entryTypeKey('LOAN_INSTALLMENT')).toBe('accounts.entryType.LOAN_INSTALLMENT');
   });
 
+  // AC-017-09
+  it('has the label of the card payment entry type', () => {
+    expect(entryTypeKey('CARD_PAYMENT')).toBe('accounts.entryType.CARD_PAYMENT');
+  });
+
   it('never leaks an unknown raw value', () => {
     expect(entryTypeKey('SOMETHING_NEW')).toBe(UNKNOWN_ENTRY_TYPE_KEY);
   });

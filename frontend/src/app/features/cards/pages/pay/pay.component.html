@@ -1,0 +1,213 @@
+<div class="hb-page">
+  <h1>{{ 'cards.pay.title' | transloco }}</h1>
+
+  @switch (loadState()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'cards.pay.loading' | transloco" />
+      <div class="hb-skeleton-list" aria-hidden="true">
+        @for (row of [1, 2, 3]; track row) {
+          <div class="hb-skeleton hb-skeleton--row"></div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <app-error-state [messageKey]="loadError() ?? 'errors.default'" (retry)="load()" />
+    }
+    @case ('nothing') {
+      <app-empty-state messageKey="cards.pay.nothingToPay" icon="task_alt">
+        <a routerLink="/cards" mat-flat-button color="primary">{{ 'cards.pay.backToCard' | transloco }}</a>
+      </app-empty-state>
+    }
+    @case ('inProgress') {
+      <app-empty-state messageKey="cards.pay.inProgress" icon="hourglass_top">
+        @if (pendingPaymentId(); as id) {
+          <a [routerLink]="['/cards/payments', id]" mat-flat-button color="primary">{{ 'cards.pay.viewPayment' | transloco }}</a>
+        } @else {
+          <a routerLink="/cards" mat-flat-button color="primary">{{ 'cards.pay.backToCard' | transloco }}</a>
+        }
+      </app-empty-state>
+    }
+    @case ('ready') {
+      @if (card(); as c) {
+        @if (c.status === 'BLOCKED') {
+          <app-card-blocked-banner [showPay]="false" />
+        }
+
+        @if (step() === 'form') {
+          @if (last(); as s) {
+            <h2 class="hb-step-title">{{ 'cards.pay.context' | transloco }}</h2>
+            <dl class="hb-context">
+              <dt>{{ 'cards.pay.statement' | transloco }}</dt>
+              <dd>{{ 'cards.statements.numberLabel' | transloco: { number: s.number } }}</dd>
+              <dt>{{ 'cards.statements.columns.due' | transloco }}</dt>
+              <dd>{{ s.dueAt | dateTime: 'date' }}</dd>
+              <dt>{{ 'cards.statements.columns.total' | transloco }}</dt>
+              <dd class="hb-amount">{{ s.totalBalance | money: 'ARS' }}</dd>
+              <dt>{{ 'cards.lastStatement.outstanding' | transloco }}</dt>
+              <dd class="hb-amount">{{ s.outstanding | money: 'ARS' }}</dd>
+              <dt>{{ 'cards.statements.columns.minimum' | transloco }}</dt>
+              <dd class="hb-amount">{{ s.minimumPayment | money: 'ARS' }}</dd>
+            </dl>
+
+            @if (returnReason(); as reason) {
+              <p class="hb-form-error hb-return-reason" role="alert">
+                <mat-icon aria-hidden="true">error</mat-icon>
+                <span>{{ reason | transloco }} {{ 'cards.pay.confirm.fixFields' | transloco }}</span>
+              </p>
+            }
+
+            <form [formGroup]="form" novalidate class="hb-pay-form" (ngSubmit)="goToConfirmation()">
+              <fieldset class="hb-options">
+                <legend>{{ 'cards.pay.whatToPay' | transloco }}</legend>
+                <mat-radio-group formControlName="option" class="hb-options__group" [attr.aria-label]="'cards.pay.whatToPay' | transloco">
+                  <mat-radio-button value="total" class="hb-options__option">
+                    <span class="hb-options__title">{{ 'cards.pay.option.total' | transloco }}</span>
+                    <span class="hb-options__amount hb-amount">{{ s.outstanding | money: 'ARS' }}</span>
+                  </mat-radio-button>
+                  @if (showMinimum()) {
+                    <mat-radio-button value="minimum" class="hb-options__option">
+                      <span class="hb-options__title">{{ 'cards.pay.option.minimum' | transloco }}</span>
+                      <span class="hb-options__amount hb-amount">{{ remainingMinimum() | money: 'ARS' }}</span>
+                    </mat-radio-button>
+                  }
+                  <mat-radio-button value="other" class="hb-options__option">
+                    <span class="hb-options__title">{{ 'cards.pay.option.other' | transloco }}</span>
+                  </mat-radio-button>
+                </mat-radio-group>
+
+                @if (option() === 'other') {
+                  <mat-form-field appearance="outline" class="hb-field hb-other" subscriptSizing="dynamic">
+                    <mat-label>{{ 'cards.pay.otherAmount.label' | transloco }}</mat-label>
+                    <input matInput type="text" inputmode="decimal" formControlName="otherAmount" required autocomplete="off"
+                      [placeholder]="'common.amount.placeholder' | transloco" #otherInput />
+                    <mat-hint>{{ 'cards.pay.otherAmount.hint' | transloco: { amount: (s.outstanding | money: 'ARS') } }}</mat-hint>
+                    @if (form.controls.otherAmount.invalid && form.controls.otherAmount.touched) {
+                      <mat-error>
+                        @if (form.controls.otherAmount.errors?.['required']) {
+                          {{ 'validation.amountRequired' | transloco }}
+                        } @else if (form.controls.otherAmount.errors?.['amountFormat']) {
+                          {{ 'validation.amountFormat' | transloco }}
+                        } @else if (form.controls.otherAmount.errors?.['amountNotPositive']) {
+                          {{ 'validation.amountNotPositive' | transloco }}
+                        } @else if (form.controls.otherAmount.errors?.['exceedsOutstanding']) {
+                          {{ 'cards.pay.otherAmount.exceeds' | transloco }}
+                        }
+                      </mat-error>
+                    }
+                  </mat-form-field>
+                }
+                @if (amountError(); as key) {
+                  <p class="hb-form-error" role="alert">{{ key | transloco }}</p>
+                }
+              </fieldset>
+
+              @if (accounts().length === 0) {
+                <p class="hb-form-error hb-no-account" role="alert">
+                  <mat-icon aria-hidden="true">error</mat-icon>
+                  <span>{{ 'cards.pay.noArsAccount' | transloco }}</span>
+                </p>
+                <a routerLink="/accounts" mat-stroked-button class="hb-link-button">{{ 'cards.pay.goToAccounts' | transloco }}</a>
+              } @else {
+                <mat-form-field appearance="outline" class="hb-field" subscriptSizing="dynamic">
+                  <mat-label>{{ 'cards.pay.account.label' | transloco }}</mat-label>
+                  <mat-select formControlName="accountNumber" required #accountSelect>
+                    @for (account of accounts(); track account.accountNumber) {
+                      <mat-option [value]="account.accountNumber">
+                        {{ typeKeys[account.type] | transloco }} · {{ account.currency }} · {{ account.accountNumber | accountNumber }} · {{ account.balance | money: account.currency }}
+                      </mat-option>
+                    }
+                    <mat-select-trigger>
+                      @if (selectedAccount(); as account) {
+                        {{ typeKeys[account.type] | transloco }} · {{ account.currency }} · <span class="hb-account-number">{{ account.accountNumber | accountNumber }}</span>
+                      }
+                    </mat-select-trigger>
+                  </mat-select>
+                  @if (form.controls.accountNumber.invalid && form.controls.accountNumber.touched) {
+                    <mat-error>
+                      @if (accountServerError(); as key) {
+                        {{ key | transloco }}
+                      } @else {
+                        {{ 'cards.pay.account.required' | transloco }}
+                      }
+                    </mat-error>
+                  }
+                </mat-form-field>
+                @if (selectedAccount(); as account) {
+                  <p class="hb-available-balance">
+                    {{ 'cards.pay.account.balance' | transloco }}
+                    <strong class="hb-amount">{{ account.balance | money: account.currency }}</strong>
+                  </p>
+                }
+                @if (lowBalance()) {
+                  <p class="hb-warning" role="status" aria-live="polite">
+                    <mat-icon aria-hidden="true">warning</mat-icon>
+                    <span>{{ 'cards.pay.lowBalance' | transloco }}</span>
+                  </p>
+                }
+              }
+
+              <div class="hb-step-actions">
+                <button mat-flat-button color="primary" type="submit" [disabled]="!canContinue()">
+                  {{ 'common.actions.continue' | transloco }}
+                </button>
+              </div>
+            </form>
+          }
+        } @else {
+          <section class="hb-confirmation">
+            <h2 tabindex="-1" #confirmHeading>{{ 'cards.pay.confirm.heading' | transloco }}</h2>
+            <dl class="hb-confirmation-list">
+              <dt>{{ 'cards.pay.confirm.what' | transloco }}</dt>
+              <dd>{{ optionLabelKey() | transloco }}</dd>
+              <dt>{{ 'cards.pay.confirm.amount' | transloco }}</dt>
+              <dd class="hb-amount">
+                @if (amountToPay(); as amount) {
+                  {{ amount | money: 'ARS' }}
+                }
+              </dd>
+              <dt>{{ 'cards.pay.confirm.account' | transloco }}</dt>
+              <dd>
+                @if (selectedAccount(); as account) {
+                  {{ typeKeys[account.type] | transloco }} · {{ account.currency }} · <span class="hb-account-number">{{ account.accountNumber | accountNumber }}</span>
+                }
+              </dd>
+              @if (last(); as s) {
+                <dt>{{ 'cards.pay.statement' | transloco }}</dt>
+                <dd>{{ 'cards.statements.numberLabel' | transloco: { number: s.number } }}</dd>
+                <dt>{{ 'cards.statements.columns.due' | transloco }}</dt>
+                <dd>{{ s.dueAt | dateTime: 'date' }}</dd>
+              }
+            </dl>
+
+            @if (lowBalance()) {
+              <p class="hb-warning" role="status">{{ 'cards.pay.lowBalance' | transloco }}</p>
+            }
+            @if (submitError(); as key) {
+              <p class="hb-form-error" role="alert">{{ key | transloco }}</p>
+            }
+            @if (ambiguousSubmit()) {
+              <p><a routerLink="/cards">{{ 'cards.pay.confirm.viewCard' | transloco }}</a></p>
+            }
+
+            <div class="hb-step-actions">
+              <button mat-stroked-button type="button" [disabled]="submitting()" (click)="backToForm()">
+                {{ 'common.actions.back' | transloco }}
+              </button>
+              <button mat-flat-button color="primary" type="button" [disabled]="submitting()" (click)="confirm()">
+                @if (submitting()) {
+                  <mat-spinner diameter="20" [attr.aria-label]="'common.loading' | transloco" />
+                } @else {
+                  @if (amountToPay(); as amount) {
+                    {{ 'cards.pay.confirm.button' | transloco: { amount: (amount | money: 'ARS') } }}
+                  } @else {
+                    {{ 'cards.pay.confirm.buttonShort' | transloco }}
+                  }
+                }
+              </button>
+            </div>
+          </section>
+        }
+      }
+    }
+  }
+</div>

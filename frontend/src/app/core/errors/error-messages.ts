@@ -35,7 +35,20 @@ export const KNOWN_ERROR_CODES = [
   'AMOUNT_ABOVE_MAXIMUM',
   'CURRENCY_NOT_SUPPORTED',
   'ACTIVE_LOAN_EXISTS',
-  'LOAN_NOT_FOUND'
+  'LOAN_NOT_FOUND',
+  'ARS_ACCOUNT_REQUIRED',
+  'CARD_ALREADY_EXISTS',
+  'CARD_NOT_FOUND',
+  'MERCHANT_NOT_FOUND',
+  'INSTALLMENTS_NOT_OFFERED',
+  'AMOUNT_TOO_LOW_FOR_INSTALLMENTS',
+  'CARD_BLOCKED',
+  'INSUFFICIENT_CREDIT',
+  'STATEMENT_NOT_FOUND',
+  'PAYMENT_IN_PROGRESS',
+  'NOTHING_TO_PAY',
+  'PAYMENT_EXCEEDS_BALANCE',
+  'CARD_PAYMENT_NOT_FOUND'
 ] as const;
 
 export type KnownErrorCode = (typeof KNOWN_ERROR_CODES)[number];
@@ -122,7 +135,9 @@ const FIELD_ERROR_NAMES = [
   'termDays',
   'billerId',
   'customerReference',
-  'termMonths'
+  'termMonths',
+  'merchantId',
+  'installments'
 ] as const;
 
 /**

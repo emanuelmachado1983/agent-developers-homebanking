@@ -46,6 +46,9 @@ describe('activeNavPath', () => {
     expect(activeNavPath('/fixed-deposits', true)).toBe('/more');
     expect(activeNavPath('/fixed-deposits/new', true)).toBe('/more');
     expect(activeNavPath('/loans', true)).toBe('/more');
+    expect(activeNavPath('/cards')).toBe('/cards');
+    expect(activeNavPath('/cards/pay?account=1')).toBe('/cards');
+    expect(activeNavPath('/cards/payments/abc', true)).toBe('/more');
     expect(activeNavPath('/loans/abc', true)).toBe('/more');
     expect(activeNavPath('/accounts', true)).toBe('/accounts');
   });
@@ -80,7 +83,10 @@ describe('ShellComponent navigation', () => {
           { path: 'payments', component: BlankComponent },
           { path: 'fixed-deposits', component: BlankComponent },
           { path: 'loans', component: BlankComponent },
-          { path: 'loans/:id', component: BlankComponent }
+          { path: 'loans/:id', component: BlankComponent },
+          { path: 'cards', component: BlankComponent },
+          { path: 'cards/purchases/new', component: BlankComponent },
+          { path: 'cards/statements/:number', component: BlankComponent }
         ]),
         { provide: BreakpointObserver, useValue: { observe: () => breakpoint.asObservable() } },
         { provide: AuthService, useValue: { logout } }
@@ -99,15 +105,47 @@ describe('ShellComponent navigation', () => {
   });
 
   // AC-015-01
-  it('has the loans item last in the side navigation, with its label and icon', () => {
-    expect(NAV_ITEMS.length).toBe(7);
-    expect(NAV_ITEMS[NAV_ITEMS.length - 1]).toEqual({ path: '/loans', labelKey: 'layout.nav.loans', icon: 'request_quote' });
+  it('has the loans item before the cards item in the side navigation, with its label and icon', () => {
+    expect(NAV_ITEMS.length).toBe(8);
+    expect(NAV_ITEMS[NAV_ITEMS.length - 2]).toEqual({ path: '/loans', labelKey: 'layout.nav.loans', icon: 'request_quote' });
 
     setMobile(false);
     const side = Array.from(el().querySelectorAll<HTMLAnchorElement>('mat-sidenav a'));
-    expect(side[side.length - 1].getAttribute('href')).toBe('/loans');
-    expect(side[side.length - 1].textContent).toContain('Préstamos');
-    expect(side[side.length - 1].textContent).toContain('request_quote');
+    expect(side[side.length - 2].getAttribute('href')).toBe('/loans');
+    expect(side[side.length - 2].textContent).toContain('Préstamos');
+    expect(side[side.length - 2].textContent).toContain('request_quote');
+  });
+
+  // AC-017-01
+  it('has the cards item last in the side navigation, with its label and icon', () => {
+    expect(NAV_ITEMS[NAV_ITEMS.length - 1]).toEqual({ path: '/cards', labelKey: 'layout.nav.cards', icon: 'credit_card' });
+
+    setMobile(false);
+    const side = Array.from(el().querySelectorAll<HTMLAnchorElement>('mat-sidenav a'));
+    expect(side[side.length - 1].getAttribute('href')).toBe('/cards');
+    expect(side[side.length - 1].textContent).toContain('Tarjetas');
+    expect(side[side.length - 1].textContent).toContain('credit_card');
+  });
+
+  // AC-017-01
+  it('desktop: Tarjetas is highlighted on /cards/... and "Más" on mobile; the menu marks it', async () => {
+    const router = TestBed.inject(Router);
+    setMobile(false);
+    await router.navigateByUrl('/cards/purchases/new');
+    fixture.detectChanges();
+    const current = el().querySelectorAll('mat-sidenav a[aria-current="page"]');
+    expect(current.length).toBe(1);
+    expect(current[0].textContent).toContain('Tarjetas');
+
+    setMobile(true);
+    await router.navigateByUrl('/cards/statements/2');
+    fixture.detectChanges();
+    expect(moreButton().classList).toContain('hb-bottom-nav__item--active');
+    moreButton().click();
+    fixture.detectChanges();
+    const marked = el().querySelectorAll('[role="menu"] [aria-current="page"]');
+    expect(marked.length).toBe(1);
+    expect(marked[0].getAttribute('href')).toBe('/cards');
   });
 
   it('mobile: replaces the side navigation with a bottom bar with visible labels', () => {
@@ -138,7 +176,7 @@ describe('ShellComponent navigation', () => {
   });
 
   // AC-015-01
-  it('side navigation has seven items: Pagos before Plazos fijos, Préstamos last', () => {
+  it('side navigation has eight items: Pagos before Plazos fijos, Préstamos, Tarjetas last', () => {
     setMobile(false);
 
     const side = Array.from(el().querySelectorAll<HTMLAnchorElement>('mat-sidenav a'));
@@ -149,7 +187,8 @@ describe('ShellComponent navigation', () => {
       '/transfers/new',
       '/payments',
       '/fixed-deposits',
-      '/loans'
+      '/loans',
+      '/cards'
     ]);
     expect(side[4].textContent).toContain('Pagos');
   });
@@ -163,7 +202,7 @@ describe('ShellComponent navigation', () => {
     expect(el().querySelector('nav.hb-bottom-nav a[href="/transfers/new"]')).toBeNull();
     expect(el().querySelector('nav.hb-bottom-nav a[href="/fixed-deposits"]')).toBeNull();
     expect(BOTTOM_NAV_ITEMS.length).toBe(5);
-    expect(MORE_NAV_ITEMS.map((i) => i.path)).toEqual(['/fixed-deposits', '/loans']);
+    expect(MORE_NAV_ITEMS.map((i) => i.path)).toEqual(['/fixed-deposits', '/loans', '/cards']);
   });
 
   function moreButton(): HTMLButtonElement {
@@ -182,8 +221,12 @@ describe('ShellComponent navigation', () => {
 
     expect(moreButton().getAttribute('aria-expanded')).toBe('true');
     const items = Array.from(el().querySelectorAll<HTMLAnchorElement>('[role="menu"] [role="menuitem"]'));
-    expect(items.map((a) => a.getAttribute('href'))).toEqual(['/fixed-deposits', '/loans']);
-    expect(items.map((a) => a.textContent)).toEqual([jasmine.stringContaining('Plazos fijos'), jasmine.stringContaining('Préstamos')]);
+    expect(items.map((a) => a.getAttribute('href'))).toEqual(['/fixed-deposits', '/loans', '/cards']);
+    expect(items.map((a) => a.textContent)).toEqual([
+      jasmine.stringContaining('Plazos fijos'),
+      jasmine.stringContaining('Préstamos'),
+      jasmine.stringContaining('Tarjetas')
+    ]);
     expect(items[1].textContent).toContain('request_quote');
   });
 
@@ -200,6 +243,8 @@ describe('ShellComponent navigation', () => {
     items[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     expect(document.activeElement).toBe(items[1]);
     items[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement).toBe(items[2]);
+    items[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     expect(document.activeElement).toBe(items[0]);
 
     items[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

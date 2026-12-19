@@ -52,7 +52,8 @@ implementations: payments-service (SPEC-012, the saga) and loans-service (SPEC-0
   account owned and in ARS). accounts-service decides ownership, currency and funds (`requestedBy` = the card owner).
 
 ## Validation orders
-- Purchase: body (400) -> card (404) -> merchant (422) -> installments offered (422) -> blocked (422) -> credit (422).
+- Purchase: body (400) -> card (404) -> merchant (422) -> installments offered (422)
+  -> amount ≥ n × 1.00 when n > 1 (422 `AMOUNT_TOO_LOW_FOR_INSTALLMENTS`) -> blocked (422) -> credit (422).
 - Payment: body (400) -> card (404) -> account owned (404) -> ARS (422) -> pending payment (409) -> something to pay (422)
   -> amount within the outstanding (422). Another user's card, statement or payment is a 404 identical to a missing one.
 
