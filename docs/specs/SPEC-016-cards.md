@@ -189,7 +189,8 @@ Response **201** + `Location` + the card body below.
 `{ "merchantId": "urban-market", "amount": "1500.00", "installments": 3 }`
 Validation order: 1. body (amount as D-003-07; `installments` an integer) → 400 `VALIDATION_ERROR`; 2. card → 404
 `CARD_NOT_FOUND`; 3. merchant → 422 `MERCHANT_NOT_FOUND`; 4. installments offered → 422 `INSTALLMENTS_NOT_OFFERED`;
-5. card `BLOCKED` → 422 `CARD_BLOCKED`; 6. `amount > availableCredit` → 422 `INSUFFICIENT_CREDIT`.
+5. `installments > 1` and `amount < installments × 1.00` → 422 `AMOUNT_TOO_LOW_FOR_INSTALLMENTS` (every installment is
+at least 1.00); 6. card `BLOCKED` → 422 `CARD_BLOCKED`; 7. `amount > availableCredit` → 422 `INSUFFICIENT_CREDIT`.
 Response **201** + `Location` + the purchase (`id, merchantId, merchantName, merchantCategory, amount, installments,
 createdAt, installmentRows: [ { number, amount, statementNumber } ]`).
 
